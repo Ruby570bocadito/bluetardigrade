@@ -9,7 +9,7 @@
 
 import { DownloadSimple } from '@phosphor-icons/react'
 import type { SfRespondAudit } from '@/lib/console-types'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 const linkCls =
   'inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-[11px] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'

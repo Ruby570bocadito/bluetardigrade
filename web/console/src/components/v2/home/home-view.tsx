@@ -7,8 +7,8 @@
 // log beside the telemetry line. All of it reads the same live state as
 // the classic console; nothing here is sample data.
 import { useMemo } from 'react'
-import { useEngine, useStatsHistory } from '@/components/console/engine-provider'
-import { useFleet } from '@/components/console/fleet-provider'
+import { useEngine, useStatsHistory } from '@/components/providers/engine-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
 import { attackMatrix, homeKpis, homeStatus, latestAlerts, openAlerts, telemetrySeries, unreviewed } from '@/lib/v2/home-model'
 import { countryMarks, destinations } from '@/lib/v2/geo-map'
 import { useGeo } from '../use-geo'

@@ -6,7 +6,7 @@
 // quota — and the engine keeps the answer for a while (said as such).
 import { useEffect, useState } from 'react'
 import { MagnifyingGlass } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfAlert, SfEvent } from '@/lib/console-types'
 import { lookupReputation, reputationProviders, type ReputationReport, type ReputationResult } from '@/lib/engine-writes'
 import { reputationTargets } from '@/lib/v2/respond-model'

@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DownloadSimple, Files, ListBullets, Printer, X, ChartPie, Desktop, Pulse } from '@phosphor-icons/react'
-import { useIncidents } from './incidents-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
 import { EmptyState, SkeletonRows, SeverityBadge } from './ui-bits'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,7 +41,7 @@ import {
 } from '@/lib/reports'
 import { readLensState, currentSearch, pushOperatorState, writeReportLensToSearch } from '@/lib/url-state'
 import styles from './reports-print.module.css'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { Lang } from '@/lib/i18n'
 
 /** Number presentation follows the console language (data stays verbatim). */

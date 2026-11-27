@@ -4,7 +4,7 @@
 // order an attack moves; one square per technique the rules detect. Grey
 // squares are covered and quiet; amber ones carry alerts, brighter with
 // more. A column without squares is a tactic no rule covers yet.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { AttackMatrix as Matrix } from '@/lib/v2/home-model'
 import { Panel } from './parts'
 

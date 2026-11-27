@@ -1,20 +1,18 @@
 'use client'
 
-// Who is using the console (GET /api/console/me) and, for
-// administrators, the audit trail of console writes. The role only
-// shapes the UI here; the engine proxy enforces it on every write.
+// The classic console's session chip and read-only banner: who is using
+// the console and, for administrators, the audit trail of console writes.
+// The session itself comes from components/providers/user-session.tsx.
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ArrowClockwise, Check, Eye, Prohibit, ShieldCheck, ShieldWarning, SignOut, UserCircle, X } from '@phosphor-icons/react'
 import { ConsoleDialog } from './console-dialog'
-import { useI18n } from './i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
 import {
-  DEFAULT_ME,
-  PENDING_ME,
   roleText,
   describeAction,
   fetchAudit,
-  fetchMe,
   mfaText,
   modeText,
   outcomeText,
@@ -23,22 +21,6 @@ import {
   type ConsoleAuditEntry,
   type ConsoleMe,
 } from '@/lib/console-user'
-
-const Ctx = createContext<ConsoleMe>(DEFAULT_ME)
-
-export function ConsoleUserProvider({ children }: { children: ReactNode }) {
-  const [me, setMe] = useState<ConsoleMe>(PENDING_ME)
-  useEffect(() => {
-    let alive = true
-    void fetchMe().then((next) => { if (alive) setMe(next ?? DEFAULT_ME) })
-    return () => { alive = false }
-  }, [])
-  return <Ctx.Provider value={me}>{children}</Ctx.Provider>
-}
-
-export function useConsoleUser(): ConsoleMe {
-  return useContext(Ctx)
-}
 
 const OUTCOME_CLASS: Record<ConsoleAuditEntry['outcome'], string> = {
   ok: 'text-emerald-300',

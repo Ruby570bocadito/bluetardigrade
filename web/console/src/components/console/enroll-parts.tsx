@@ -8,9 +8,9 @@
 
 import { useState } from 'react'
 import { CheckCircle, Copy, Key, ShieldWarning, Timer, UserCirclePlus, WarningCircle, XCircle } from '@phosphor-icons/react'
-import { useFleet } from './fleet-provider'
-import { useI18n } from './i18n-provider'
-import { useConsoleUser } from './user-session'
+import { useFleet } from '@/components/providers/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import {
   createEnrollToken,
   decideEnrolledHost,

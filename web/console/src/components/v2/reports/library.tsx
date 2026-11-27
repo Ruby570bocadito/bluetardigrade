@@ -6,7 +6,7 @@
 // the version this page read — another tab's newer save is kept).
 import { useEffect, useState } from 'react'
 import { DownloadSimple, MagnifyingGlass, Trash } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime } from '@/lib/console-types'
 import { buildReportExport, DECISION_LABELS, deleteReport, MAX_REPORTS, readReports, REPORT_KEY, REPORT_UPDATED_EVENT, type Decision, type SocReport } from '@/lib/soc-report'
 import { filterLibrary } from '@/lib/v2/reports-model'

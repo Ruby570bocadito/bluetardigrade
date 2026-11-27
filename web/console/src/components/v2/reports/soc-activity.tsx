@@ -5,7 +5,7 @@
 // the window, the quiet ones too), the mean times to acknowledge and to
 // close (none when nothing was), the backlog now and the decisions per
 // operator.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDuration } from '@/lib/fleet'
 import type { ReportWindowPreset, SocActivityReport } from '@/lib/reports'
 import { fillDays, meanOrNull, ranking, triageShares, WINDOW_DAYS } from '@/lib/v2/reports-model'

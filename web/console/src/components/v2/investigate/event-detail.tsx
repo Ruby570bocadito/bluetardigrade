@@ -5,8 +5,8 @@
 // and the ways on: its process tree, its host timeline or a case.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Copy, TreeStructure, ChartLineUp, X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { alertKey } from '@/lib/engine-client'
 import { formatDateTime, type SfEvent } from '@/lib/console-types'
 import { v2AlertLink } from '@/lib/v2/alerts-model'

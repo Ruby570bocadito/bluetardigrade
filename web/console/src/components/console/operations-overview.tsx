@@ -7,13 +7,13 @@
 
 import { ArrowClockwise, ArrowRight, CheckCircle, WarningCircle, WarningOctagon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { useEngine } from './engine-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import type { ConsoleView } from './dashboard'
 import { SegmentBar } from '@/components/charts/bars'
 import { Counter } from '@/components/reactbits/counter'
 import { pipelineIssues, triageSummary, type PipelineIssue, type TriageTarget } from '@/lib/operations'
 import { formatTime, formatUptime } from '@/lib/console-types'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 // Categorical slots 1-3 in their validated adjacent order (blue, aqua,
 // violet): new | acknowledged | closed. Labels travel in the dictionary

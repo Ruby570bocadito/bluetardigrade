@@ -6,7 +6,7 @@
 // activity, the entity graph, the response plan, its alerts and the report.
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { updateIncident, type Incident, type IncidentStatus } from '@/lib/engine-writes'
 import { elapsed, initials } from '@/lib/v2/incidents-model'
 import { SEV_COLOR } from '../home/parts'

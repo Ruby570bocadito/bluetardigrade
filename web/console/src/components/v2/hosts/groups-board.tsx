@@ -5,8 +5,8 @@
 // with its "Mover a" menu, which also works by keyboard); the move is
 // saved to the engine at once, as the whole list its settings take.
 import { useState, type DragEvent } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { saveHostGroups, type HostGroupsPayload } from '@/lib/host-groups'
 import { groupColumns, moveHost, plainGroups, type HostRow } from '@/lib/v2/hosts-model'
 import { Empty } from '../home/parts'

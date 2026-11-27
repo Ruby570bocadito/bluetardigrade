@@ -1,7 +1,7 @@
 'use client'
 
 // Small pieces shared by the views of Equipos.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDuration } from '@/lib/fleet'
 import type { HostRow, HostStatus, RiskLevel } from '@/lib/v2/hosts-model'
 

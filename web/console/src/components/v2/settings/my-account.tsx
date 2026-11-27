@@ -7,8 +7,8 @@
 // honours.
 import { useEffect, useState } from 'react'
 import { Check, Minus } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { currentPermission, playNotifyTone, readNotifyPrefs, writeNotifyPrefs, type NotifyPermission, type NotifyPrefs } from '@/lib/alert-notify'
 import { mfaText, modeText, permissions, roleText, scopeText } from '@/lib/console-user'
 import { NOTIFY_PREFS_EVENT } from '../critical-alerts'

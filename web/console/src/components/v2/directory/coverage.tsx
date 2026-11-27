@@ -4,8 +4,8 @@
 // report to the engine — the engine's finding of enabled computers
 // without sensor telemetry, as a share of the directory and listed by
 // container — and what the connector publishes about its syncs.
-import { useI18n } from '@/components/console/i18n-provider'
-import { useFleet } from '@/components/console/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
 import { coverageFrom, type ADFinding, type ADStatus } from '@/lib/directory'
 import { groupByParent, leafName } from '@/lib/v2/directory-model'
 import { Empty } from '../home/parts'

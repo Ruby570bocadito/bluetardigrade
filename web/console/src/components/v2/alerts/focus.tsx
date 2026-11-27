@@ -6,8 +6,8 @@
 // follows, with its undo in the notice); each new card comes in from the
 // side it is reached from.
 import { useEffect, useRef, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { alertKey } from '@/lib/engine-client'
 import { formatAgo } from '@/lib/soc-metrics'
 import { formatDateTime, type SfAlert, type SfAlertStatus } from '@/lib/console-types'

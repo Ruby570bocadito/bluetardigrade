@@ -4,7 +4,7 @@
 // window — the headline figures, alerts by severity, the triage status,
 // the ATT&CK tactics, the busiest rules, the cases and the fleet — with
 // the source of the numbers on top. The same body prints as a sheet.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { ExecutiveReport, ReportWindowPreset } from '@/lib/reports'
 import { v2RuleLink } from '@/lib/v2/detection-model'
 import { severityShares, tacticBars, triageShares } from '@/lib/v2/reports-model'

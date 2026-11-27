@@ -5,7 +5,7 @@
 // what to do about it — a denial is the safety layers working, and each
 // one names which layer said no.
 import { useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfRespondRecord } from '@/lib/console-types'
 import { denialGroups } from '@/lib/v2/respond-model'
 import { Empty } from '../home/parts'

@@ -5,8 +5,8 @@
 // also serve the keyboard and touch); the card lands in its new column with
 // a short entrance and the counters follow. A card opens its alert.
 import { useRef, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { alertKey } from '@/lib/engine-client'
 import { formatTime, type SfAlert, type SfAlertStatus } from '@/lib/console-types'
 import { boardColumns, statusOf, techniqueIds } from '@/lib/v2/alerts-model'

@@ -9,7 +9,7 @@
 // no access (403), first sync still running.
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowClockwise } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { currentSearch, replaceOperatorState } from '@/lib/url-state'
 import { setSearchParam } from '@/lib/v2/alerts-model'
 import { fetchADPosture, fetchADPostureHistory, fetchADStatus, type ADPosture, type ADPosturePoint, type ADStatus } from '@/lib/directory'

@@ -5,7 +5,7 @@
 // the time left). It stays put while hovered or focused.
 import { useEffect, useRef, useState } from 'react'
 import { X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 export type ToastState = { id: number; message: string; undo?: () => Promise<void>; link?: { href: string; label: string } } | null
 

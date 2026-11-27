@@ -5,7 +5,7 @@
 // that silence it. From here the rule is tested with an event, its alerts
 // are opened in the queue, or a suppression is started.
 import { ArrowLeft, Flask, Siren, SpeakerSlash } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfAlert } from '@/lib/console-types'
 import { formatDuration } from '@/lib/fleet'
 import { ruleTopHosts, type RuleRow } from '@/lib/v2/detection-model'

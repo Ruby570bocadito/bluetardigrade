@@ -10,8 +10,8 @@
 
 import { useState } from 'react'
 import { ClockCounterClockwise, Database, Play } from '@phosphor-icons/react'
-import { useConsoleUser } from './user-session'
-import { useI18n } from './i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { EmptyState } from './ui-bits'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'

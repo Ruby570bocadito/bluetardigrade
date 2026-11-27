@@ -11,7 +11,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { ChartTooltip, useElementWidth } from './chart-frame'
 import type { TriageFlowLink, TriageFlowModel, TriageFlowNode } from '@/lib/triage-flow'
-import { useI18n } from '../console/i18n-provider'
+import { useI18n } from '../providers/i18n-provider'
 
 const NODE_W = 12
 const NODE_GAP = 4

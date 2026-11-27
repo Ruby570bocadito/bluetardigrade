@@ -5,8 +5,8 @@
 // many starts of each the events in memory hold) and what it has never
 // seen, from the alerts it raised for it.
 import { useEffect, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { alertKey } from '@/lib/engine-client'
 import { formatDateTime } from '@/lib/console-types'
 import { fetchBaselineHost, type BaselineHost } from '@/lib/intel'

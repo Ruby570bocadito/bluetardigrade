@@ -6,8 +6,8 @@
 // classic console: Markdown for a ticket or a wiki, and a printable page
 // to save as PDF. Both are built in the browser from the same data.
 import { useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { formatDateTime } from '@/lib/console-types'
 import type { Incident } from '@/lib/engine-writes'
 import { buildEntityGraph } from '@/lib/entity-graph'

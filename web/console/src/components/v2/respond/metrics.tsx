@@ -5,7 +5,7 @@
 // the engine's cases. Every number says where it comes from; one that
 // cannot be computed is shown as missing, never estimated.
 import { useMemo } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { RuleMeta, SfAlert, SfRespondRecord } from '@/lib/console-types'
 import type { Incident } from '@/lib/engine-writes'
 import { formatDuration } from '@/lib/fleet'

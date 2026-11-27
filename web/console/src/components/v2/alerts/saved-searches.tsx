@@ -6,7 +6,7 @@
 // with a way back to the whole queue.
 import { useEffect, useRef, useState } from 'react'
 import { BookmarkSimple, Trash, X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { AlertScope } from '@/lib/alert-search'
 import { DEFAULT_LENS, type QueueLens } from '@/lib/v2/alerts-model'
 import {

@@ -10,8 +10,8 @@
 // The open case, the filter and the section live in the URL (incidente,
 // estado, vista); `incidente` is the classic console's own key.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useIncidents } from '@/components/console/incidents-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
 import { currentSearch, replaceOperatorState } from '@/lib/url-state'
 import { setSearchParam } from '@/lib/v2/alerts-model'
 import { filterIncidents, incidentFilterFromParam, statusCounts, type IncidentFilter } from '@/lib/v2/incidents-model'

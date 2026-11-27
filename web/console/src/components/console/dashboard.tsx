@@ -9,8 +9,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDots, ChartLineUp, ChartPie, Cpu, Crosshair, Desktop, FlowArrow, Flame, Graph, GridFour, ListBullets, Pulse, ShieldWarning, SquaresFour, Stack, Waveform } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { EngineStatus } from '@/hooks/use-engine-stream'
 import { KpiRow } from './kpi-row'
 import { OperationsOverview } from './operations-overview'
@@ -34,7 +34,7 @@ import { DonutChart } from '@/components/charts/donut'
 import { TriageFlowChart } from '@/components/charts/triage-flow'
 import { buildDonut, isOtherSlice } from '@/lib/donut'
 import { buildTriageFlow } from '@/lib/triage-flow'
-import { useFleet } from './fleet-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
 import { BarList, Meter } from '@/components/charts/bars'
 import { AttackMatrix } from '@/components/charts/attack-matrix'
 import { SEV_COLOR, SeverityIcon } from '@/components/charts/severity'
@@ -43,14 +43,11 @@ import { engineApiBase, readEngineJson } from '@/lib/engine-client'
 import { weekHourGrid, weekHourTableRows, weekStart, WEEK_HOUR_DAYS } from '@/lib/alert-heatmap'
 import { eventTypeMix, hostTacticMatrix, lifecycleTacticColumns, SEVERITIES, severityBuckets, severityCounts, tacticCoverage, topCounts, alertTactic, ATTACK_TACTICS, type LifecycleState } from '@/lib/soc-metrics'
 import { pushRiskSample, riskSeriesView, RISK_SLOT_MS, RISK_SLOTS, type RiskSample } from '@/lib/risk-history'
-import { pushOperatorState, currentSearch, dashboardTabFromParam, writeDashboardTabToSearch, DASHBOARD_TABS, type DashboardTab, type SeverityFilter } from '@/lib/url-state'
+import { pushOperatorState, currentSearch, dashboardTabFromParam, writeDashboardTabToSearch, DASHBOARD_TABS, type ConsoleView, type DashboardTab, type SeverityFilter } from '@/lib/url-state'
 import { scenarioCountsByTactic, fetchScenarioSurface, type ScenarioView } from '@/lib/simulation'
 import type { TriageTarget } from '@/lib/operations'
 
-export type ConsoleView =
-  | 'panel' | 'estado' | 'flujo' | 'alertas' | 'incidentes' | 'equipos' | 'directorio' | 'informes' | 'consulta'
-  | 'reglas' | 'cadenas' | 'inteligencia' | 'supresiones' | 'probador' | 'ruido' | 'simulacion'
-  | 'respuesta' | 'analista' | 'ajustes'
+export type { ConsoleView }
 export type HuntLens = { q?: string; sev?: SeverityFilter }
 
 const TAB_ICONS: Record<DashboardTab, React.ElementType> = { resumen: SquaresFour, deteccion: ShieldWarning, actividad: Pulse }

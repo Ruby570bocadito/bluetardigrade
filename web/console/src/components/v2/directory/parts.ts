@@ -2,7 +2,7 @@
 
 // Directorio: small pieces the tabs share.
 import { useCallback } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 /** «12:12» today, «16 nov 12:12» another day. */
 export function useWhen() {

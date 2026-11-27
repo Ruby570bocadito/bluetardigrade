@@ -3,7 +3,7 @@
 // Events per minute as the engine reports them, sampled every couple of
 // seconds since this page opened: a line from zero, its scale and the
 // latest value.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { chartCeiling, sparkPath } from '@/lib/v2/home-model'
 import { Empty, Panel } from './parts'
 

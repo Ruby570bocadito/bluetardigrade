@@ -1,4 +1,4 @@
-import type { ConsoleView } from '@/components/console/dashboard'
+import type { ConsoleView } from '@/lib/url-state'
 import { shortcutHintFor } from './keyboard-nav'
 import { DICTS, type Dict } from './i18n'
 

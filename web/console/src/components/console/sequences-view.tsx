@@ -10,8 +10,8 @@
 // as suppressions.
 
 import { CheckCircle, FlowArrow, Siren, Timer, UsersThree } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { EmptyState, SeverityBadge, StatTile } from './ui-bits'
 import { AnimatedItem } from '@/components/reactbits/animated-list'
 import type { SfSequence } from '@/lib/console-types'

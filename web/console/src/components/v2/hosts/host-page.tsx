@@ -7,8 +7,8 @@
 // the lenses of Investigar; anything picked there opens in Investigar.
 import { useEffect, useMemo, useRef } from 'react'
 import { ArrowLeft, MagnifyingGlass } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { alertKey } from '@/lib/engine-client'
 import { formatDateTime, type SfEvent } from '@/lib/console-types'
 import type { YaraStatus } from '@/lib/fleet'

@@ -7,7 +7,7 @@
 // (graph, forensics, report, response).
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, BellRinging, X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { alertKey } from '@/lib/engine-client'
 import { formatAgo } from '@/lib/soc-metrics'
 import { formatDateTime, type SfAlert } from '@/lib/console-types'

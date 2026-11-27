@@ -8,8 +8,8 @@
 // takes the real width of its frame, so the labels stay readable from a
 // wide screen down to a phone.
 import { useEffect, useMemo, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import type { Incident } from '@/lib/engine-writes'
 import { buildEntityGraph, layoutGraph, type NodeKind } from '@/lib/entity-graph'
 import { caseAlerts, caseEvents } from '@/lib/v2/incidents-model'

@@ -4,7 +4,7 @@
 // when. A row that just arrived keeps a soft highlight for a moment.
 // Each detection opens its alert in the v2 queue (Alertas).
 import { useEffect, useRef, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { alertKey } from '@/lib/engine-client'
 import { formatTime, type SfAlert } from '@/lib/console-types'
 import { parentTechniques } from '@/lib/v2/home-model'

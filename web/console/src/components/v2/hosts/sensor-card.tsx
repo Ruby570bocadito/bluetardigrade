@@ -6,9 +6,9 @@
 // it had to keep on disk or drop, and whether its YARA pack is the
 // engine's. An administrator can revoke a machine that joined by code.
 import { useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
-import { useFleet } from '@/components/console/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { useFleet } from '@/components/providers/fleet-provider'
 import { decideEnrolledHost, enrolledFor } from '@/lib/enroll'
 import { formatDuration, runModeText, type YaraStatus } from '@/lib/fleet'
 import { sensorHealth, type HostRow } from '@/lib/v2/hosts-model'

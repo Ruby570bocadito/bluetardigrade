@@ -6,7 +6,7 @@
 // accessible name comes from the active dictionary. The choice persists
 // under the shared storage key and every open tab follows it.
 
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { Lang } from '@/lib/i18n'
 
 export function LanguageToggle() {

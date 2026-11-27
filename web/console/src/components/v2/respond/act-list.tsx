@@ -4,7 +4,7 @@
 // request — their event is still in memory and names the process, so the
 // PID comes from the telemetry, never from a guess.
 import { CaretRight } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { alertKey } from '@/lib/engine-client'
 import type { ActionableAlert } from '@/lib/v2/respond-model'
 import { Empty, SEV_COLOR } from '../home/parts'

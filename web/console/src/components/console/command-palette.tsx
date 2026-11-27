@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowClockwise, ArrowElbowDownLeft, Keyboard, MagnifyingGlass, Monitor, RocketLaunch, X } from '@phosphor-icons/react'
 import { ConsoleDialog } from './console-dialog'
 import { findConsoleCommands, type ConsoleCommand } from '@/lib/console-commands'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 export function CommandPalette({ open, refreshing, commands, onClose, onExecute }: {
   open: boolean

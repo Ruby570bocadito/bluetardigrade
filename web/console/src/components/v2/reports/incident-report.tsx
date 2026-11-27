@@ -6,7 +6,7 @@
 // summary, the chronology, the techniques, the hosts and the plan) is the
 // case report of Incidentes, exported as Markdown or HTML.
 import { useMemo } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime, severityOf } from '@/lib/console-types'
 import type { Incident } from '@/lib/engine-writes'
 import type { IncidentReport as EngineIncidentReport } from '@/lib/reports'

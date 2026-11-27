@@ -6,9 +6,9 @@
 // list, where the new case lands.
 import { useMemo, useState } from 'react'
 import { X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useIncidents } from '@/components/console/incidents-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
 import { createIncident } from '@/lib/engine-writes'
 import { formatTime } from '@/lib/console-types'
 import { candidateAlerts, hostsOf, worstSeverity } from '@/lib/v2/incidents-model'

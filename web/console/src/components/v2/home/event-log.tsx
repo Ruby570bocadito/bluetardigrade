@@ -3,7 +3,7 @@
 // The last events the sensors sent, as an analyst reads a log: time,
 // type, host and what happened. Newest first; the full stream lives in
 // Investigar.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { eventDetail, formatTime, type SfEvent } from '@/lib/console-types'
 import { v2InvestigateLink } from '@/lib/v2/investigate-model'
 import { Empty, Panel } from './parts'

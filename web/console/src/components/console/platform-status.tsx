@@ -29,8 +29,8 @@ import {
   Users,
   WarningCircle,
 } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { EmptyState, HealthPill, SectionHeader } from './ui-bits'
 import { Meter } from '@/components/charts/bars'
 import { areaColor, type Area } from '@/lib/areas'

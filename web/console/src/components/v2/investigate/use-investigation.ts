@@ -5,7 +5,7 @@
 // Either way every token is applied again here, so live and history
 // answer exactly the same question.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useEngine } from '@/components/console/engine-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { engineCall } from '@/lib/engine-writes'
 import type { SfEvent } from '@/lib/console-types'
 import {

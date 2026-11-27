@@ -6,7 +6,7 @@
 // PID. Levels unfold one after another when the tree first appears.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CaretRight } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatTime, type SfAlert, type SfEvent } from '@/lib/console-types'
 import { countNodes, flattenForest, matchEvent, parentIndex, processForest, type ProcNode, type QueryToken } from '@/lib/v2/investigate-model'
 import { Empty, SEV_COLOR } from '../home/parts'

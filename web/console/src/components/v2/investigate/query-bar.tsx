@@ -6,7 +6,7 @@
 // often they appear. Searches can be saved by name in this browser.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { BookmarkSimple, MagnifyingGlass, X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfEvent } from '@/lib/console-types'
 import {
   addToken,

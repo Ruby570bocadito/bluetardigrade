@@ -5,7 +5,7 @@
 // search reaches the conditions too (a value, a field, a technique).
 import { useState } from 'react'
 import { CaretRight, LinkSimple, MagnifyingGlass, SpeakerSlash } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { Severity } from '@/lib/console-types'
 import { ATTACK_TACTICS, type TacticSlug } from '@/lib/soc-metrics'
 import type { RuleFilter, RuleRow } from '@/lib/v2/detection-model'

@@ -7,8 +7,8 @@
 // through lib/platform-status; what it does not publish is named, never
 // filled in. Read-only: nothing here writes to the engine.
 import { useMemo } from 'react'
-import { useEngine } from '@/components/console/engine-provider'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { pipelineStages, platformStatus, type Health, type StatusRow, type StatusSection } from '@/lib/platform-status'
 import { balanceColumns, fillShare, publishedRows, sectionHealth, sectionsToReview, splitSections } from '@/lib/v2/platform-model'
 import { Empty } from '../home/parts'

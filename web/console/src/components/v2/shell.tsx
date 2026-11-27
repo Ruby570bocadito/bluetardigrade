@@ -22,8 +22,8 @@ import {
   TreeStructure,
   type IconProps,
 } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import type { Dict } from '@/lib/i18n'
 import { V2_SECTIONS } from '@/lib/v2/palette-model'
 import { CommandLayer, PaletteButton } from './command-layer'

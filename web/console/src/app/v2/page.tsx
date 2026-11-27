@@ -5,10 +5,10 @@
 // until v2 is approved). Same providers, same live data.
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
-import { I18nProvider, useI18n } from '@/components/console/i18n-provider'
-import { ConsoleUserProvider } from '@/components/console/user-session'
-import { EngineProvider } from '@/components/console/engine-provider'
-import { FleetProvider } from '@/components/console/fleet-provider'
+import { I18nProvider, useI18n } from '@/components/providers/i18n-provider'
+import { ConsoleUserProvider } from '@/components/providers/user-session'
+import { EngineProvider } from '@/components/providers/engine-provider'
+import { FleetProvider } from '@/components/providers/fleet-provider'
 import { V2Shell } from '@/components/v2/shell'
 import { HomeView } from '@/components/v2/home/home-view'
 

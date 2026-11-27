@@ -13,9 +13,9 @@
 // (agrupar), so a link opens the same queue. The assignment lens stays out
 // of the URL on purpose, as in the classic queue: it is volatile.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { useAlertHistory } from '@/hooks/use-alert-history'
 import { alertKey } from '@/lib/engine-client'
 import { matchesAssignee, type AlertScope } from '@/lib/alert-search'

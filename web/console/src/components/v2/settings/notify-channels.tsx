@@ -8,8 +8,8 @@
 // for all. Honest states: no -notify (501), read-only, file changed (409).
 import { useCallback, useEffect, useState } from 'react'
 import { PaperPlaneTilt, Plus, Trash } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import {
   channelPayload,
   channelProblems,

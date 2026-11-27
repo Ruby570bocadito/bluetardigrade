@@ -2,7 +2,7 @@
 
 // Small pieces shared by the views of Ajustes.
 import type { ReactNode } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { AreaState } from '@/lib/v2/settings-model'
 
 export function StatePill({ state }: { state: AreaState }) {

@@ -8,10 +8,10 @@
 // View, open alert, open case, log filter and search live in the URL
 // (vista, alerta, caso, filtro, q).
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useIncidents } from '@/components/console/incidents-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import type { SfRespondRecord } from '@/lib/console-types'
 import { alertKey } from '@/lib/engine-client'
 import { currentSearch, replaceOperatorState } from '@/lib/url-state'

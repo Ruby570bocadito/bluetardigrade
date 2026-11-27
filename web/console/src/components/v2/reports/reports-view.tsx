@@ -8,10 +8,10 @@
 // report prints as a sheet. View, window, case, alert and print mode
 // live in the URL (vista, ventana, caso, alerta, imprimir).
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useIncidents } from '@/components/console/incidents-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { reportWindowPreset, type ReportWindowPreset } from '@/lib/reports'
 import { currentSearch, replaceOperatorState } from '@/lib/url-state'
 import { setSearchParam } from '@/lib/v2/alerts-model'

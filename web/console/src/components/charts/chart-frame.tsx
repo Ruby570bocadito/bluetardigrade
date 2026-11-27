@@ -10,7 +10,7 @@ import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } fr
 import { ChartBar, DownloadSimple, Table } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import type { Area } from '@/lib/areas'
-import { useI18n } from '../console/i18n-provider'
+import { useI18n } from '../providers/i18n-provider'
 import {
   chartToPngDataUrl,
   downloadDataUrl,

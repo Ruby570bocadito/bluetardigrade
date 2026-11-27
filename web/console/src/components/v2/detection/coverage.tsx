@@ -5,7 +5,7 @@
 // rules), an amber dot where alerts in memory carry that technique, and
 // the empty tactics left visible as gaps. A square lists its rules.
 import { useMemo, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { RuleMeta, SfAlert } from '@/lib/console-types'
 import type { TacticSlug } from '@/lib/soc-metrics'
 import type { RuleRow } from '@/lib/v2/detection-model'

@@ -7,7 +7,7 @@
 // what it delivers, the console audit and the first-run steps. The view
 // lives in the URL (vista).
 import { useCallback, useEffect, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { currentSearch, replaceOperatorState } from '@/lib/url-state'
 import { setSearchParam } from '@/lib/v2/alerts-model'
 import { SETTINGS_TABS, settingsTabFromParam, type SettingsTab } from '@/lib/v2/settings-model'

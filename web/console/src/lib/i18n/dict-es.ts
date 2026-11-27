@@ -9,7 +9,7 @@
 // Out of scope on purpose: anything the engine says (rule names, hints,
 // `enroll.hint`, report kinds). Engine data is never translated.
 
-import type { ConsoleView } from '@/components/console/dashboard'
+import type { ConsoleView } from '@/lib/url-state'
 
 export const dictEs = {
   // View titles (the h1 the shell shows per view).

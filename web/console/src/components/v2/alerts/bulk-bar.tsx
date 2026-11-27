@@ -6,9 +6,9 @@
 // only counts and clears the selection.
 import { useState } from 'react'
 import { X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { postAlertAssignBatch } from '@/lib/lifecycle'
 import { createIncident } from '@/lib/engine-writes'
 import { hostsOf, v2IncidentLink, worstSeverity } from '@/lib/v2/incidents-model'

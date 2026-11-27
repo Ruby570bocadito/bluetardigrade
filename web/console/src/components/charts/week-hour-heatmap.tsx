@@ -10,7 +10,7 @@
 import { useState } from 'react'
 import type { WeekHourGrid } from '@/lib/alert-heatmap'
 import { cn } from '@/lib/utils'
-import { useI18n } from '../console/i18n-provider'
+import { useI18n } from '../providers/i18n-provider'
 
 const RAMP = ['var(--seq-1)', 'var(--seq-2)', 'var(--seq-3)', 'var(--seq-4)', 'var(--seq-5)']
 

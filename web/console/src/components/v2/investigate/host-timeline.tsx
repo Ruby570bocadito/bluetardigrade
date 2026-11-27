@@ -5,7 +5,7 @@
 // is brushed with the pointer, and the lanes gliding into that range. The
 // events of the range are listed below, newest first.
 import { useMemo, useRef, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatTime, type SfAlert, type SfEvent } from '@/lib/console-types'
 import { EVENT_KINDS, eventTarget, kindOf, matchEvent, parentIndex, timeSpan, type QueryToken } from '@/lib/v2/investigate-model'
 import { Empty, SEV_COLOR } from '../home/parts'

@@ -6,7 +6,7 @@
 // noise report or a rule page) and removed with a second click.
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { SpeakerSlash, Trash } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { RuleMeta, SfSuppression } from '@/lib/console-types'
 import { createSuppression, deleteSuppression, expiryInDays } from '@/lib/engine-writes'
 import { formatDuration } from '@/lib/fleet'

@@ -4,7 +4,7 @@
 // (severity, state, title, how many alerts and hosts, the owner, when it
 // last moved). A case that just appeared lands with a short highlight;
 // one opened by someone else is announced at the top for a few seconds.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatAgo } from '@/lib/soc-metrics'
 import type { Incident } from '@/lib/engine-writes'
 import { initials, type IncidentFilter } from '@/lib/v2/incidents-model'

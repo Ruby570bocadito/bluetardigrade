@@ -6,7 +6,7 @@
 // of exactly what is shown.
 import { useMemo, useState } from 'react'
 import { Pause, Play } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatTime, type SfEvent } from '@/lib/console-types'
 import { EVENT_KINDS, eventTarget, filterEvents, kindOf, kindWord, type EventKind, type QueryToken } from '@/lib/v2/investigate-model'
 import { Empty } from '../home/parts'

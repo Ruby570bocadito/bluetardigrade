@@ -7,7 +7,7 @@
 // state (engine, alerts, fleet); while the engine has seen nothing yet it
 // says exactly that.
 import { CheckCircle, CircleNotch, Plugs, Warning, WarningOctagon } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { alertKey } from '@/lib/engine-client'
 import { formatAgo } from '@/lib/soc-metrics'
 import type { SfAlert } from '@/lib/console-types'

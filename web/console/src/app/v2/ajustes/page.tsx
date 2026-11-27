@@ -5,10 +5,10 @@
 // first-run steps and the ingest view read.
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
-import { I18nProvider, useI18n } from '@/components/console/i18n-provider'
-import { ConsoleUserProvider } from '@/components/console/user-session'
-import { EngineProvider } from '@/components/console/engine-provider'
-import { FleetProvider } from '@/components/console/fleet-provider'
+import { I18nProvider, useI18n } from '@/components/providers/i18n-provider'
+import { ConsoleUserProvider } from '@/components/providers/user-session'
+import { EngineProvider } from '@/components/providers/engine-provider'
+import { FleetProvider } from '@/components/providers/fleet-provider'
 import { V2Shell } from '@/components/v2/shell'
 import { SettingsView } from '@/components/v2/settings/settings-view'
 

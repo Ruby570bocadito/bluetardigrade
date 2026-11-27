@@ -7,7 +7,7 @@
 // exported. With the surface turned off in the engine it says so.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DownloadSimple, Play } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { tableToCsv } from '@/lib/chart-export'
 import { dbQuery, type DbQueryReply } from '@/lib/db-query'
 import { download, stamp } from './parts'

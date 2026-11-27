@@ -6,7 +6,7 @@
 // the next unchecked step of its plan. States change in the war room or
 // in Incidentes, where the whole case moves.
 import { useEffect, useMemo, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfRespondRecord } from '@/lib/console-types'
 import type { Incident } from '@/lib/engine-writes'
 import { PLAYBOOK_TEMPLATES, readPlaybooks, type IncidentPlaybookState } from '@/lib/incident-playbook'
