@@ -2972,6 +2972,10 @@ export const dictEs = {
       offline: 'Sin conexión',
       classic: 'Consola clásica',
       clockAria: 'Fecha y hora local',
+      clockAriaUtc: 'Fecha y hora UTC',
+      clockToUtc: 'Pasar el reloj a UTC',
+      clockToLocal: 'Pasar el reloj a la hora local',
+      demo: 'demo',
     },
     status: {
       connecting: 'Conectando con el motor…',

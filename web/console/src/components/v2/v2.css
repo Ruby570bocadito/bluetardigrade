@@ -4643,3 +4643,25 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
   background: var(--v2-inset);
 }
 .v2-analyst-sent p { margin: 0; }
+
+/* ───────────── Pulido de la barra, Plataforma e Inicio ───────────── */
+
+/* the clock is a switch between local time and UTC */
+button.v2-clock { padding: 2px 4px; border: 0; border-radius: var(--v2-radius-sm); background: none; cursor: pointer; }
+button.v2-clock:hover { color: var(--v2-text); }
+.v2-clock-zone { margin-right: 6px; color: var(--v2-accent); font-size: 11px; letter-spacing: 0.04em; }
+/* simulator or benchmark events in the live window */
+.v2-demo {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--v2-warn) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--v2-warn) 12%, transparent);
+  color: var(--v2-warn);
+  font: 600 11px/1 var(--v2-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+

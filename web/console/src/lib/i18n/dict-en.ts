@@ -2913,6 +2913,10 @@ export const dictEn: Dict = {
       offline: 'Offline',
       classic: 'Classic console',
       clockAria: 'Local date and time',
+      clockAriaUtc: 'UTC date and time',
+      clockToUtc: 'Switch the clock to UTC',
+      clockToLocal: 'Switch the clock to local time',
+      demo: 'demo',
     },
     status: {
       connecting: 'Connecting to the engine…',
