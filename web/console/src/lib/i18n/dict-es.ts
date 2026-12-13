@@ -494,7 +494,7 @@ export const dictEs = {
     expiry7d: '7 días',
     expiry30d: '30 días',
     expiryNever: 'Sin caducidad',
-    suppressResult: (ok: number, error: string): string => `${ok} supresiones guardadas${error ? `. Error: ${error}` : '. El motor ya las aplica.'}`,
+    suppressResult: (ok: number, error: string): string => `${ok} ${ok === 1 ? 'supresión guardada' : 'supresiones guardadas'}${error ? `. Error: ${error}` : ok === 1 ? '. El motor ya la aplica.' : '. El motor ya las aplica.'}`,
     denials: {
       operator_credential_invalid: 'La credencial de operador no es válida.',
       operator_not_allowed: 'Ese operador no está en la lista autorizada del motor.',
@@ -3148,7 +3148,17 @@ export const dictEs = {
       },
       selectAll: 'Seleccionar todas las alertas visibles',
       selectRow: (rule: string): string => `Seleccionar ${rule}`,
-      createCase: (n: number): string => `Crear incidente (${n})`,
+      cases: {
+        button: (n: number): string => (n > 1 ? `Añadir a un incidente (${n})` : 'Añadir a un incidente'),
+        menuAria: 'Incidente de destino',
+        newCase: 'Incidente nuevo con estas alertas',
+        open: 'Incidentes abiertos',
+        none: 'No hay incidentes abiertos.',
+        unreadable: 'No se pudo leer la lista de incidentes del motor.',
+        added: (n: number, title: string): string => `${n === 1 ? 'Alerta añadida' : `${n} alertas añadidas`} a «${title}»`,
+        alerts: (n: number): string => `${n} ${n === 1 ? 'alerta' : 'alertas'}`,
+        noIds: 'Estas alertas no tienen identificador del motor: no se pueden añadir a un incidente.',
+      },
       assignMineBulk: (n: number): string => `Asignármelas (${n})`,
       toast: {
         done: {

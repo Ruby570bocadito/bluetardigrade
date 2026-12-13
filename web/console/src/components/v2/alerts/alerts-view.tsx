@@ -301,7 +301,7 @@ export function AlertsView() {
           {drawer && <div className="v2-scrim" aria-hidden="true" onClick={closeDetail} />}
           <aside className="v2-panel v2-detail" aria-label={dict.alerts.detailAria} inert={drawer && !detailOpen ? true : undefined}>
             {selected ? (
-              <AlertDetail key={alertKey(selected)} alert={selected} onClose={closeDetail} autoFocus={drawer} />
+              <AlertDetail key={alertKey(selected)} alert={selected} onClose={closeDetail} autoFocus={drawer} onNotice={notify} />
             ) : (
               <Empty title={t.pickTitle}>{t.pickHint}</Empty>
             )}

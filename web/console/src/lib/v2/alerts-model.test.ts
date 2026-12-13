@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { SfAlert } from '@/lib/console-types'
 import {
   DEFAULT_LENS, boardColumns, bulkChanges, focusStart, groupByHost, isFiltering, matchesQuery, otherTags, queueAlerts,
-  queueViewFromParam, setSearchParam, severityChips, statusOf, techniqueIds, timelineDots, v2AlertLink, linkedAlertQuery, withLifecycle,
+  queueViewFromParam, setSearchParam, severityChips, statusOf, techniqueIds, timelineDots, v2AlertLink, linkedAlertQuery, withLifecycle, suppressionPairs,
 } from './alerts-model'
 
 function alert(over: Partial<SfAlert>): SfAlert {
@@ -95,6 +95,23 @@ describe('linked alerts', () => {
     ])
     expect(updated.status).toBe('closed')
     expect(withLifecycle(a, []).status).toBe('new')
+  })
+})
+
+describe('suppression pairs', () => {
+  const a = (rule_id: string, host: string) => ({ rule_id, rule_name: `R ${rule_id}`, host })
+  test('one per rule and host, host compared without case', () => {
+    expect(suppressionPairs([a('r1', 'WS-1'), a('r1', 'ws-1'), a('r2', 'WS-1'), a('r1', 'WS-2')], false)).toEqual([
+      { rule_id: 'r1', rule_name: 'R r1', host: 'WS-1' },
+      { rule_id: 'r2', rule_name: 'R r2', host: 'WS-1' },
+      { rule_id: 'r1', rule_name: 'R r1', host: 'WS-2' },
+    ])
+  })
+  test('every host means one per rule with no host', () => {
+    expect(suppressionPairs([a('r1', 'WS-1'), a('r1', 'WS-2'), a('r2', 'WS-1')], true)).toEqual([
+      { rule_id: 'r1', rule_name: 'R r1', host: '' },
+      { rule_id: 'r2', rule_name: 'R r2', host: '' },
+    ])
   })
 })
 

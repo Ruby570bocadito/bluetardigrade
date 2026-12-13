@@ -92,6 +92,19 @@ export function linkedAlertQuery(key: string): string | null {
   return /^[0-9a-f]{8,64}$/i.test(key) ? alertSearchPath({ severity: 'all', state: 'all', q: key }) : null
 }
 
+export type SuppressionPair = { rule_id: string; rule_name: string; host: string }
+
+/** One suppression per rule and host among the alerts, or per rule (host '') when it applies to every host. */
+export function suppressionPairs(alerts: readonly Pick<SfAlert, 'rule_id' | 'rule_name' | 'host'>[], allHosts: boolean): SuppressionPair[] {
+  const seen = new Map<string, SuppressionPair>()
+  for (const a of alerts) {
+    const host = allHosts ? '' : a.host
+    const key = `${a.rule_id}|${host.toLowerCase()}`
+    if (!seen.has(key)) seen.set(key, { rule_id: a.rule_id, rule_name: a.rule_name, host })
+  }
+  return [...seen.values()]
+}
+
 /** An alert with the triage decisions the stream delivered since it was read. */
 export function withLifecycle(alert: SfAlert, entries: readonly SfAlertLifecycle[]): SfAlert {
   return entries.reduce((a, e) => (e.alert_id === a.id ? applyAlertLifecycle(a, e) : a), alert)

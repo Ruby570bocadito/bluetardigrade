@@ -4481,3 +4481,68 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   .v2-dir-score-arc { transition: none; }
 }
+
+/* ───────────── Alertas · incidentes y supresiones ───────────── */
+
+.v2-casepick { position: relative; display: inline-flex; }
+.v2-alert-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 45;
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--v2-line-strong);
+  border-radius: var(--v2-radius);
+  background: var(--v2-panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  animation: v2-saved-drop 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.v2-alert-pop[data-up="true"] { top: auto; bottom: calc(100% + 6px); }
+.v2-alert-pop > p, .v2-alert-pop .v2-eyebrow { margin: 0; }
+.v2-casepick-list { display: grid; gap: 2px; }
+.v2-casepick-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--v2-radius-sm);
+  background: none;
+  color: var(--v2-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.v2-casepick-item:hover:not(:disabled) { background: var(--v2-inset); }
+.v2-casepick-item:disabled { opacity: 0.55; cursor: progress; }
+.v2-casepick-item > strong { grid-column: 1 / -1; font-weight: 600; }
+.v2-casepick-item > i { width: 8px; height: 8px; border-radius: 50%; }
+.v2-casepick-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-casepick-item > small { grid-column: 2; font-size: 11.5px; }
+.v2-suppress strong { font-size: 13.5px; font-weight: 600; }
+.v2-suppress .v2-input { width: 100%; min-width: 0; }
+.v2-suppress-pairs { display: grid; gap: 4px; max-height: 140px; overflow-y: auto; margin: 0; padding: 8px; border: 1px solid var(--v2-line); border-radius: var(--v2-radius-sm); list-style: none; font-size: 12.5px; }
+.v2-suppress-pairs li { display: flex; justify-content: space-between; gap: 10px; }
+.v2-suppress-pairs li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-detail-links { position: relative; }
+@media (min-width: 641px) {
+  /* in the alert detail the popovers span the whole button row, so they never spill out of a narrow drawer */
+  .v2-detail-links .v2-casepick { position: static; }
+  .v2-detail-links .v2-alert-pop { right: 0; left: 0; width: auto; }
+  /* above the bulk bar they align to the bar's right edge, never past the screen */
+  .v2-bulk .v2-casepick { position: static; }
+  .v2-bulk .v2-alert-pop { right: 12px; left: auto; }
+}
+/* on a phone they rise as a sheet at the bottom of the screen, opening up or down alike */
+@media (max-width: 640px) {
+  .v2-alert-pop,
+  .v2-alert-pop[data-up="true"] { position: fixed; top: auto; right: 16px; bottom: 16px; left: 16px; width: auto; }
+}

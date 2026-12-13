@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { I18nProvider, useI18n } from '@/components/providers/i18n-provider'
 import { ConsoleUserProvider } from '@/components/providers/user-session'
 import { EngineProvider } from '@/components/providers/engine-provider'
+import { IncidentsProvider } from '@/components/providers/incidents-provider'
 import { V2Shell } from '@/components/v2/shell'
 import { AlertsView } from '@/components/v2/alerts/alerts-view'
 
@@ -27,7 +28,9 @@ export default function AlertsPage() {
     <I18nProvider>
       <ConsoleUserProvider>
         <EngineProvider>
-          <Alerts />
+          <IncidentsProvider>
+            <Alerts />
+          </IncidentsProvider>
         </EngineProvider>
       </ConsoleUserProvider>
     </I18nProvider>

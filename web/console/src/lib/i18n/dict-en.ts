@@ -464,7 +464,7 @@ export const dictEn: Dict = {
     expiry7d: '7 days',
     expiry30d: '30 days',
     expiryNever: 'No expiry',
-    suppressResult: (ok: number, error: string): string => `${ok} suppressions saved${error ? `. Error: ${error}` : '. The engine already applies them.'}`,
+    suppressResult: (ok: number, error: string): string => `${ok} ${ok === 1 ? 'suppression saved' : 'suppressions saved'}${error ? `. Error: ${error}` : ok === 1 ? '. The engine already applies it.' : '. The engine already applies them.'}`,
     denials: {
       operator_credential_invalid: 'The operator credential is not valid.',
       operator_not_allowed: 'That operator is not on the engine allowlist.',
@@ -3088,7 +3088,17 @@ export const dictEn: Dict = {
       },
       selectAll: 'Select every visible alert',
       selectRow: (rule: string): string => `Select ${rule}`,
-      createCase: (n: number): string => `Create incident (${n})`,
+      cases: {
+        button: (n: number): string => (n > 1 ? `Add to an incident (${n})` : 'Add to an incident'),
+        menuAria: 'Target incident',
+        newCase: 'New incident with these alerts',
+        open: 'Open incidents',
+        none: 'No open incidents.',
+        unreadable: "The engine's incident list could not be read.",
+        added: (n: number, title: string): string => `${n === 1 ? 'Alert added' : `${n} alerts added`} to “${title}”`,
+        alerts: (n: number): string => `${n} ${n === 1 ? 'alert' : 'alerts'}`,
+        noIds: 'These alerts have no engine id, so they cannot be added to an incident.',
+      },
       assignMineBulk: (n: number): string => `Assign to me (${n})`,
       toast: {
         done: {
