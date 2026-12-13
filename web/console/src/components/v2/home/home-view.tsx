@@ -1,6 +1,7 @@
 'use client'
 
-// v2 · Inicio: the command center's first screen. The world map with
+// v2 · Inicio: the command center's first screen. On a fresh installation
+// it first offers the steps to get started. The world map with
 // where the hosts connect to and the state of the SOC in one line, the
 // five numbers, the ATT&CK matrix, live alerts beside the hosts at risk
 // and the sensors, then the event
@@ -12,6 +13,7 @@ import { useFleet } from '@/components/providers/fleet-provider'
 import { attackMatrix, homeKpis, homeStatus, latestAlerts, openAlerts, telemetrySeries, unreviewed } from '@/lib/v2/home-model'
 import { countryMarks, destinations } from '@/lib/v2/geo-map'
 import { useGeo } from '../use-geo'
+import { FirstRunOffer } from './first-run-offer'
 import { StatusBand } from './status-band'
 import { KpiTiles } from './kpi-tiles'
 import { AttackMatrix } from './attack-matrix'
@@ -45,6 +47,7 @@ export function HomeView() {
 
   return (
     <>
+      <FirstRunOffer />
       <StatusBand status={status} kpis={kpis} latest={latest} map={map} />
       <KpiTiles kpis={kpis} />
       <AttackMatrix matrix={matrix} />

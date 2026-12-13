@@ -2949,6 +2949,12 @@ export const dictEs = {
     railAria: 'Secciones del centro de mando',
     carriedSearches: (n: number): string =>
       n === 1 ? '1 búsqueda guardada traída de la consola clásica' : `${n} búsquedas guardadas traídas de la consola clásica`,
+    firstRunOffer: {
+      title: 'Instalación nueva',
+      hint: 'Ningún equipo ha enviado telemetría todavía: la puesta en marcha te guía en cuatro pasos, cada uno con lo que cuenta el motor.',
+      open: 'Abrir la puesta en marcha',
+      dismiss: 'No volver a proponerlo',
+    },
     brandAria: 'bluetardigrade, inicio del centro de mando',
     classicBadge: 'clásica',
     navClassicTitle: (section: string): string => `${section}: todavía en la consola clásica`,

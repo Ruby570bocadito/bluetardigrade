@@ -2890,6 +2890,12 @@ export const dictEn: Dict = {
     railAria: 'Command center sections',
     carriedSearches: (n: number): string =>
       n === 1 ? '1 saved search brought over from the classic console' : `${n} saved searches brought over from the classic console`,
+    firstRunOffer: {
+      title: 'A fresh installation',
+      hint: 'No machine has sent telemetry yet: First run walks you through four steps, each with what the engine reports.',
+      open: 'Open First run',
+      dismiss: "Don't offer it again",
+    },
     brandAria: 'bluetardigrade, command center home',
     classicBadge: 'classic',
     navClassicTitle: (section: string): string => `${section}: still in the classic console`,
