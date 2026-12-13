@@ -827,6 +827,12 @@ export function v2InvestigateLink(q: string, mode: InvestigateMode = 'flujo'): s
   return `/investigar${s ? '?' + s : ''}`
 }
 
+/** The process tree of one host, opened on one process when its pid is known. */
+export function v2TreeLink(host: string, pid: number | null | undefined, lang: 'es' | 'en' = 'es'): string {
+  const link = v2InvestigateLink(formatQuery([{ field: 'host', value: host, negate: false }], lang), 'arbol')
+  return pid !== null && pid !== undefined && Number.isInteger(pid) && pid > 0 ? `${link}&pid=${pid}` : link
+}
+
 // ---------- the analyst asked from another section ----------
 
 /** What another section sends the analyst: some alerts by engine id, or a case. */

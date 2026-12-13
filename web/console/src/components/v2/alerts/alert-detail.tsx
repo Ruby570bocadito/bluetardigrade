@@ -8,13 +8,14 @@
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, BellRinging, Sparkle, X } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { useConsoleUser } from '@/components/providers/user-session'
 import { alertKey } from '@/lib/engine-client'
 import { formatAgo } from '@/lib/soc-metrics'
 import { formatDateTime, type SfAlert } from '@/lib/console-types'
 import { alertTacticOf, otherTags, statusOf, techniqueIds } from '@/lib/v2/alerts-model'
 import { v2HostLink } from '@/lib/v2/hosts-model'
-import { formatQuery, v2AnalystLink, v2InvestigateLink } from '@/lib/v2/investigate-model'
+import { formatQuery, v2AnalystLink, v2InvestigateLink, v2TreeLink } from '@/lib/v2/investigate-model'
 import { v2WriteUpLink } from '@/lib/v2/reports-model'
 import { v2RespondLink } from '@/lib/v2/respond-model'
 import { SEV_COLOR } from '../home/parts'
@@ -51,6 +52,7 @@ export function AlertDetail({
 }) {
   const me = useConsoleUser()
   const { dict, lang } = useI18n()
+  const { events } = useEngine()
   const t = dict.v2.alertsView
   const d = dict.alerts
   const now = useNow(15_000)
@@ -71,6 +73,8 @@ export function AlertDetail({
   }, [autoFocus])
 
   const hostQuery = v2InvestigateLink(formatQuery([{ field: 'host', value: alert.host, negate: false }], lang))
+  // the process that triggered the alert, while its event is still in the live window
+  const triggerPid = events.find((e) => e.id === alert.event_id)?.process?.pid
 
   return (
     <div className="v2-detail-body">
@@ -223,7 +227,7 @@ export function AlertDetail({
         <a className="v2-btn" href={`${hostQuery}${alert.event_id ? `&evento=${encodeURIComponent(alert.event_id)}` : ''}`}>
           {t.links.flow}
         </a>
-        <a className="v2-btn" href={v2InvestigateLink(formatQuery([{ field: 'host', value: alert.host, negate: false }], lang), 'arbol')}>
+        <a className="v2-btn" href={v2TreeLink(alert.host, triggerPid, lang)}>
           {t.links.tree}
         </a>
       </nav>
