@@ -60,11 +60,14 @@ export function MyAccount() {
               <dd>{scopeText(me, lang)}</dd>
             </div>
           </dl>
-          {me.mode === 'users' && (
+          {/* a shared-token session signs out too; only personal accounts have a password to change */}
+          {me.mode !== 'open' && (
             <div className="v2-actions">
-              <a className="v2-btn" href="/cuenta/contrasena">
-                {dict.settings.cuentas.changePassword}
-              </a>
+              {me.mode === 'users' && (
+                <a className="v2-btn" href="/cuenta/contrasena">
+                  {dict.settings.cuentas.changePassword}
+                </a>
+              )}
               <form method="post" action="/api/console/logout">
                 <button type="submit" className="v2-btn">
                   {t.meSignOut}
