@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { chordTarget, fold, isTypingTarget, searchPalette, V2_SECTIONS, type PaletteItem } from './palette-model'
 
 const items: PaletteItem[] = [
-  { id: 's:deteccion', group: 'sections', label: 'Detección', href: '/v2/deteccion' },
-  { id: 's:equipos', group: 'sections', label: 'Equipos', href: '/v2/equipos' },
+  { id: 's:deteccion', group: 'sections', label: 'Detección', href: '/deteccion' },
+  { id: 's:equipos', group: 'sections', label: 'Equipos', href: '/equipos' },
   { id: 'h:srv', group: 'hosts', label: 'SRV-DC01', detail: '3 alertas abiertas' },
   { id: 'h:ws', group: 'hosts', label: 'WS-014' },
   { id: 'a:1', group: 'alerts', label: 'Kerberoasting', detail: 'SRV-DC01 · crítica' },
@@ -14,7 +14,7 @@ describe('palette model', () => {
   test('every section has its own chord', () => {
     const chords = V2_SECTIONS.map((s) => s.chord)
     expect(new Set(chords).size).toBe(chords.length)
-    expect(chordTarget('D')?.href).toBe('/v2/directorio')
+    expect(chordTarget('D')?.href).toBe('/directorio')
     expect(chordTarget('z')).toBeUndefined()
   })
 

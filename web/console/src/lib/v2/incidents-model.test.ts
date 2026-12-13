@@ -76,7 +76,7 @@ describe('a case', () => {
     expect(worstSeverity([])).toBe('info')
     expect(hostsOf(alerts)).toEqual(['WS-014', 'SRV-DC01', 'WS-099'])
     expect([initials('CORP\\ana.garcia'), initials('consola'), initials('Luis Pérez')]).toEqual(['AG', 'CO', 'LP'])
-    expect(v2IncidentLink('0123abcd')).toBe('/v2/incidentes?incidente=0123abcd')
+    expect(v2IncidentLink('0123abcd')).toBe('/incidentes?incidente=0123abcd')
   })
 
   test('activity is the timeline newest first with stable keys', () => {

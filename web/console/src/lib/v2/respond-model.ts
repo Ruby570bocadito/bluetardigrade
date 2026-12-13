@@ -27,7 +27,7 @@ export function respondTabFromParam(v: string | null): RespondTab {
 
 /** The response page of one alert (its process, reputation and forensic snapshot). */
 export function v2RespondLink(alertKey: string): string {
-  return `/v2/respuesta?alerta=${encodeURIComponent(alertKey)}`
+  return `/respuesta?alerta=${encodeURIComponent(alertKey)}`
 }
 
 // ---------- the audit ----------

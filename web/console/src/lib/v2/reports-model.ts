@@ -27,7 +27,7 @@ export function v2ReportLink(tab: ReportsTab, params: Record<string, string> = {
   if (tab !== 'catalogo') p.set('vista', tab)
   for (const [k, v] of Object.entries(params)) if (v) p.set(k, v)
   const s = p.toString()
-  return `/v2/informes${s ? `?${s}` : ''}`
+  return `/informes${s ? `?${s}` : ''}`
 }
 
 /** The analyst write-up of one alert (from Alertas or Respuesta). */

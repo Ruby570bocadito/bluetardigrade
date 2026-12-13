@@ -427,8 +427,8 @@ export function ConsoleShell() {
               <div className="flex min-w-0 shrink-0 items-center gap-3 lg:shrink">
                 <div className="flex items-center gap-2 lg:hidden">
                   <BrandRow />
-                  {/* the phone view (app/movil): the same data, cards instead of tables */}
-                  <a href="/movil" className="chip px-2 py-1 text-[11px] text-zinc-300 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {/* the phone view (app/clasica/movil): the same data, cards instead of tables */}
+                  <a href="/clasica/movil" className="chip px-2 py-1 text-[11px] text-zinc-300 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <DeviceMobile size={13} aria-hidden /> {dict.chrome.mobileView}
                   </a>
                 </div>

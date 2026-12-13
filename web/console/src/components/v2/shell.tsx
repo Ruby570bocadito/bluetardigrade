@@ -77,7 +77,7 @@ function Rail({ current }: { current: SectionId }) {
   }
   return (
     <nav className="v2-rail" aria-label={t.railAria}>
-      <a className="v2-brand" href="/v2" aria-label={t.brandAria}>
+      <a className="v2-brand" href="/" aria-label={t.brandAria}>
         <TardigradeMark size={30} />
         <span className="v2-brand-name">bluetardigrade</span>
       </a>
@@ -173,7 +173,7 @@ export function V2Shell({ current, title, children }: { current: SectionId; titl
               <PaletteButton />
               <Clock />
               <LanguageSwitch />
-              <a className="v2-btn v2-hide-sm" href="/">
+              <a className="v2-btn v2-hide-sm" href="/clasica">
                 <ArrowSquareOut aria-hidden="true" />
                 {dict.v2.topbar.classic}
               </a>

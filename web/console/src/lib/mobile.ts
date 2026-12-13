@@ -1,4 +1,4 @@
-// The phone view (app/movil, F3): what an on-call analyst needs from a
+// The phone view (app/clasica/movil, F3): what an on-call analyst needs from a
 // small screen — the open alerts worth waking up for, the open
 // incidents and the machines that went quiet — and nothing that needs a
 // wide table. Pure helpers; the view (mobile-console.tsx) only renders,
@@ -72,7 +72,7 @@ export function hostsByAttention(fleet: FleetPayload | null): FleetHost[] {
     .slice(0, MOBILE_MAX_ITEMS)
 }
 
-/** The full console, opened on the record the phone was looking at. */
+/** The full classic console (parked at /clasica), opened on the record the phone was looking at. */
 export function fullConsoleHref(kind: 'alert' | 'incident' | 'host', id: string): string {
   const q = new URLSearchParams()
   if (kind === 'alert') {
@@ -85,5 +85,5 @@ export function fullConsoleHref(kind: 'alert' | 'incident' | 'host', id: string)
     q.set('view', 'equipos')
     q.set('host', id)
   }
-  return '/?' + q.toString()
+  return '/clasica?' + q.toString()
 }

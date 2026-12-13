@@ -280,8 +280,8 @@ describe('url', () => {
     expect(modeFromParam('nada')).toBe('flujo')
     expect(sourceFromParam('historico')).toBe('historico')
     expect(sourceFromParam(null)).toBe('vivo')
-    expect(v2InvestigateLink('host:WS-014')).toBe('/v2/investigar?q=host%3AWS-014')
-    expect(v2InvestigateLink('', 'red')).toBe('/v2/investigar?modo=red')
+    expect(v2InvestigateLink('host:WS-014')).toBe('/investigar?q=host%3AWS-014')
+    expect(v2InvestigateLink('', 'red')).toBe('/investigar?modo=red')
   })
 })
 
@@ -290,9 +290,9 @@ describe('the analyst asked from another section', () => {
   const a2 = 'fedcba9876543210'
   test('the link names the case or the alerts, and reads back the same', () => {
     const link = v2AnalystLink({ kind: 'alerts', ids: [a1, a2] })
-    expect(link).toBe(`/v2/investigar?modo=analista&alertas=${a1}%2C${a2}`)
+    expect(link).toBe(`/investigar?modo=analista&alertas=${a1}%2C${a2}`)
     expect(analystFocusFromParams(new URL(link, 'http://x').searchParams)).toEqual({ kind: 'alerts', ids: [a1, a2] })
-    expect(v2AnalystLink({ kind: 'case', id: 'e7ad14b5203cf8ef' })).toBe('/v2/investigar?modo=analista&caso=e7ad14b5203cf8ef')
+    expect(v2AnalystLink({ kind: 'case', id: 'e7ad14b5203cf8ef' })).toBe('/investigar?modo=analista&caso=e7ad14b5203cf8ef')
   })
   test('unusable ids are dropped and duplicates count once; a case wins over alerts', () => {
     expect(analystFocusFromParams(new URLSearchParams(`alertas=${a1},nope,${a1.toUpperCase()},${a2}`))).toEqual({ kind: 'alerts', ids: [a1, a2] })

@@ -1,5 +1,7 @@
 // Web app manifest (F3): the console installs as an app on a phone or a
-// desktop, opening on the phone view. Public by design (src/proxy.ts):
+// desktop, opening on the command center. The id keeps the first one's
+// value so apps installed back when it opened the phone view (/movil)
+// stay the same app and pick up the new start. Public by design (src/proxy.ts):
 // the browser fetches it without the session cookie, and it says nothing
 // the sign-in page does not. Installing needs HTTPS or localhost — the
 // console reached through the company's VPN or a TLS front end
@@ -15,7 +17,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'bluetardigrade',
     description: 'Alertas, incidentes y equipos del SOC desde el móvil.',
     id: '/movil',
-    start_url: '/movil',
+    start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
@@ -29,8 +31,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Alertas críticas', url: '/movil', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-      { name: 'Consola completa', url: '/', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      { name: 'Alertas críticas', url: '/alertas?sev=critical', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      { name: 'Inicio', url: '/', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
     ],
   }
 }

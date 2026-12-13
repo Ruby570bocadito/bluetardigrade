@@ -42,10 +42,10 @@ describe('phone view helpers', () => {
     expect(hostsByAttention(null)).toEqual([])
   })
 
-  test('links open the full console on the same record', () => {
-    expect(fullConsoleHref('alert', 'abc')).toBe('/?view=alertas&alert=abc')
-    expect(fullConsoleHref('incident', '0123456789abcdef')).toBe('/?view=incidentes&incidente=0123456789abcdef')
-    expect(fullConsoleHref('host', 'LAB WKS')).toBe('/?view=equipos&host=LAB+WKS')
+  test('links open the full classic console on the same record', () => {
+    expect(fullConsoleHref('alert', 'abc')).toBe('/clasica?view=alertas&alert=abc')
+    expect(fullConsoleHref('incident', '0123456789abcdef')).toBe('/clasica?view=incidentes&incidente=0123456789abcdef')
+    expect(fullConsoleHref('host', 'LAB WKS')).toBe('/clasica?view=equipos&host=LAB+WKS')
   })
 })
 

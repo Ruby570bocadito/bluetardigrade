@@ -18,8 +18,8 @@ describe('directory model', () => {
     expect(directoryTabFromParam('objetos')).toBe('objetos')
     expect(directoryTabFromParam('x')).toBe('postura')
     expect(directoryTabFromParam(null)).toBe('postura')
-    expect(v2DirectoryLink()).toBe('/v2/directorio')
-    expect(v2DirectoryLink('cobertura')).toBe('/v2/directorio?vista=cobertura')
+    expect(v2DirectoryLink()).toBe('/directorio')
+    expect(v2DirectoryLink('cobertura')).toBe('/directorio?vista=cobertura')
   })
 
   test('a DN gives its container and its own name, escaped commas included', () => {

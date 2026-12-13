@@ -78,7 +78,7 @@ try {
   // 1. Reduced motion: the console must be still.
   const reduceContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', locale: 'es-ES' })
   page = await reduceContext.newPage()
-  await page.goto(base, { waitUntil: 'networkidle' })
+  await page.goto(base + '/clasica', { waitUntil: 'networkidle' })
   await page.waitForSelector('.blur-text-word', { timeout: 15000 })
 
   const bootName = await page.evaluate(() => getComputedStyle(document.querySelector('.blur-text-word')).animationName)
@@ -96,7 +96,7 @@ try {
   // carry the blur-text keyframes, i.e. the gate is wired, not absent.
   const motionContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-ES' })
   page = await motionContext.newPage()
-  await page.goto(base, { waitUntil: 'networkidle' })
+  await page.goto(base + '/clasica', { waitUntil: 'networkidle' })
   await page.waitForSelector('.blur-text-word', { timeout: 15000 })
   const free = await page.evaluate(() => getComputedStyle(document.querySelector('.blur-text-word')).animationName)
   if (free !== 'blur-text-reveal') fail(`positive control failed: expected blur-text-reveal without the preference, got ${free}`)

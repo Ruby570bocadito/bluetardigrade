@@ -1,4 +1,5 @@
-// Verify the actual production CSP and Socket.IO handshake together.
+// Verify the actual production CSP and Socket.IO handshake together, on
+// the page where the command center opens the analyst channel.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -55,7 +56,7 @@ try {
       if (/^40\{.*"sid"/.test(payload)) { clearTimeout(timer); resolveConnected() }
     }))
   })
-  const response = await page.goto(base)
+  const response = await page.goto(base + '/investigar?modo=analista')
   assert.equal(response.status(), 200)
   await connected
   await new Promise(r => setTimeout(r, 1000))

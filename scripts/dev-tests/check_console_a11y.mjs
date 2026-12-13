@@ -164,8 +164,8 @@ const VIEWS = [
   { view: 'respuesta', theme: 'dark' },
   { view: 'analista', theme: 'dark' },
   { view: 'ajustes', theme: 'dark' }, { view: 'ajustes', theme: 'light' },
-  // the phone view (app/movil) is its own page, not a ?view= of the shell
-  { view: 'movil', path: '/movil', theme: 'dark' }, { view: 'movil', path: '/movil', theme: 'light' },
+  // the phone view (app/clasica/movil) is its own page, not a ?view= of the shell
+  { view: 'movil', path: '/clasica/movil', theme: 'dark' }, { view: 'movil', path: '/clasica/movil', theme: 'light' },
 ]
 
 let server
@@ -201,7 +201,7 @@ try {
       await page.goto(`${base}${path}`, { waitUntil: 'networkidle' })
       await page.locator('#console-main').waitFor({ timeout: 15_000 })
     } else {
-      await page.goto(`${base}/?view=${view}`, { waitUntil: 'networkidle' })
+      await page.goto(`${base}/clasica?view=${view}`, { waitUntil: 'networkidle' })
       await page.waitForFunction((v) => (new URLSearchParams(location.search).get('view') || 'panel') === v, view, { timeout: 15_000 })
     }
     // let the first poll and the chart layouts land

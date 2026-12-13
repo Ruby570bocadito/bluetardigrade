@@ -1,6 +1,6 @@
 'use client'
 
-// The phone view (app/movil, F3): the console as an installable app for
+// The phone view (app/clasica/movil, F3): the console as an installable app for
 // whoever is on call. Three tabs and nothing that needs a wide screen —
 // the open alerts at or above a severity (acknowledge or close them
 // from the card), the open incidents and the machines that went quiet —
@@ -61,7 +61,7 @@ export function MobileConsole() {
             <span aria-hidden className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-400' : 'bg-red-400'}`} />
             {live ? t.live : t.offline}
           </span>
-          <a href="/" aria-label={t.fullConsole} title={t.fullConsole} className="chip shrink-0 p-2 text-zinc-300 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <a href="/clasica" aria-label={t.fullConsole} title={t.fullConsole} className="chip shrink-0 p-2 text-zinc-300 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <SquaresFour size={18} aria-hidden />
           </a>
         </div>

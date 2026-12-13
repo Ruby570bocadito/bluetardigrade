@@ -102,7 +102,7 @@ describe('the map of areas', () => {
   test('tabs and links', () => {
     expect(settingsTabFromParam('avisos')).toBe('avisos')
     expect(settingsTabFromParam('x')).toBe('mapa')
-    expect(v2SettingsLink('mapa')).toBe('/v2/ajustes')
-    expect(v2SettingsLink('grupos')).toBe('/v2/ajustes?vista=grupos')
+    expect(v2SettingsLink('mapa')).toBe('/ajustes')
+    expect(v2SettingsLink('grupos')).toBe('/ajustes?vista=grupos')
   })
 })

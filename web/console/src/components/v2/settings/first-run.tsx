@@ -76,7 +76,7 @@ export function FirstRun({ onOpen }: { onOpen: (tab: SettingsTab) => void }) {
                 ? o.sensor.avisoProse
                 : o.sensor.pendienteProse}
         </p>
-        <a className="v2-link v2-small" href="/v2/equipos">
+        <a className="v2-link v2-small" href="/equipos">
           {t.frOpenHosts}
         </a>
       </>

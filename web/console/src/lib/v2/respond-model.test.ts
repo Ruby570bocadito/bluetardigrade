@@ -145,6 +145,6 @@ describe('response numbers', () => {
   test('tabs and links', () => {
     expect(respondTabFromParam('sala')).toBe('sala')
     expect(respondTabFromParam('x')).toBe('estado')
-    expect(v2RespondLink('a b')).toBe('/v2/respuesta?alerta=a%20b')
+    expect(v2RespondLink('a b')).toBe('/respuesta?alerta=a%20b')
   })
 })

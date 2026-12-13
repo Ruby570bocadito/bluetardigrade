@@ -824,7 +824,7 @@ export function v2InvestigateLink(q: string, mode: InvestigateMode = 'flujo'): s
   if (mode !== 'flujo') p.set('modo', mode)
   if (q) p.set('q', q)
   const s = p.toString()
-  return `/v2/investigar${s ? '?' + s : ''}`
+  return `/investigar${s ? '?' + s : ''}`
 }
 
 // ---------- the analyst asked from another section ----------
@@ -848,5 +848,5 @@ export function v2AnalystLink(focus: AnalystFocus): string {
   const p = new URLSearchParams({ modo: 'analista' })
   if (focus.kind === 'case') p.set('caso', focus.id)
   else p.set('alertas', focus.ids.slice(0, MAX_FOCUS_ALERTS).join(','))
-  return `/v2/investigar?${p}`
+  return `/investigar?${p}`
 }

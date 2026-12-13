@@ -44,7 +44,7 @@ export function LiveAlerts({ alerts }: { alerts: SfAlert[] }) {
       title={t.title}
       subtitle={t.subtitle}
       action={
-        <a className="v2-btn" href="/v2/alertas">
+        <a className="v2-btn" href="/alertas">
           {t.all}
         </a>
       }

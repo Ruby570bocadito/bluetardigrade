@@ -73,7 +73,7 @@ function Palette({ open, onClose, onShortcuts }: { open: boolean; onClose: () =>
       { id: 'x:refresh', group: 'actions' as const, label: t.actions.refresh, action: 'refresh' as const },
       { id: 'x:language', group: 'actions' as const, label: lang === 'es' ? dict.lang.toEn : dict.lang.toEs, action: 'language' as const },
       { id: 'x:shortcuts', group: 'actions' as const, label: t.actions.shortcuts, detail: '?', action: 'shortcuts' as const },
-      { id: 'x:classic', group: 'actions' as const, label: t.actions.classic, href: '/' },
+      { id: 'x:classic', group: 'actions' as const, label: t.actions.classic, href: '/clasica' },
     ]
   }, [alerts, fleet, dict, lang, t])
 
@@ -140,7 +140,7 @@ function Palette({ open, onClose, onShortcuts }: { open: boolean; onClose: () =>
                 {inGroup.map((item) => {
                   index += 1
                   const i = index
-                  const Icon = item.group === 'sections' ? Command : ICONS[item.action ?? (item.href === '/' ? 'classic' : item.group)] ?? Command
+                  const Icon = item.group === 'sections' ? Command : ICONS[item.action ?? (item.href === '/clasica' ? 'classic' : item.group)] ?? Command
                   return (
                     <div
                       key={item.id}

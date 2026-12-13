@@ -116,7 +116,7 @@ describe('exports, library and links', () => {
   test('tabs and links', () => {
     expect(reportsTabFromParam('hoy')).toBe('hoy')
     expect(reportsTabFromParam('x')).toBe('catalogo')
-    expect(v2ReportLink('ejecutivo', { ventana: '30d' })).toBe('/v2/informes?vista=ejecutivo&ventana=30d')
-    expect(v2WriteUpLink('a1b2')).toBe('/v2/informes?vista=analista&alerta=a1b2')
+    expect(v2ReportLink('ejecutivo', { ventana: '30d' })).toBe('/informes?vista=ejecutivo&ventana=30d')
+    expect(v2WriteUpLink('a1b2')).toBe('/informes?vista=analista&alerta=a1b2')
   })
 })
