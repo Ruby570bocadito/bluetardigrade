@@ -4564,3 +4564,38 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
 @media (min-width: 641px) {
   .v2-export-menu { width: min(300px, calc(100vw - 32px)); }
 }
+
+/* the severity of a case, changed where it is shown */
+.v2-sev-pick { position: relative; display: inline-flex; align-items: center; padding: 0; }
+.v2-sev-pick select {
+  appearance: none;
+  padding: 2px 22px 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.v2-sev-pick select:disabled { cursor: progress; }
+.v2-sev-pick select option { color: var(--v2-text); background: var(--v2-panel); }
+.v2-sev-pick::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.v2-owner-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2-owner-form .v2-input { flex: 1 1 120px; min-width: 0; }
+.v2-owner-actions { display: flex; gap: 12px; }
+.v2-new-case-row { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); align-items: end; gap: 12px; }
+.v2-new-case-row p { margin: 0 0 8px; }
+@media (max-width: 640px) {
+  .v2-new-case-row { grid-template-columns: minmax(0, 1fr); }
+}

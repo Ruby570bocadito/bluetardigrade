@@ -1,12 +1,14 @@
 'use client'
 
-// One case in focus, the war room: its severity and state, how long it
-// has been open (a live timer; the total once closed), who owns it and the
-// one-tap "take the case", the state as steps, and its sections: the
-// activity, the entity graph, the response plan, its alerts and the report.
-import { useEffect, useRef } from 'react'
+// One case in focus, the war room: its severity (changeable) and state, how
+// long it has been open (a live timer; the total once closed), who owns it
+// with the one-tap "take the case" or any name, the state as steps, and its
+// sections: the activity, the entity graph, the response plan, its alerts
+// and the report.
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, X } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
+import type { Severity } from '@/lib/console-types'
 import { updateIncident, type Incident, type IncidentStatus } from '@/lib/engine-writes'
 import { elapsed, initials } from '@/lib/v2/incidents-model'
 import { SEV_COLOR } from '../home/parts'
@@ -17,6 +19,8 @@ import { CaseGraph } from './case-graph'
 import { CasePlan } from './case-plan'
 import { CaseAlerts } from './case-alerts'
 import { CaseReport } from './case-report'
+
+const SEVERITIES: readonly Severity[] = ['critical', 'high', 'medium', 'low', 'info']
 
 export type CaseTab = 'actividad' | 'grafo' | 'plan' | 'alertas' | 'informe'
 export const CASE_TABS: readonly CaseTab[] = ['actividad', 'grafo', 'plan', 'alertas', 'informe']
@@ -50,8 +54,16 @@ export function CaseDetail({
     if (autoFocus) title.current?.focus()
   }, [autoFocus])
 
+  const [editingOwner, setEditingOwner] = useState(false)
+  const [ownerName, setOwnerName] = useState('')
+
   const setStatus = (status: IncidentStatus) => void run((by) => updateIncident(incident.id, { status }, by))
+  const setSeverity = (severity: Severity) => void run((by) => updateIncident(incident.id, { severity }, by))
   const take = () => void run((by) => updateIncident(incident.id, { owner: me.name }, by))
+  // an empty name clears the owner (the engine records "Responsable retirado")
+  const saveOwner = async (owner: string) => {
+    if (await run((by) => updateIncident(incident.id, { owner }, by))) setEditingOwner(false)
+  }
 
   return (
     <div className="v2-detail-body v2-case-detail">
@@ -61,9 +73,21 @@ export function CaseDetail({
       </button>
       <header className="v2-detail-head">
         <div className="v2-detail-tags">
-          <span className="v2-sev" style={{ ['--c' as string]: SEV_COLOR[incident.severity] }}>
-            {dict.v2.sev[incident.severity]}
-          </span>
+          {can ? (
+            <label className="v2-sev v2-sev-pick" style={{ ['--c' as string]: SEV_COLOR[incident.severity] }}>
+              <select aria-label={t.severityAria} value={incident.severity} disabled={busy} onChange={(e) => setSeverity(e.target.value as Severity)}>
+                {SEVERITIES.map((s) => (
+                  <option key={s} value={s}>
+                    {dict.v2.sev[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span className="v2-sev" style={{ ['--c' as string]: SEV_COLOR[incident.severity] }}>
+              {dict.v2.sev[incident.severity]}
+            </span>
+          )}
           <StateChip status={incident.status} />
           <span className="v2-mono v2-dim v2-small">{incident.id}</span>
         </div>
@@ -84,18 +108,65 @@ export function CaseDetail({
         </div>
         <div className="v2-room-cell">
           <span>{t.owner}</span>
-          <b className="v2-room-owner">
-            {incident.owner ? (
-              <>
-                <i className="v2-avatar v2-avatar-inline" aria-hidden="true">
-                  {initials(incident.owner)}
-                </i>
-                {incident.owner}
-              </>
-            ) : (
-              <span className="v2-dim">{t.noOwner}</span>
-            )}
-          </b>
+          {editingOwner ? (
+            <form
+              className="v2-owner-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (ownerName.trim()) void saveOwner(ownerName.trim())
+              }}
+            >
+              <input
+                className="v2-input"
+                value={ownerName}
+                maxLength={200}
+                autoFocus
+                aria-label={t.ownerAria}
+                placeholder={dict.alerts.namePlaceholder}
+                onChange={(e) => setOwnerName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setEditingOwner(false)}
+              />
+              <button type="submit" className="v2-btn v2-btn-primary" disabled={busy || !ownerName.trim()}>
+                {t.ownerSave}
+              </button>
+              <button type="button" className="v2-btn" onClick={() => setEditingOwner(false)}>
+                {t.cancel}
+              </button>
+            </form>
+          ) : (
+            <b className="v2-room-owner">
+              {incident.owner ? (
+                <>
+                  <i className="v2-avatar v2-avatar-inline" aria-hidden="true">
+                    {initials(incident.owner)}
+                  </i>
+                  {incident.owner}
+                </>
+              ) : (
+                <span className="v2-dim">{t.noOwner}</span>
+              )}
+            </b>
+          )}
+          {can && !editingOwner && (
+            <span className="v2-owner-actions">
+              <button
+                type="button"
+                className="v2-link"
+                disabled={busy}
+                onClick={() => {
+                  setOwnerName(incident.owner ?? '')
+                  setEditingOwner(true)
+                }}
+              >
+                {incident.owner ? t.ownerChange : t.ownerSet}
+              </button>
+              {incident.owner && (
+                <button type="button" className="v2-link" disabled={busy} onClick={() => void saveOwner('')}>
+                  {t.ownerClear}
+                </button>
+              )}
+            </span>
+          )}
         </div>
         <div className="v2-room-cell v2-room-take">
           {mine ? (
