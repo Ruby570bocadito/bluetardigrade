@@ -17,6 +17,7 @@ import {
   saveAlertSearch,
   type SavedAlertSearch,
 } from '@/lib/v2/saved-alert-searches'
+import { useDismiss } from '../use-dismiss'
 
 function newId(): string {
   const bytes = new Uint8Array(16)
@@ -51,21 +52,7 @@ export function SavedSearches({
     }
   }, [t.storageError])
 
-  useEffect(() => {
-    if (!open) return undefined
-    const onDown = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(open, box, setOpen)
 
   const persist = (next: SavedAlertSearch[]) => {
     setList(next)
