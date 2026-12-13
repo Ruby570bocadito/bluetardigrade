@@ -2888,6 +2888,8 @@ export const dictEn: Dict = {
     pageTitle: 'Command center · bluetardigrade',
     skip: 'Skip to content',
     railAria: 'Command center sections',
+    carriedSearches: (n: number): string =>
+      n === 1 ? '1 saved search brought over from the classic console' : `${n} saved searches brought over from the classic console`,
     brandAria: 'bluetardigrade, command center home',
     classicBadge: 'classic',
     navClassicTitle: (section: string): string => `${section}: still in the classic console`,

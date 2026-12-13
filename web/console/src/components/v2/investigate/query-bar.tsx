@@ -21,6 +21,7 @@ import {
   type QueryToken,
   type SavedQuery,
 } from '@/lib/v2/investigate-model'
+import { carryOverClassicSearches } from '@/lib/v2/saved-search-carryover'
 
 type Option = { id: string; kind: 'field' | 'value'; label: string; detail?: string; apply: () => void }
 
@@ -57,10 +58,20 @@ export function QueryBar({
   const [name, setName] = useState('')
   const [saved, setSaved] = useState<SavedQuery[]>([])
 
+  // the latest notice callback, for the one-time carry-over message
+  const noticeRef = useRef(onNotice)
+  useEffect(() => {
+    noticeRef.current = onNotice
+  }, [onNotice])
+
   useEffect(() => {
     const s = storage()
-    if (s) setSaved(readSavedQueries(s))
-  }, [])
+    if (!s) return
+    // the classic console's saved searches come over the first time
+    const carried = carryOverClassicSearches(s)
+    setSaved(readSavedQueries(s))
+    if (carried) noticeRef.current(dict.v2.carriedSearches(carried))
+  }, [dict])
 
   const commit = (text: string) => {
     let next = [...tokens]

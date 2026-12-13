@@ -17,6 +17,7 @@ import {
   saveAlertSearch,
   type SavedAlertSearch,
 } from '@/lib/v2/saved-alert-searches'
+import { carryOverClassicSearches } from '@/lib/v2/saved-search-carryover'
 import { useDismiss } from '../use-dismiss'
 
 function newId(): string {
@@ -44,13 +45,22 @@ export function SavedSearches({
   const [error, setError] = useState('')
   const box = useRef<HTMLDivElement>(null)
 
+  // the latest notice callback (the parent may pass a new one on every render)
+  const noticeRef = useRef(onNotice)
+  useEffect(() => {
+    noticeRef.current = onNotice
+  }, [onNotice])
+
   useEffect(() => {
     try {
+      // the classic console's saved searches come over the first time
+      const carried = carryOverClassicSearches(window.localStorage)
       setList(parseAlertSearches(window.localStorage.getItem(ALERT_SEARCHES_KEY)))
+      if (carried) noticeRef.current(dict.v2.carriedSearches(carried))
     } catch {
-      setError(t.storageError)
+      setError(dict.v2.alertsView.saved.storageError)
     }
-  }, [t.storageError])
+  }, [dict])
 
   useDismiss(open, box, setOpen)
 
