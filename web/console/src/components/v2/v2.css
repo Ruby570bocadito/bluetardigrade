@@ -2355,7 +2355,10 @@
 
 @media (max-width: 720px) {
   .v2-query { grid-template-columns: minmax(0, 1fr); }
-  .v2-query-side { flex-wrap: wrap; }
+  .v2-query-side { position: relative; flex-wrap: wrap; }
+  /* the buttons wrap under the query, at its left edge: the saved queries open from that edge and never leave the screen */
+  .v2-query-side .v2-popover-anchor { position: static; }
+  .v2-query-side .v2-popover { right: auto; left: 0; width: min(340px, 100%); }
   .v2-inv-scope { flex-basis: 100%; margin-left: 0; }
   .v2-sql,
   .v2-nb,
