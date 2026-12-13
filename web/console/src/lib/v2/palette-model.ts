@@ -19,6 +19,16 @@ export const V2_SECTIONS = [
 
 export type V2SectionId = (typeof V2_SECTIONS)[number]['id']
 
+/** NOC mode is a page of its own, not a section of the rail; «g m» opens it. */
+export const NOC_HREF = '/noc'
+export const NOC_CHORD = 'm'
+
+/** The page a chord's second key opens: a section, or the NOC wall. */
+export function chordHref(key: string): string | undefined {
+  if (key.toLowerCase() === NOC_CHORD) return NOC_HREF
+  return chordTarget(key)?.href
+}
+
 /** The section a chord's second key opens, if any. */
 export function chordTarget(key: string): (typeof V2_SECTIONS)[number] | undefined {
   const k = key.toLowerCase()

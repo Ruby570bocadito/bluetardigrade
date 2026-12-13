@@ -6,7 +6,7 @@
 // sentence that explains it. Every word and every mark comes from the live
 // state (engine, alerts, fleet); while the engine has seen nothing yet it
 // says exactly that.
-import { CheckCircle, CircleNotch, Plugs, Warning, WarningOctagon } from '@phosphor-icons/react'
+import { CheckCircle, CircleNotch, Monitor, Plugs, Warning, WarningOctagon } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { alertKey } from '@/lib/engine-client'
 import { formatAgo } from '@/lib/soc-metrics'
@@ -16,6 +16,7 @@ import { worldMap } from '@/lib/v2/world-map'
 import { v2AlertLink } from '@/lib/v2/alerts-model'
 import { v2HostsLink } from '@/lib/v2/hosts-model'
 import { gridPoint, markRadius, type CountryMark } from '@/lib/v2/geo-map'
+import { NOC_HREF } from '@/lib/v2/palette-model'
 import { useNow } from '../use-now'
 
 export type MapState = { marks: CountryMark[]; destinations: number; pending: boolean }
@@ -129,11 +130,17 @@ export function StatusBand({ status, kpis, latest, map }: { status: HomeStatus; 
           {state}
         </h2>
         {sentence && <p>{sentence}</p>}
-        {action && (
-          <a className="v2-btn" href={action.href}>
-            {action.label}
+        <div className="v2-band-actions">
+          {action && (
+            <a className="v2-btn" href={action.href}>
+              {action.label}
+            </a>
+          )}
+          <a className="v2-btn" href={NOC_HREF} title={dict.v2.noc.launchTitle}>
+            <Monitor size={15} aria-hidden="true" />
+            {dict.v2.noc.launch}
           </a>
-        )}
+        </div>
       </div>
     </section>
   )

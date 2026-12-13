@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chordTarget, fold, isTypingTarget, searchPalette, V2_SECTIONS, type PaletteItem } from './palette-model'
+import { chordHref, chordTarget, fold, isTypingTarget, searchPalette, V2_SECTIONS, type PaletteItem } from './palette-model'
 
 const items: PaletteItem[] = [
   { id: 's:deteccion', group: 'sections', label: 'Detección', href: '/deteccion' },
@@ -16,6 +16,13 @@ describe('palette model', () => {
     expect(new Set(chords).size).toBe(chords.length)
     expect(chordTarget('D')?.href).toBe('/directorio')
     expect(chordTarget('z')).toBeUndefined()
+  })
+
+  test('«g m» opens the NOC wall, which no section chord takes', () => {
+    expect(chordHref('m')).toBe('/noc')
+    expect(chordHref('A')).toBe('/alertas')
+    expect(chordHref('z')).toBeUndefined()
+    expect(V2_SECTIONS.map((s): string => s.chord)).not.toContain('m')
   })
 
   test('an empty query lists sections and actions', () => {
