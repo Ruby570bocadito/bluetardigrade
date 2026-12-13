@@ -3176,6 +3176,8 @@ export const dictEs = {
         jsonlHint: 'Cada alerta entera, tal como la envía el motor.',
         done: (n: number, file: string): string => `${n === 1 ? '1 alerta exportada' : `${n} alertas exportadas`} en ${file}`,
       },
+      analyze: 'Analizar con IA',
+      analyzeTitle: 'Abre el analista de Investigar con estas alertas como pruebas y una pregunta ya escrita',
       toast: {
         done: {
           new: (n: number): string => (n === 1 ? '1 alerta reabierta' : `${n} alertas reabiertas`),
@@ -4196,6 +4198,17 @@ export const dictEs = {
       anSuggestions: ['¿Qué pasó en este equipo y en qué orden?', '¿Hay señales de movimiento lateral?', '¿Qué haría primero para contenerlo?'],
       anLabel: (n: number) => `${n} ${n === 1 ? 'alerta' : 'alertas'} de Investigar`,
       anLost: 'Se perdió la conexión con el analista antes de terminar',
+      anAskAlert: '¿Qué ha pasado en esta alerta, es grave y qué hago ahora?',
+      anAskSelection: '¿Qué tienen en común estas alertas, cuál es la más grave y por dónde empiezo?',
+      anAskCase: 'Resume el caso: qué ha pasado, qué está confirmado, qué falta por saber y cuáles son los siguientes pasos.',
+      anSentAlerts: (n: number) => (n === 1 ? 'La alerta que pediste analizar.' : `Las ${n} alertas que pediste analizar.`),
+      anSentCase: (title: string) => `El caso «${title}»: sus alertas, su resumen, sus equipos y su actividad.`,
+      anSentCaseLoading: 'Leyendo el caso…',
+      anSentCaseGone: 'Ese caso no está en la lista de incidentes del motor.',
+      anSentMissing: (n: number) => (n === 1 ? '1 alerta ya no está en memoria y no viaja.' : `${n} alertas ya no están en memoria y no viajan.`),
+      anSentClear: 'Preguntar sobre lo que investigas',
+      anSentNone: 'Ninguna de esas alertas sigue en memoria',
+      anSentNoneHint: 'El analista solo trabaja con las alertas que siguen en la ventana en vivo de la consola.',
     },
     incidentsView: {
       entry: {
@@ -4236,6 +4249,8 @@ export const dictEs = {
       ownerChange: 'Cambiar',
       ownerClear: 'Quitar',
       ownerSave: 'Guardar',
+      analyze: 'Analizar con IA',
+      analyzeTitle: 'Abre el analista con las alertas, el resumen, los equipos y la actividad del caso',
       yours: 'Es tuyo',
       tabsAria: 'Secciones del caso',
       tabs: { actividad: 'Actividad', grafo: 'Grafo', plan: 'Plan de respuesta', alertas: 'Alertas', informe: 'Informe' },

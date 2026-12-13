@@ -2,16 +2,17 @@
 
 // What to do with the picked alerts, sliding up from the bottom of the
 // queue: acknowledge, close or reopen them all with one shared note, assign
-// them, put them in a new or an open incident, suppress their rules or
-// export them. Every move ends in a notice (with the way to undo it where
-// there is one). Without triage rights the bar keeps what changes nothing:
-// export and clearing the selection.
+// them, put them in a new or an open incident, suppress their rules, export
+// them or ask the analyst about them. Every move ends in a notice (with the
+// way to undo it where there is one). Without triage rights the bar keeps
+// what changes nothing: export, the analyst and clearing the selection.
 import { useState } from 'react'
-import { X } from '@phosphor-icons/react'
+import { Sparkle, X } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useConsoleUser } from '@/components/providers/user-session'
 import type { SfAlert, SfAlertStatus } from '@/lib/console-types'
 import { bulkChanges } from '@/lib/v2/alerts-model'
+import { v2AnalystLink } from '@/lib/v2/investigate-model'
 import { AssignButton } from './assign-button'
 import { CasePicker } from './case-picker'
 import { ExportButton } from './export-button'
@@ -34,6 +35,7 @@ export function BulkBar({ alerts, onClear, onNotice }: { alerts: SfAlert[]; onCl
     closed: bulkChanges(alerts, 'closed').length,
     new: bulkChanges(alerts, 'new').length,
   }
+  const ids = alerts.map((a) => a.id).filter((id): id is string => !!id)
 
   async function move(to: SfAlertStatus) {
     const changes = bulkChanges(alerts, to)
@@ -79,6 +81,12 @@ export function BulkBar({ alerts, onClear, onNotice }: { alerts: SfAlert[]; onCl
           </>
         )}
         <ExportButton alerts={alerts} onNotice={onNotice} up />
+        {ids.length > 0 && (
+          <a className="v2-btn" href={v2AnalystLink({ kind: 'alerts', ids })} title={t.analyzeTitle}>
+            <Sparkle aria-hidden="true" />
+            {t.analyze}
+          </a>
+        )}
       </div>
       <button type="button" className="v2-icon-btn" aria-label={w.clearSelection} onClick={onClear}>
         <X aria-hidden="true" />

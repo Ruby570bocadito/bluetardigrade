@@ -3117,6 +3117,8 @@ export const dictEn: Dict = {
         jsonlHint: 'Each whole alert, as the engine sends it.',
         done: (n: number, file: string): string => `${n === 1 ? '1 alert exported' : `${n} alerts exported`} to ${file}`,
       },
+      analyze: 'Analyze with AI',
+      analyzeTitle: 'Opens the Investigate analyst with these alerts as evidence and a question already written',
       toast: {
         done: {
           new: (n: number): string => (n === 1 ? '1 alert reopened' : `${n} alerts reopened`),
@@ -4136,6 +4138,17 @@ export const dictEn: Dict = {
       anSuggestions: ['What happened on this host, and in what order?', 'Are there signs of lateral movement?', 'What would I contain first?'],
       anLabel: (n: number) => `${n} ${n === 1 ? 'alert' : 'alerts'} from Investigate`,
       anLost: 'The connection to the analyst dropped before it finished',
+      anAskAlert: 'What happened in this alert, is it serious and what do I do now?',
+      anAskSelection: 'What do these alerts have in common, which is the most serious and where do I start?',
+      anAskCase: 'Summarize the case: what happened, what is confirmed, what is still unknown and what the next steps are.',
+      anSentAlerts: (n: number) => (n === 1 ? 'The alert you asked to analyze.' : `The ${n} alerts you asked to analyze.`),
+      anSentCase: (title: string) => `The case “${title}”: its alerts, summary, hosts and activity.`,
+      anSentCaseLoading: 'Reading the case…',
+      anSentCaseGone: "That case is not in the engine's incident list.",
+      anSentMissing: (n: number) => (n === 1 ? '1 alert is no longer in memory and does not travel.' : `${n} alerts are no longer in memory and do not travel.`),
+      anSentClear: 'Ask about what you are investigating',
+      anSentNone: 'None of those alerts is still in memory',
+      anSentNoneHint: "The analyst only works with the alerts still in the console's live window.",
     },
     incidentsView: {
       entry: {
@@ -4176,6 +4189,8 @@ export const dictEn: Dict = {
       ownerChange: 'Change',
       ownerClear: 'Remove',
       ownerSave: 'Save',
+      analyze: 'Analyze with AI',
+      analyzeTitle: "Opens the analyst with the case's alerts, summary, hosts and activity",
       yours: "It's yours",
       tabsAria: 'Case sections',
       tabs: { actividad: 'Activity', grafo: 'Graph', plan: 'Response plan', alertas: 'Alerts', informe: 'Report' },

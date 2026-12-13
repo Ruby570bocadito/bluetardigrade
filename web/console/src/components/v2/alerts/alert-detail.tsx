@@ -6,7 +6,7 @@
 // and the way to the classic console for what v2 does not rebuild yet
 // (graph, forensics, report, response).
 import { useEffect, useRef } from 'react'
-import { ArrowLeft, BellRinging, X } from '@phosphor-icons/react'
+import { ArrowLeft, BellRinging, Sparkle, X } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useConsoleUser } from '@/components/providers/user-session'
 import { alertKey } from '@/lib/engine-client'
@@ -14,7 +14,7 @@ import { formatAgo } from '@/lib/soc-metrics'
 import { formatDateTime, type SfAlert } from '@/lib/console-types'
 import { alertTacticOf, otherTags, statusOf, techniqueIds } from '@/lib/v2/alerts-model'
 import { v2HostLink } from '@/lib/v2/hosts-model'
-import { formatQuery, v2InvestigateLink } from '@/lib/v2/investigate-model'
+import { formatQuery, v2AnalystLink, v2InvestigateLink } from '@/lib/v2/investigate-model'
 import { v2WriteUpLink } from '@/lib/v2/reports-model'
 import { v2RespondLink } from '@/lib/v2/respond-model'
 import { SEV_COLOR } from '../home/parts'
@@ -203,6 +203,12 @@ export function AlertDetail({
       <nav className="v2-detail-links" aria-label={t.closeDetail}>
         {onNotice && !me.pending && me.can_triage && alert.id && <CasePicker alerts={[alert]} onNotice={onNotice} />}
         {onNotice && !me.pending && me.can_triage && <SuppressButton alerts={[alert]} onNotice={onNotice} />}
+        {alert.id && (
+          <a className="v2-btn" href={v2AnalystLink({ kind: 'alerts', ids: [alert.id] })} title={t.analyzeTitle}>
+            <Sparkle aria-hidden="true" />
+            {t.analyze}
+          </a>
+        )}
         <a className="v2-btn" href={v2RespondLink(alertKey(alert))}>
           {dict.v2.respondView.actOpen}
         </a>

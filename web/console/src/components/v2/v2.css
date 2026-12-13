@@ -4623,8 +4623,23 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
 .v2-owner-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .v2-owner-form .v2-input { flex: 1 1 120px; min-width: 0; }
 .v2-owner-actions { display: flex; gap: 12px; }
+.v2-case-actions { margin: 4px 0 2px; }
 .v2-new-case-row { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); align-items: end; gap: 12px; }
 .v2-new-case-row p { margin: 0 0 8px; }
 @media (max-width: 640px) {
   .v2-new-case-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* the analyst asked about what another section sent it */
+.v2-analyst-sent {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--v2-line);
+  border-left: 2px solid var(--v2-accent);
+  border-radius: var(--v2-radius-sm);
+  background: var(--v2-inset);
+}
+.v2-analyst-sent p { margin: 0; }

@@ -2,15 +2,16 @@
 
 // One case in focus, the war room: its severity (changeable) and state, how
 // long it has been open (a live timer; the total once closed), who owns it
-// with the one-tap "take the case" or any name, the state as steps, and its
-// sections: the activity, the entity graph, the response plan, its alerts
-// and the report.
+// with the one-tap "take the case" or any name, the state as steps, the
+// analyst asked about the whole case, and its sections: the activity, the
+// entity graph, the response plan, its alerts and the report.
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, X } from '@phosphor-icons/react'
+import { ArrowLeft, Sparkle, X } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { Severity } from '@/lib/console-types'
 import { updateIncident, type Incident, type IncidentStatus } from '@/lib/engine-writes'
 import { elapsed, initials } from '@/lib/v2/incidents-model'
+import { v2AnalystLink } from '@/lib/v2/investigate-model'
 import { SEV_COLOR } from '../home/parts'
 import { useNow } from '../use-now'
 import { StateChip, Stepper, useCaseWrite } from './parts'
@@ -185,6 +186,12 @@ export function CaseDetail({
       </div>
 
       <Stepper status={incident.status} disabled={!can || busy} onPick={setStatus} />
+      <div className="v2-actions v2-case-actions">
+        <a className="v2-btn" href={v2AnalystLink({ kind: 'case', id: incident.id })} title={t.analyzeTitle}>
+          <Sparkle aria-hidden="true" />
+          {t.analyze}
+        </a>
+      </div>
       {!can && !me.pending && <p className="v2-dim v2-small">{t.readOnly}</p>}
       {error && (
         <p className="v2-error" role="alert">
