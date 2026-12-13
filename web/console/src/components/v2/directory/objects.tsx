@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { MagnifyingGlass, X } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
-import { AD_DEFAULT_PAGE_SIZE, AD_KINDS, fetchADObjects, uacFlagLabels, type ADKind, type ADObject, type ADObjectsCounts, type ADObjectsPage } from '@/lib/directory'
+import { AD_DEFAULT_PAGE_SIZE, AD_KINDS, AD_PAGE_SIZES, adPageSize, fetchADObjects, uacFlagLabels, type ADKind, type ADObject, type ADObjectsCounts, type ADObjectsPage } from '@/lib/directory'
 import { Empty } from '../home/parts'
 import { Notice } from '../settings/parts'
 
@@ -115,6 +115,7 @@ export function ObjectsExplorer({ counts }: { counts: ADObjectsCounts }) {
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
   const [offset, setOffset] = useState(0)
+  const [pageSize, setPageSize] = useState<number>(AD_DEFAULT_PAGE_SIZE)
   const [page, setPage] = useState<Page>({ kind: 'loading' })
   const [picked, setPicked] = useState<ADObject | null>(null)
 
@@ -129,7 +130,7 @@ export function ObjectsExplorer({ counts }: { counts: ADObjectsCounts }) {
   useEffect(() => {
     let alive = true
     setPage({ kind: 'loading' })
-    void fetchADObjects(kind, q, AD_DEFAULT_PAGE_SIZE, offset).then((r) => {
+    void fetchADObjects(kind, q, pageSize, offset).then((r) => {
       if (!alive) return
       if (r.ok) setPage({ kind: 'ok', page: { ...r.data, objects: Array.isArray(r.data.objects) ? r.data.objects : [] } })
       else setPage(r.status === 501 || r.status === 503 ? { kind: 'down' } : { kind: 'error', error: r.error })
@@ -137,7 +138,7 @@ export function ObjectsExplorer({ counts }: { counts: ADObjectsCounts }) {
     return () => {
       alive = false
     }
-  }, [kind, q, offset])
+  }, [kind, q, offset, pageSize])
 
   const detail = (o: ADObject) =>
     o.kind === 'computer'
@@ -235,10 +236,26 @@ export function ObjectsExplorer({ counts }: { counts: ADObjectsCounts }) {
       {page.kind === 'ok' && total > 0 && (
         <div className="v2-dir-pager">
           <span className="v2-small v2-dim">{e.range(offset + 1, Math.min(offset + objects.length, total), n.format(total))}</span>
-          <button type="button" className="v2-btn" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - AD_DEFAULT_PAGE_SIZE))}>
+          <label className="v2-select">
+            <span>{e.pageSize}</span>
+            <select
+              value={pageSize}
+              onChange={(ev) => {
+                setPageSize(adPageSize(Number(ev.target.value)))
+                setOffset(0)
+              }}
+            >
+              {AD_PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="v2-btn" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))}>
             {e.prev}
           </button>
-          <button type="button" className="v2-btn" disabled={offset + objects.length >= total} onClick={() => setOffset(offset + AD_DEFAULT_PAGE_SIZE)}>
+          <button type="button" className="v2-btn" disabled={offset + objects.length >= total} onClick={() => setOffset(offset + pageSize)}>
             {e.next}
           </button>
         </div>
