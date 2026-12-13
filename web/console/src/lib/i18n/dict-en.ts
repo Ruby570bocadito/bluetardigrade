@@ -208,9 +208,10 @@ export const dictEn: Dict = {
   },
 
   badges: {
-    openAlerts: (n, critical) => `${n} open alerts in the window${critical ? ', with critical ones' : ''}`,
-    silentHosts: (n) => `${n} hosts without sensor signal`,
-    openIncidents: (n) => `${n} open incidents`,
+    openAlerts: (n, critical) =>
+      `${n === 1 ? '1 open alert' : `${n} open alerts`} in the window${critical ? (n === 1 ? ', critical' : ', with critical ones') : ''}`,
+    silentHosts: (n) => (n === 1 ? '1 host without sensor signal' : `${n} hosts without sensor signal`),
+    openIncidents: (n) => (n === 1 ? '1 open incident' : `${n} open incidents`),
     atajo: (hint) => `Shortcut: ${hint}`,
     webhookOk: (sent) => `Webhook: ${sent} alerts delivered to the external connector`,
     webhookBad: (failed, dropped, sent) => `Webhook failing: ${failed} failed, ${dropped} dropped, ${sent} delivered`,

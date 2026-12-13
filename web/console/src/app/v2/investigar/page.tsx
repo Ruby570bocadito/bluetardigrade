@@ -5,10 +5,8 @@
 // and the AI analyst channel (opened only by the analyst mode).
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
-import { I18nProvider, useI18n } from '@/components/providers/i18n-provider'
-import { ConsoleUserProvider } from '@/components/providers/user-session'
-import { EngineProvider } from '@/components/providers/engine-provider'
-import { IncidentsProvider } from '@/components/providers/incidents-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { V2Providers } from '@/components/v2/providers'
 import { V2Shell } from '@/components/v2/shell'
 import { InvestigateView } from '@/components/v2/investigate/investigate-view'
 
@@ -26,14 +24,8 @@ function Investigate() {
 
 export default function InvestigatePage() {
   return (
-    <I18nProvider>
-      <ConsoleUserProvider>
-        <EngineProvider>
-          <IncidentsProvider>
-            <Investigate />
-          </IncidentsProvider>
-        </EngineProvider>
-      </ConsoleUserProvider>
-    </I18nProvider>
+    <V2Providers>
+      <Investigate />
+    </V2Providers>
   )
 }

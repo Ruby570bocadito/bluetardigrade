@@ -226,9 +226,9 @@ export const dictEs = {
   // its own plural forms).
   badges: {
     openAlerts: (n: number, critical: boolean): string =>
-      `${n} alertas sin cerrar en la ventana${critical ? ', con críticas' : ''}`,
-    silentHosts: (n: number): string => `${n} equipos sin señal de su sensor`,
-    openIncidents: (n: number): string => `${n} incidentes sin cerrar`,
+      `${n === 1 ? '1 alerta sin cerrar' : `${n} alertas sin cerrar`} en la ventana${critical ? (n === 1 ? ', crítica' : ', con críticas') : ''}`,
+    silentHosts: (n: number): string => (n === 1 ? '1 equipo sin señal de su sensor' : `${n} equipos sin señal de su sensor`),
+    openIncidents: (n: number): string => (n === 1 ? '1 incidente sin cerrar' : `${n} incidentes sin cerrar`),
     atajo: (hint: string): string => `Atajo: ${hint}`,
     webhookOk: (sent: number): string => `Webhook: ${sent} alertas entregadas al conector externo`,
     webhookBad: (failed: number, dropped: number, sent: number): string =>

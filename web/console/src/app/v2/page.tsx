@@ -5,10 +5,8 @@
 // until v2 is approved). Same providers, same live data.
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
-import { I18nProvider, useI18n } from '@/components/providers/i18n-provider'
-import { ConsoleUserProvider } from '@/components/providers/user-session'
-import { EngineProvider } from '@/components/providers/engine-provider'
-import { FleetProvider } from '@/components/providers/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { V2Providers } from '@/components/v2/providers'
 import { V2Shell } from '@/components/v2/shell'
 import { HomeView } from '@/components/v2/home/home-view'
 
@@ -26,14 +24,8 @@ function Home() {
 
 export default function CommandCenterPage() {
   return (
-    <I18nProvider>
-      <ConsoleUserProvider>
-        <EngineProvider>
-          <FleetProvider>
-            <Home />
-          </FleetProvider>
-        </EngineProvider>
-      </ConsoleUserProvider>
-    </I18nProvider>
+    <V2Providers>
+      <Home />
+    </V2Providers>
   )
 }

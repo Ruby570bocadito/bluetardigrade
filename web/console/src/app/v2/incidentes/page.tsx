@@ -5,10 +5,8 @@
 // console (the engine's incidents, polled by the shared provider).
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
-import { I18nProvider, useI18n } from '@/components/providers/i18n-provider'
-import { ConsoleUserProvider } from '@/components/providers/user-session'
-import { EngineProvider } from '@/components/providers/engine-provider'
-import { IncidentsProvider } from '@/components/providers/incidents-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { V2Providers } from '@/components/v2/providers'
 import { V2Shell } from '@/components/v2/shell'
 import { IncidentsView } from '@/components/v2/incidents/incidents-view'
 
@@ -26,14 +24,8 @@ function Incidents() {
 
 export default function IncidentsPage() {
   return (
-    <I18nProvider>
-      <ConsoleUserProvider>
-        <EngineProvider>
-          <IncidentsProvider>
-            <Incidents />
-          </IncidentsProvider>
-        </EngineProvider>
-      </ConsoleUserProvider>
-    </I18nProvider>
+    <V2Providers>
+      <Incidents />
+    </V2Providers>
   )
 }

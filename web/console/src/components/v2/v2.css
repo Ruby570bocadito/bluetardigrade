@@ -4565,6 +4565,35 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
   .v2-export-menu { width: min(300px, calc(100vw - 32px)); }
 }
 
+/* the counts on the rail: open alerts (red with a critical one), open cases, silent sensors */
+.v2-nav-badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  color: var(--tone);
+  font: 600 11px/18px var(--v2-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.v2-nav-badge[data-tone='muted'] { background: var(--v2-panel-2); color: var(--v2-text-2); }
+.v2-nav-item[aria-current='page'] .v2-nav-badge { background: rgba(0, 0, 0, 0.18); color: var(--v2-accent-ink); }
+@media (max-width: 1180px) {
+  .v2-nav-item { position: relative; }
+  .v2-nav-badge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 16px;
+    padding: 0 4px;
+    background: var(--tone);
+    color: var(--v2-bg);
+    font-size: 9.5px;
+    line-height: 15px;
+  }
+  .v2-nav-badge[data-tone='muted'] { background: var(--v2-line-strong); color: var(--v2-text); }
+}
+
 /* the severity of a case, changed where it is shown */
 .v2-sev-pick { position: relative; display: inline-flex; align-items: center; padding: 0; }
 .v2-sev-pick select {
