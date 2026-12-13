@@ -5,8 +5,10 @@
 // per-host quotas against their limits, and every part of the engine in
 // two balanced columns. Every figure and label comes from the engine
 // through lib/platform-status; what it does not publish is named, never
-// filled in. Read-only: nothing here writes to the engine.
+// filled in. Read-only: nothing here writes to the engine; «Actualizar»
+// reads everything again at once instead of waiting for the next poll.
 import { useMemo } from 'react'
+import { ArrowClockwise } from '@phosphor-icons/react'
 import { useEngine } from '@/components/providers/engine-provider'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { pipelineStages, platformStatus, type Health, type StatusRow, type StatusSection } from '@/lib/platform-status'
@@ -70,7 +72,7 @@ function Section({ section }: { section: StatusSection }) {
 export function PlatformView() {
   const { dict, lang } = useI18n()
   const t = dict.v2.platformView
-  const { stats, status, lastSyncAt } = useEngine()
+  const { stats, status, lastSyncAt, refresh, refreshing } = useEngine()
   const report = useMemo(() => platformStatus(stats, lang), [stats, lang])
   const stages = useMemo(() => pipelineStages(stats, report, lang), [stats, report, lang])
 
@@ -96,6 +98,10 @@ export function PlatformView() {
           <h2>{verdict === 'bad' ? t.failing : verdict === 'warn' ? t.review(toReview) : t.healthy}</h2>
           {readAt && <p className="v2-small v2-dim">{t.read(readAt)}</p>}
         </div>
+        <button type="button" className="v2-btn v2-pf-refresh" disabled={refreshing} onClick={refresh}>
+          <ArrowClockwise aria-hidden="true" />
+          {refreshing ? t.refreshing : t.refresh}
+        </button>
       </section>
 
       {stages.length > 0 && (

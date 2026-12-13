@@ -4664,4 +4664,7 @@ button.v2-clock:hover { color: var(--v2-text); }
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
-
+.v2-pf-refresh { flex: none; margin-left: auto; }
+@media (max-width: 640px) {
+  .v2-pf-verdict { flex-wrap: wrap; }
+}

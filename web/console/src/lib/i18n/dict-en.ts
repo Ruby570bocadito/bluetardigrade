@@ -3320,6 +3320,8 @@ export const dictEn: Dict = {
       detHint: 'How full each detector is against its limit: a full one stops tracking new cases.',
       partsTitle: 'Part by part',
       notPublished: 'Not published by the engine: ',
+      refresh: 'Refresh',
+      refreshing: 'Refreshing…',
       unavailable: 'The engine does not publish yet: ',
       health: { ok: 'In order', warn: 'Review', bad: 'Failing', off: 'No data' },
     },

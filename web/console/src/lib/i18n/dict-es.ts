@@ -3379,6 +3379,8 @@ export const dictEs = {
       detHint: 'La ocupación de cada detector frente a su límite: uno lleno deja de seguir casos nuevos.',
       partsTitle: 'Por partes',
       notPublished: 'No publicado por el motor: ',
+      refresh: 'Actualizar',
+      refreshing: 'Actualizando…',
       unavailable: 'El motor todavía no publica: ',
       health: { ok: 'En orden', warn: 'Revisar', bad: 'Fallo', off: 'Sin datos' },
     },
