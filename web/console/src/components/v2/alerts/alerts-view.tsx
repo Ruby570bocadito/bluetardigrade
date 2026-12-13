@@ -23,7 +23,7 @@ import { currentSearch, readAlertLens, readOperatorState, replaceOperatorState, 
 import type { SfAlert, SfAlertStatus } from '@/lib/console-types'
 import {
   DEFAULT_LENS, bulkChanges, isFiltering, queueAlerts, queueViewFromParam, setSearchParam, severityChips,
-  type QueueLens, type QueueView,
+  type QueueLens, type QueueView, withLifecycle,
 } from '@/lib/v2/alerts-model'
 import { Empty } from '../home/parts'
 import { useMedia } from '../use-media'
@@ -38,11 +38,12 @@ import { FocusMode } from './focus'
 import { AlertDetail } from './alert-detail'
 import { Toast, type ToastState } from './toast'
 import { undoWrite, useStatusWriter } from './writes'
+import { useLinkedAlert } from './use-linked-alert'
 
 const VIEWS: readonly QueueView[] = ['lista', 'tablero', 'foco']
 
 export function AlertsView() {
-  const { alerts, status, lifecycleUpdates } = useEngine()
+  const { alerts, status, lifecycleUpdates, lastSyncAt } = useEngine()
   const { dict } = useI18n()
   const me = useConsoleUser()
   const t = dict.v2.alertsView
@@ -116,11 +117,15 @@ export function AlertsView() {
 
   // The open alert follows the live data (a triage decision lands in the
   // panel as soon as the stream delivers it); gone from the data, it closes.
-  const selected = useMemo(() => {
+  const liveSelected = useMemo(() => {
     if (selectedKey === null) return null
     return visible.find((a) => alertKey(a) === selectedKey) ?? (historyMode ? null : alerts.find((a) => alertKey(a) === selectedKey) ?? null)
   }, [selectedKey, visible, alerts, historyMode])
-  const linkedMissing = ready && selectedKey !== null && selected === null && status === 'live' && !historyMode && alerts.length > 0
+  // a linked alert the live ring no longer holds is looked up in the history by its id
+  const linkedMissing = ready && selectedKey !== null && liveSelected === null && status === 'live' && !historyMode && lastSyncAt !== null
+  const linked = useLinkedAlert(linkedMissing ? selectedKey : null)
+  const linkedAlert = useMemo(() => (linked.alert ? withLifecycle(linked.alert, lifecycleUpdates) : null), [linked.alert, lifecycleUpdates])
+  const selected = liveSelected ?? linkedAlert
   const drawer = view === 'tablero' || narrow
   const detailOpen = view !== 'foco' && selected !== null
 
@@ -266,12 +271,15 @@ export function AlertsView() {
           </label>
         )}
         {view !== 'foco' && !historyMode && visible.length > 0 && <Timeline alerts={visible} selectedKey={selected ? alertKey(selected) : null} onSelect={setSelectedKey} />}
-        {linkedMissing && (
-          <p className="v2-note">
-            {t.linkedMissing}{' '}
-            <button type="button" className="v2-link" onClick={() => setScopeState('history')}>
-              {t.linkedSearch}
-            </button>
+        {linkedMissing && linked.state !== 'idle' && (
+          <p className="v2-note" role="status" data-state={linked.state}>
+            {linked.state === 'looking'
+              ? t.linkedLooking
+              : linked.state === 'found'
+                ? t.linkedFromHistory
+                : linked.state === 'gone'
+                  ? t.linkedGone
+                  : t.linkedError}
           </p>
         )}
         {body}

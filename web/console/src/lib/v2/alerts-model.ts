@@ -2,9 +2,9 @@
 // its severity chips and the links to what the classic console still
 // owns. Same search semantics as the classic queue (lib/alert-search,
 // observationSearch), so a filtered link means the same in both.
-import type { Severity, SfAlert, SfAlertStatus } from '@/lib/console-types'
+import type { Severity, SfAlert, SfAlertLifecycle, SfAlertStatus } from '@/lib/console-types'
 import { alertKey } from '@/lib/engine-client'
-import { matchesAlertState, matchesAssignee, type AlertStateFilter, type AssigneeLens } from '@/lib/alert-search'
+import { alertSearchPath, applyAlertLifecycle, matchesAlertState, matchesAssignee, type AlertStateFilter, type AssigneeLens } from '@/lib/alert-search'
 import { observationSearch } from '@/lib/source-observation'
 import { alertTactic, type TacticSlug } from '@/lib/soc-metrics'
 import type { SeverityFilter } from '@/lib/url-state'
@@ -81,6 +81,20 @@ export function alertTacticOf(a: Pick<SfAlert, 'tags'>): TacticSlug | null {
 /** The v2 queue with one alert open (Inicio links here). */
 export function v2AlertLink(key: string): string {
   return `/v2/alertas?alert=${encodeURIComponent(key)}`
+}
+
+/**
+ * The engine search that finds one linked alert by its id (the search text
+ * matches alert ids), or null for a key that is not an engine id (an old
+ * composite key from before ids existed), which no lookup can find.
+ */
+export function linkedAlertQuery(key: string): string | null {
+  return /^[0-9a-f]{8,64}$/i.test(key) ? alertSearchPath({ severity: 'all', state: 'all', q: key }) : null
+}
+
+/** An alert with the triage decisions the stream delivered since it was read. */
+export function withLifecycle(alert: SfAlert, entries: readonly SfAlertLifecycle[]): SfAlert {
+  return entries.reduce((a, e) => (e.alert_id === a.id ? applyAlertLifecycle(a, e) : a), alert)
 }
 
 // ---- views of the queue ------------------------------------------------------

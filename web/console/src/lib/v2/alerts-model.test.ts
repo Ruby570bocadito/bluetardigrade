@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { SfAlert } from '@/lib/console-types'
 import {
   DEFAULT_LENS, boardColumns, bulkChanges, focusStart, groupByHost, isFiltering, matchesQuery, otherTags, queueAlerts,
-  queueViewFromParam, setSearchParam, severityChips, statusOf, techniqueIds, timelineDots, v2AlertLink,
+  queueViewFromParam, setSearchParam, severityChips, statusOf, techniqueIds, timelineDots, v2AlertLink, linkedAlertQuery, withLifecycle,
 } from './alerts-model'
 
 function alert(over: Partial<SfAlert>): SfAlert {
@@ -76,6 +76,25 @@ describe('helpers', () => {
 
   test('links keep their parameters encoded', () => {
     expect(v2AlertLink('0123456789abcdef')).toBe('/v2/alertas?alert=0123456789abcdef')
+  })
+})
+
+describe('linked alerts', () => {
+  test('an engine id is looked up by the search text, a composite key is not', () => {
+    expect(linkedAlertQuery('881ce49d58c494ce')).toBe('/api/alerts/search?limit=25&q=881ce49d58c494ce')
+    expect(linkedAlertQuery('2026-11-27T10:00:05Z\x1fev\x1frule')).toBeNull()
+    expect(linkedAlertQuery('')).toBeNull()
+  })
+
+  test('triage decisions from the stream land on a looked-up alert, the freshest winning', () => {
+    const a = { id: 'aaaaaaaaaaaaaaaa', status: 'new', status_at: '2026-11-27T10:00:00Z' } as unknown as SfAlert
+    const updated = withLifecycle(a, [
+      { alert_id: 'aaaaaaaaaaaaaaaa', status: 'closed', at: '2026-11-27T10:05:00Z' },
+      { alert_id: 'aaaaaaaaaaaaaaaa', status: 'acknowledged', at: '2026-11-27T10:02:00Z' },
+      { alert_id: 'bbbbbbbbbbbbbbbb', status: 'closed', at: '2026-11-27T11:00:00Z' },
+    ])
+    expect(updated.status).toBe('closed')
+    expect(withLifecycle(a, []).status).toBe('new')
   })
 })
 
