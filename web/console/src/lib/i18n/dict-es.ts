@@ -3159,7 +3159,21 @@ export const dictEs = {
         alerts: (n: number): string => `${n} ${n === 1 ? 'alerta' : 'alertas'}`,
         noIds: 'Estas alertas no tienen identificador del motor: no se pueden añadir a un incidente.',
       },
-      assignMineBulk: (n: number): string => `Asignármelas (${n})`,
+      assign: {
+        button: (n: number): string => (n > 1 ? `Asignar (${n})` : 'Asignar'),
+        menuAria: 'A quién asignar las alertas',
+        toOther: (n: number, who: string): string => `${n === 1 ? '1 alerta asignada' : `${n} alertas asignadas`} a ${who}`,
+        cleared: (n: number): string => (n === 1 ? 'Asignación quitada de 1 alerta' : `Asignación quitada de ${n} alertas`),
+      },
+      export: {
+        button: 'Exportar',
+        menuAria: 'Formato de la exportación',
+        csv: 'CSV',
+        csvHint: 'Para una hoja de cálculo: una fila por alerta.',
+        jsonl: 'JSONL',
+        jsonlHint: 'Cada alerta entera, tal como la envía el motor.',
+        done: (n: number, file: string): string => `${n === 1 ? '1 alerta exportada' : `${n} alertas exportadas`} en ${file}`,
+      },
       toast: {
         done: {
           new: (n: number): string => (n === 1 ? '1 alerta reabierta' : `${n} alertas reabiertas`),

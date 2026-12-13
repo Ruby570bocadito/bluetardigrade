@@ -3099,7 +3099,21 @@ export const dictEn: Dict = {
         alerts: (n: number): string => `${n} ${n === 1 ? 'alert' : 'alerts'}`,
         noIds: 'These alerts have no engine id, so they cannot be added to an incident.',
       },
-      assignMineBulk: (n: number): string => `Assign to me (${n})`,
+      assign: {
+        button: (n: number): string => (n > 1 ? `Assign (${n})` : 'Assign'),
+        menuAria: 'Who to assign the alerts to',
+        toOther: (n: number, who: string): string => `${n === 1 ? '1 alert assigned' : `${n} alerts assigned`} to ${who}`,
+        cleared: (n: number): string => (n === 1 ? 'Assignment removed from 1 alert' : `Assignment removed from ${n} alerts`),
+      },
+      export: {
+        button: 'Export',
+        menuAria: 'Export format',
+        csv: 'CSV',
+        csvHint: 'For a spreadsheet: one row per alert.',
+        jsonl: 'JSONL',
+        jsonlHint: 'Each whole alert, as the engine sends it.',
+        done: (n: number, file: string): string => `${n === 1 ? '1 alert exported' : `${n} alerts exported`} to ${file}`,
+      },
       toast: {
         done: {
           new: (n: number): string => (n === 1 ? '1 alert reopened' : `${n} alerts reopened`),

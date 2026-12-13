@@ -8,6 +8,7 @@ import { alertSearchPath, applyAlertLifecycle, matchesAlertState, matchesAssigne
 import { observationSearch } from '@/lib/source-observation'
 import { alertTactic, type TacticSlug } from '@/lib/soc-metrics'
 import type { SeverityFilter } from '@/lib/url-state'
+import { csvCell } from '@/lib/chart-export'
 
 export type QueueLens = { sev: SeverityFilter; state: AlertStateFilter; assignee: AssigneeLens; q: string }
 
@@ -108,6 +109,26 @@ export function suppressionPairs(alerts: readonly Pick<SfAlert, 'rule_id' | 'rul
 /** An alert with the triage decisions the stream delivered since it was read. */
 export function withLifecycle(alert: SfAlert, entries: readonly SfAlertLifecycle[]): SfAlert {
   return entries.reduce((a, e) => (e.alert_id === a.id ? applyAlertLifecycle(a, e) : a), alert)
+}
+
+// ---- export of a selection ---------------------------------------------------
+
+const EXPORT_COLUMNS = ['id', 'timestamp', 'severity', 'rule_id', 'rule_name', 'host', 'user', 'event_type', 'status', 'summary'] as const
+
+/** The alerts as CSV, with the classic export's columns; every cell is guarded against spreadsheet formulas. */
+export function alertsCsv(alerts: readonly SfAlert[]): string {
+  const rows = alerts.map((a) => EXPORT_COLUMNS.map((c) => csvCell(c === 'status' ? statusOf(a) : a[c])).join(','))
+  return [EXPORT_COLUMNS.join(','), ...rows].join('\n') + '\n'
+}
+
+/** The alerts as JSON Lines: one alert per line, as the engine sent it. */
+export function alertsJsonl(alerts: readonly SfAlert[]): string {
+  return alerts.map((a) => JSON.stringify(a)).join('\n') + '\n'
+}
+
+/** The stamp in an export's file name: 2026-12-13-14-05-09 (UTC). */
+export function exportStamp(at: Date): string {
+  return at.toISOString().slice(0, 19).replace(/[:T]/g, '-')
 }
 
 // ---- views of the queue ------------------------------------------------------

@@ -3,6 +3,7 @@ import type { SfAlert } from '@/lib/console-types'
 import {
   DEFAULT_LENS, boardColumns, bulkChanges, focusStart, groupByHost, isFiltering, matchesQuery, otherTags, queueAlerts,
   queueViewFromParam, setSearchParam, severityChips, statusOf, techniqueIds, timelineDots, v2AlertLink, linkedAlertQuery, withLifecycle, suppressionPairs,
+  alertsCsv, alertsJsonl, exportStamp,
 } from './alerts-model'
 
 function alert(over: Partial<SfAlert>): SfAlert {
@@ -112,6 +113,27 @@ describe('suppression pairs', () => {
       { rule_id: 'r1', rule_name: 'R r1', host: '' },
       { rule_id: 'r2', rule_name: 'R r2', host: '' },
     ])
+  })
+})
+
+describe('export of a selection', () => {
+  const picked = [
+    alert({ id: 'aa01', severity: 'critical', rule_id: 'r9', rule_name: 'Volcado, de LSASS', host: 'SRV-DC01', user: 'CORP\\ana', summary: '=cmd|calc' }),
+    alert({ id: 'aa02', status: 'closed', summary: 'dijo "hola"' }),
+  ]
+  test('CSV with the header, the state of each alert and guarded cells', () => {
+    const lines = alertsCsv(picked).trimEnd().split('\n')
+    expect(lines[0]).toBe('id,timestamp,severity,rule_id,rule_name,host,user,event_type,status,summary')
+    expect(lines[1]).toBe(`aa01,2026-11-16T10:00:00Z,critical,r9,"Volcado, de LSASS",SRV-DC01,CORP\\ana,process.create,new,'=cmd|calc`)
+    expect(lines[2]).toBe('aa02,2026-11-16T10:00:00Z,low,r1,Regla,PC-01,,process.create,closed,"dijo ""hola"""')
+  })
+  test('JSON Lines with one alert per line, as it came', () => {
+    const lines = alertsJsonl(picked).trimEnd().split('\n')
+    expect(lines).toHaveLength(2)
+    expect(JSON.parse(lines[0]).rule_name).toBe('Volcado, de LSASS')
+  })
+  test('the file stamp is the UTC time without separators that break file names', () => {
+    expect(exportStamp(new Date('2026-12-13T14:05:09.120Z'))).toBe('2026-12-13-14-05-09')
   })
 })
 
