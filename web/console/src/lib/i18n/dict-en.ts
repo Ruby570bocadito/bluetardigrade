@@ -2882,8 +2882,8 @@ export const dictEn: Dict = {
     },
   },
 
-  // v2 · command center (new console at /v2, alongside the classic one
-  // until it is approved): section rail, top bar and Home.
+  // v2 · command center (the console at the root; the classic one stays
+  // at /clasica until it is deleted): section rail, top bar and Home.
   v2: {
     pageTitle: 'Command center · bluetardigrade',
     skip: 'Skip to content',

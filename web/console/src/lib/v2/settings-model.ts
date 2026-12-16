@@ -17,7 +17,7 @@ export function settingsTabFromParam(v: string | null): SettingsTab {
   return (SETTINGS_TABS as readonly string[]).includes(v ?? '') ? (v as SettingsTab) : 'mapa'
 }
 export function v2SettingsLink(tab: SettingsTab): string {
-  return tab === 'mapa' ? '/v2/ajustes' : `/v2/ajustes?vista=${tab}`
+  return tab === 'mapa' ? '/ajustes' : `/ajustes?vista=${tab}`
 }
 
 // ---------- the map of areas ----------

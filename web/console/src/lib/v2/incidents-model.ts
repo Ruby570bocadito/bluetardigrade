@@ -142,5 +142,5 @@ export function initials(name: string): string {
 
 /** The v2 case page with one case open. */
 export function v2IncidentLink(id: string): string {
-  return `/v2/incidentes?incidente=${encodeURIComponent(id)}`
+  return `/incidentes?incidente=${encodeURIComponent(id)}`
 }

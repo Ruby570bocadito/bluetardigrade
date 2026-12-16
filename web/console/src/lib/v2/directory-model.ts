@@ -82,5 +82,5 @@ export function trendDelta(points: readonly ADPosturePoint[]): number | null {
 }
 
 export function v2DirectoryLink(tab: DirectoryTab = 'postura'): string {
-  return tab === 'postura' ? '/v2/directorio' : `/v2/directorio?vista=${tab}`
+  return tab === 'postura' ? '/directorio' : `/directorio?vista=${tab}`
 }

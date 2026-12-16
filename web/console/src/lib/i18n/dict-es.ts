@@ -2941,8 +2941,8 @@ export const dictEs = {
     },
   },
 
-  // v2 · centro de mando (nueva consola en /v2, en paralelo a la clásica
-  // hasta que se apruebe): rail de secciones, barra superior e Inicio.
+  // v2 · centro de mando (la consola en la raíz; la clásica sigue en
+  // /clasica hasta que se borre): rail de secciones, barra superior e Inicio.
   v2: {
     pageTitle: 'Centro de mando · bluetardigrade',
     skip: 'Saltar al contenido',

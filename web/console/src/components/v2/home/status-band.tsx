@@ -108,7 +108,7 @@ export function StatusBand({ status, kpis, latest, map }: { status: HomeStatus; 
     const ago = latest && now !== null ? formatAgo(Math.max(0, now - Date.parse(latest.timestamp)), lang) : ''
     sentence = latest ? t.subLatest(latest.rule_name, latest.host, ago) : ''
     action = {
-      href: latest ? v2AlertLink(alertKey(latest)) : `/v2/alertas?sev=${status.severity}&estado=new`,
+      href: latest ? v2AlertLink(alertKey(latest)) : `/alertas?sev=${status.severity}&estado=new`,
       label: t.review,
     }
   } else if (status.kind === 'calm') {

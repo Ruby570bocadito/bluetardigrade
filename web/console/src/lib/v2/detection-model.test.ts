@@ -177,7 +177,7 @@ describe('from a search to a rule', () => {
   test('tabs and links', () => {
     expect(detectionTabFromParam('ruido')).toBe('ruido')
     expect(detectionTabFromParam('x')).toBe('reglas')
-    expect(v2RuleLink('a b')).toBe('/v2/deteccion?regla=a%20b')
-    expect(v2DraftLink('proceso:x')).toBe('/v2/deteccion?vista=borrador&q=proceso%3Ax')
+    expect(v2RuleLink('a b')).toBe('/deteccion?regla=a%20b')
+    expect(v2DraftLink('proceso:x')).toBe('/deteccion?vista=borrador&q=proceso%3Ax')
   })
 })

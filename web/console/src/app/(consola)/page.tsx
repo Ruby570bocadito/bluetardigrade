@@ -1,8 +1,9 @@
 'use client'
 
-// bluetardigrade v2 · centro de mando. The new console grows here, one
-// section at a time, next to the classic one at / (which stays untouched
-// until v2 is approved). Same providers, same live data.
+// bluetardigrade · centro de mando: Inicio, at the root. The sections live
+// next to it in this route group; the classic console is parked at
+// /clasica until it is deleted, and the proxy redirects the old /?view=
+// and /v2 links (lib/legacy-links).
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
 import { useI18n } from '@/components/providers/i18n-provider'

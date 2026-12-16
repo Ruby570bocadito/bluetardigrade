@@ -81,7 +81,7 @@ export function alertTacticOf(a: Pick<SfAlert, 'tags'>): TacticSlug | null {
 
 /** The v2 queue with one alert open (Inicio links here). */
 export function v2AlertLink(key: string): string {
-  return `/v2/alertas?alert=${encodeURIComponent(key)}`
+  return `/alertas?alert=${encodeURIComponent(key)}`
 }
 
 /**

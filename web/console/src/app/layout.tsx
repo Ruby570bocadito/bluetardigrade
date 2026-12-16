@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description:
     "Consola de operaciones de seguridad en tiempo real: telemetría del sensor, reglas YAML, triage de alertas MITRE ATT&CK y export JSONL/CSV.",
   keywords: ["EDR", "detección de amenazas", "SOC", "MITRE ATT&CK", "telemetría"],
-  // installable app (app/manifest.ts, start page /movil)
+  // installable app (app/manifest.ts, start page /)
   appleWebApp: { capable: true, title: "bluetardigrade", statusBarStyle: "black-translucent" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };

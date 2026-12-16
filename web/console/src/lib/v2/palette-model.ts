@@ -4,17 +4,17 @@
 // actions, and when a key belongs to a field instead of the console.
 
 export const V2_SECTIONS = [
-  { id: 'inicio', href: '/v2', chord: 'i' },
-  { id: 'alertas', href: '/v2/alertas', chord: 'a' },
-  { id: 'incidentes', href: '/v2/incidentes', chord: 'n' },
-  { id: 'investigar', href: '/v2/investigar', chord: 'b' },
-  { id: 'equipos', href: '/v2/equipos', chord: 'e' },
-  { id: 'directorio', href: '/v2/directorio', chord: 'd' },
-  { id: 'deteccion', href: '/v2/deteccion', chord: 't' },
-  { id: 'respuesta', href: '/v2/respuesta', chord: 'r' },
-  { id: 'informes', href: '/v2/informes', chord: 'o' },
-  { id: 'plataforma', href: '/v2/plataforma', chord: 'p' },
-  { id: 'ajustes', href: '/v2/ajustes', chord: 's' },
+  { id: 'inicio', href: '/', chord: 'i' },
+  { id: 'alertas', href: '/alertas', chord: 'a' },
+  { id: 'incidentes', href: '/incidentes', chord: 'n' },
+  { id: 'investigar', href: '/investigar', chord: 'b' },
+  { id: 'equipos', href: '/equipos', chord: 'e' },
+  { id: 'directorio', href: '/directorio', chord: 'd' },
+  { id: 'deteccion', href: '/deteccion', chord: 't' },
+  { id: 'respuesta', href: '/respuesta', chord: 'r' },
+  { id: 'informes', href: '/informes', chord: 'o' },
+  { id: 'plataforma', href: '/plataforma', chord: 'p' },
+  { id: 'ajustes', href: '/ajustes', chord: 's' },
 ] as const
 
 export type V2SectionId = (typeof V2_SECTIONS)[number]['id']

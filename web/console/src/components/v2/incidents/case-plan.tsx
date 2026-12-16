@@ -150,7 +150,7 @@ export function CasePlan({ incident, state }: { incident: Incident; state?: Plan
         {p.browserNote}{' '}
         {/* inside Respuesta the evidence and the chronology are right below */}
         {!state && (
-          <a className="v2-link" href={`/v2/respuesta?vista=planes&caso=${encodeURIComponent(incident.id)}`}>
+          <a className="v2-link" href={`/respuesta?vista=planes&caso=${encodeURIComponent(incident.id)}`}>
             {t.planClassic}
           </a>
         )}

@@ -76,7 +76,7 @@ describe('helpers', () => {
   })
 
   test('links keep their parameters encoded', () => {
-    expect(v2AlertLink('0123456789abcdef')).toBe('/v2/alertas?alert=0123456789abcdef')
+    expect(v2AlertLink('0123456789abcdef')).toBe('/alertas?alert=0123456789abcdef')
   })
 })
 

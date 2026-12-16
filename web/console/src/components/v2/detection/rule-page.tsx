@@ -74,7 +74,7 @@ export function RulePage({
             <Flask aria-hidden="true" />
             {t.testWith}
           </button>
-          <a className="v2-btn" href={`/v2/alertas?q=${encodeURIComponent(rule.id)}`}>
+          <a className="v2-btn" href={`/alertas?q=${encodeURIComponent(rule.id)}`}>
             <Siren aria-hidden="true" />
             {t.seeAlerts}
           </a>

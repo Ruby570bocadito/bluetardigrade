@@ -156,7 +156,7 @@ func TestNotifySettingsPutCreatesTheFileAndSwapsLive(t *testing.T) {
 	a.ID, a.Severity = "abc", "critical"
 	live.Handle(a)
 	waitFor(t, func() bool { recv.mu.Lock(); defer recv.mu.Unlock(); return len(recv.bodies) == 1 })
-	if recv.bodies[0]["click"] != "https://soc.lab/?view=alertas&alert=abc" {
+	if recv.bodies[0]["click"] != "https://soc.lab/alertas?alert=abc" {
 		t.Fatalf("ntfy payload = %v", recv.bodies[0])
 	}
 }

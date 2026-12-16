@@ -319,9 +319,9 @@ export function detectionTabFromParam(v: string | null): DetectionTab {
 }
 
 export function v2RuleLink(id: string): string {
-  return `/v2/deteccion?regla=${encodeURIComponent(id)}`
+  return `/deteccion?regla=${encodeURIComponent(id)}`
 }
 
 export function v2DraftLink(q: string): string {
-  return `/v2/deteccion?vista=borrador&q=${encodeURIComponent(q)}`
+  return `/deteccion?vista=borrador&q=${encodeURIComponent(q)}`
 }

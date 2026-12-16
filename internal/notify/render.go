@@ -97,11 +97,13 @@ type linker interface {
 // alertLink is the console address of an alert (the alert queue with
 // that alert open; the console falls back to the history when it is no
 // longer in the live window), or "" without a console_url or an id.
+// Links already delivered in the old /?view=alertas form keep working:
+// the console redirects them.
 func alertLink(consoleURL string, a alert.Alert) string {
 	if consoleURL == "" || a.ID == "" {
 		return ""
 	}
-	return consoleURL + "/?view=alertas&alert=" + url.QueryEscape(a.ID)
+	return consoleURL + "/alertas?alert=" + url.QueryEscape(a.ID)
 }
 
 // withLink appends the alert's console link on its own line.

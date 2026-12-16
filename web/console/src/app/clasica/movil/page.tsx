@@ -1,9 +1,9 @@
 'use client'
 
-// /movil: the phone view of the console (components/console/
-// mobile-console.tsx) and the start page of the installable app
-// (app/manifest.ts). Same providers and the same access gate as the
-// full console: a phone without a session is sent to /login first.
+// /clasica/movil: the classic console's phone view (components/console/
+// mobile-console.tsx), parked with the rest of the classic console; the
+// installable app now opens the command center at the root. Same access
+// gate: a phone without a session is sent to /login first.
 
 import { EngineProvider } from '@/components/providers/engine-provider'
 import { IncidentsProvider } from '@/components/providers/incidents-provider'

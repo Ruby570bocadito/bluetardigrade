@@ -1,4 +1,5 @@
-// Browser regressions against the built console. All engine responses and
+// Browser regressions against the built classic console (parked at
+// /clasica until it is deleted). All engine responses and
 // SSE frames below are isolated fixtures; no running Go engine is contacted.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -137,7 +138,7 @@ try {
   const errors = []
   page.on('pageerror', (error) => errors.push(String(error)))
   const fixture = await engineFixture(page)
-  await page.goto(base + '/?view=flujo&fq=demo&tipo=process.create&custom=keep')
+  await page.goto(base + '/clasica?view=flujo&fq=demo&tipo=process.create&custom=keep')
   await waitView('flujo')
   await page.getByRole('textbox', { name: 'Buscar en el flujo de telemetría' }).waitFor()
   await page.getByLabel('La ventana recibida contiene datos de demostración').waitFor()
@@ -274,7 +275,7 @@ try {
   await check('reduced-motion hydration leaves every dashboard block visible', async () => {
     // A fresh load hydrates the server-rendered panel (a client-side
     // navigation would mount it without the server's initial styles).
-    await page.goto(base + '/?fq=demo&tipo=process.create&custom=keep')
+    await page.goto(base + '/clasica?fq=demo&tipo=process.create&custom=keep')
     await waitView('panel')
     await page.getByRole('region', { name: 'Resumen de operación' }).waitFor()
     await page.waitForTimeout(500)
@@ -292,7 +293,7 @@ try {
     // leaves unpatched) and kept every block invisible until the scripts
     // ran. A production build does not diff attributes, so the guard reads
     // the HTML itself.
-    const html = await (await fetch(base + '/')).text()
+    const html = await (await fetch(base + '/clasica')).text()
     const main = html.slice(html.indexOf('id="console-main"'))
     assert.ok(main.length < html.length, 'the server HTML has no console main')
     assert.deepEqual(main.match(/style="[^"]*opacity:0[^"]*"/g) ?? [], [], 'the server HTML still renders hidden entrance frames')
@@ -446,7 +447,7 @@ try {
   await check('cross-tab saved hunts update live and names render as text', async () => {
     const secondTab = await context.newPage()
     await engineFixture(secondTab)
-    await secondTab.goto(base)
+    await secondTab.goto(base + '/clasica')
     try {
       await secondTab.evaluate((key) => localStorage.setItem(key, JSON.stringify({ version: 1, items: [{ id: 'c'.repeat(32), name: '<img src=x>', lens: { kind: 'alerts', severity: 'high', state: 'open', scope: 'history', q: '' } }] })), savedKey)
       await page.getByRole('button', { name: 'Aplicar búsqueda <img src=x>', exact: true }).waitFor()
@@ -503,7 +504,7 @@ try {
   const reportRegion = () => page.getByRole('region', { name: 'Informe de investigación', exact: true })
   await check('SOC report saves and reloads human analysis with exact source evidence and exports', async () => {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto(base + '/?view=alertas&alert=0123456789abcdef')
+    await page.goto(base + '/clasica?view=alertas&alert=0123456789abcdef')
     await reportRegion().getByRole('button', { name: 'Redactar informe', exact: true }).click()
     await reportRegion().getByLabel('Título del informe', { exact: true }).fill('Fixture SOC report')
     await reportRegion().getByLabel('Analista declarado', { exact: true }).fill('Fixture analyst')
@@ -543,7 +544,7 @@ try {
   })
   await check('saved report catalog reopens and deletes snapshots without selecting the live alert', async () => {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto(base + '/?view=alertas')
+    await page.goto(base + '/clasica?view=alertas')
     await page.getByText('Informes guardados (1/10)', { exact: true }).click()
     await page.getByRole('button', { name: 'Abrir informe', exact: true }).click()
     await page.waitForFunction(() => document.querySelector('textarea[id$="-findings"]')?.value === 'Human fixture investigation')
@@ -566,7 +567,7 @@ try {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ enabled: true, hosts: [], online: 0, silent: 0, idle: 0, heartbeat_grace_min_s: 10 }) }))
     const wizard = freshPage.getByRole('dialog', { name: 'Puesta en marcha', exact: true })
     try {
-      await freshPage.goto(base + '/')
+      await freshPage.goto(base + '/clasica')
       await wizard.waitFor({ timeout: 10000 })
       await freshPage.screenshot({ path: join(captures, 'onboarding-wizard.png'), fullPage: false })
       for (const step of ['Acceso a la consola y administrador', 'Certificado TLS de ingesta', 'Primer token de alta', 'Comprobar el sensor']) {
@@ -580,7 +581,7 @@ try {
       const record = await freshPage.evaluate(() => localStorage.getItem('bluetardigrade.onboarding.v1'))
       assert.ok(record && JSON.parse(record).dismissed_at, 'dismissal not recorded')
       await wizard.getByRole('button', { name: 'Cerrar el asistente' }).click()
-      await freshPage.goto(base + '/')
+      await freshPage.goto(base + '/clasica')
       await freshPage.getByRole('button', { name: /^Abrir comandos/ }).waitFor()
       let reopened = false
       for (let waited = 0; waited < 2000 && !reopened; waited += 100) {

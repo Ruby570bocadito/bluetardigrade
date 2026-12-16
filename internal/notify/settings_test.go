@@ -55,7 +55,7 @@ func TestConsoleURLIsValidated(t *testing.T) {
 
 func TestAlertLink(t *testing.T) {
 	a := alert.Alert{ID: "a b&c"}
-	if got := alertLink("https://soc.lab", a); got != "https://soc.lab/?view=alertas&alert=a+b%26c" {
+	if got := alertLink("https://soc.lab", a); got != "https://soc.lab/alertas?alert=a+b%26c" {
 		t.Fatalf("link = %q", got)
 	}
 	if alertLink("", a) != "" || alertLink("https://soc.lab", alert.Alert{}) != "" {
@@ -80,7 +80,7 @@ func TestChatMessagesCarryTheAlertLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	text, _ := body.Load().(map[string]any)["text"].(string)
-	if !strings.HasSuffix(text, "\nhttps://soc.lab/?view=alertas&alert=LAB-0001") {
+	if !strings.HasSuffix(text, "\nhttps://soc.lab/alertas?alert=LAB-0001") {
 		t.Fatalf("slack text without the link: %q", text)
 	}
 }
@@ -112,7 +112,7 @@ func TestNtfyPublishesPriorityTagsAndClick(t *testing.T) {
 	if auth != "Bearer tk_secret" {
 		t.Fatalf("authorization = %q", auth)
 	}
-	if got["topic"] != "soc-alertas" || got["priority"] != float64(5) || got["click"] != "https://soc.lab/?view=alertas&alert=LAB-0001" {
+	if got["topic"] != "soc-alertas" || got["priority"] != float64(5) || got["click"] != "https://soc.lab/alertas?alert=LAB-0001" {
 		t.Fatalf("payload = %v", got)
 	}
 	if !strings.HasPrefix(got["title"].(string), "[CRITICAL] LSASS dump via comsvcs @ LAB-WKS-01") {

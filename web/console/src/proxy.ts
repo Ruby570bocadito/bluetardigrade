@@ -26,6 +26,7 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { authorized, unauthorizedResponse } from './lib/access'
+import { legacyTarget } from './lib/legacy-links'
 import { safeNext } from './lib/login'
 import { requestIsHttps } from './lib/sessions'
 
@@ -91,10 +92,27 @@ function withTransportSecurity<T extends Response>(request: NextRequest, respons
   return response
 }
 
+// An old console link (the classic /?view=…, /v2/…, /movil) goes where
+// the same thing lives now (lib/legacy-links), permanently. It runs after
+// the access gate, so a link that has to sign in first keeps its
+// destination in ?next= and is redirected once the session exists.
+function legacyRedirect(request: NextRequest): NextResponse | null {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null
+  const target = legacyTarget(request.nextUrl.pathname, request.nextUrl.search)
+  if (!target) return null
+  const url = request.nextUrl.clone()
+  const query = target.indexOf('?')
+  url.pathname = query < 0 ? target : target.slice(0, query)
+  url.search = query < 0 ? '' : target.slice(query)
+  return NextResponse.redirect(url, 308)
+}
+
 export async function proxy(request: NextRequest) {
   if (!PUBLIC_PATHS.has(request.nextUrl.pathname) && !(await authorized(request))) {
     return withTransportSecurity(request, refuse(request))
   }
+  const moved = legacyRedirect(request)
+  if (moved) return withTransportSecurity(request, moved)
   // 122 bits of entropy from randomUUID, base64url-free ASCII (48 chars,
   // no padding): safe inside a header and a quoted CSP source list.
   const nonce = btoa(crypto.randomUUID())
