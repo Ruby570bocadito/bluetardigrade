@@ -41,8 +41,13 @@ describe('old console links', () => {
     expect((await proxy(page('/v2', 'HEAD'))).status).toBe(308)
   })
 
-  test('the new pages, the classic console and writes pass through', async () => {
-    for (const path of ['/', '/alertas?alert=x', '/clasica?view=alertas']) {
+  test('the old classic address moves to the root too', async () => {
+    expect(target(await proxy(page('/clasica?view=alertas&alert=x')))).toBe('/alertas?alert=x')
+    expect(target(await proxy(page('/clasica/movil')))).toBe('/')
+  })
+
+  test('the pages and writes pass through', async () => {
+    for (const path of ['/', '/alertas?alert=x', '/equipos?vista=alta']) {
       const res = await proxy(page(path))
       expect(res.status).toBe(200)
       expect(res.headers.get('location')).toBeNull()

@@ -71,7 +71,6 @@ describe('language outside React', () => {
     expect(DICTS.es.chrome.exportTitle(DICTS.es.chrome.exportNoun.events, 'CSV', 1000)).toContain('Descargar eventos en CSV')
     expect(en.auditExportFiltered('denied', 10, 4)).toContain('the 10 records')
     expect(DICTS.en.analyst.disconnected).not.toBe(DICTS.es.analyst.disconnected)
-    expect(DICTS.en.respond.auditAdminOnly).toContain('administrators')
   })
 
   test('the analyst queue formats its times in the console language', () => {

@@ -7,7 +7,7 @@
 // stays in the field (except Ctrl+K). Machines and alerts come from the
 // live data already on the page; nothing is fetched to search.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowsClockwise, Command, Desktop, Keyboard, MagnifyingGlass, Siren, Translate, ArrowSquareOut, type IconProps } from '@phosphor-icons/react'
+import { ArrowsClockwise, Command, Desktop, Keyboard, MagnifyingGlass, Siren, Translate, type IconProps } from '@phosphor-icons/react'
 import type { ComponentType } from 'react'
 import { useEngine } from '@/components/providers/engine-provider'
 import { useFleet } from '@/components/providers/fleet-provider'
@@ -41,7 +41,6 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   refresh: ArrowsClockwise,
   language: Translate,
   shortcuts: Keyboard,
-  classic: ArrowSquareOut,
 }
 
 function Palette({ open, onClose, onShortcuts }: { open: boolean; onClose: () => void; onShortcuts: () => void }) {
@@ -74,7 +73,6 @@ function Palette({ open, onClose, onShortcuts }: { open: boolean; onClose: () =>
       { id: 'x:language', group: 'actions' as const, label: lang === 'es' ? dict.lang.toEn : dict.lang.toEs, action: 'language' as const },
       { id: 'x:shortcuts', group: 'actions' as const, label: t.actions.shortcuts, detail: '?', action: 'shortcuts' as const },
       { id: 'x:noc', group: 'actions' as const, label: t.actions.noc, detail: `g ${NOC_CHORD}`, keywords: dict.commands.noc.keywords, href: NOC_HREF },
-      { id: 'x:classic', group: 'actions' as const, label: t.actions.classic, href: '/clasica' },
     ]
   }, [alerts, fleet, dict, lang, t])
 
@@ -141,7 +139,7 @@ function Palette({ open, onClose, onShortcuts }: { open: boolean; onClose: () =>
                 {inGroup.map((item) => {
                   index += 1
                   const i = index
-                  const Icon = item.group === 'sections' ? Command : ICONS[item.action ?? (item.href === '/clasica' ? 'classic' : item.group)] ?? Command
+                  const Icon = item.group === 'sections' ? Command : ICONS[item.action ?? item.group] ?? Command
                   return (
                     <div
                       key={item.id}

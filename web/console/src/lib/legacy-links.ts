@@ -19,8 +19,10 @@
 //                                   Actividad tabs → /analitica); the rest keep their name
 //   /v2/…?…                       → the same path without /v2, query kept
 //   /movil                        → /
-// Unknown keys travel along untouched; the classic console at /clasica
-// keeps its own ?view= links and is never redirected.
+//   /clasica?view=…, /clasica/movil → as /?view=… and /movil (the classic
+//                                   console's address during the switch,
+//                                   before it was deleted)
+// Unknown keys travel along untouched.
 import { readLensState, viewFromParam, type ConsoleView } from './url-state'
 import { classicEventQuery } from './v2/saved-search-carryover'
 
@@ -61,7 +63,11 @@ function rename(params: URLSearchParams, from: string, to: string) {
 /** Where an old console link lives now, or null when the link is not an old one. */
 export function legacyTarget(pathname: string, search: string): string | null {
   if (pathname === '/v2' || pathname.startsWith('/v2/')) return withQuery(pathname.slice(3) || '/', new URLSearchParams(search))
-  if (pathname === '/movil' || pathname === '/movil/') return '/'
+  if (pathname === '/movil' || pathname === '/movil/' || pathname === '/clasica/movil' || pathname === '/clasica/movil/') return '/'
+  if (pathname === '/clasica' || pathname === '/clasica/') {
+    const params = new URLSearchParams(search)
+    return params.has('view') ? legacyTarget('/', search) : withQuery('/', params)
+  }
   if (pathname !== '/') return null
   const params = new URLSearchParams(search)
   if (!params.has('view')) return null

@@ -83,9 +83,6 @@ export type ConsoleView = (typeof CONSOLE_VIEWS)[number]
 /** Views rendered as tabs of the single Detección section. */
 export const DETECTION_VIEWS = ['reglas', 'cadenas', 'inteligencia', 'supresiones', 'probador', 'ruido', 'simulacion'] as const
 export type DetectionView = (typeof DETECTION_VIEWS)[number]
-export function isDetectionView(view: ConsoleView): view is DetectionView {
-  return (DETECTION_VIEWS as readonly string[]).includes(view)
-}
 
 // Compile-time proof that the vocabulary here and the shell's
 // ConsoleView union never drift apart (both directions, exhaustive).
@@ -146,13 +143,6 @@ function isView(raw: string): raw is ConsoleView {
 
 function isSeverityFilter(raw: string): raw is SeverityFilter {
   return (SEVERITY_FILTERS as readonly string[]).includes(raw)
-}
-
-/** Tabs of the Panel view (Resumen / Detección / Equipos y actividad). */
-export const DASHBOARD_TABS = ['resumen', 'deteccion', 'actividad'] as const
-export type DashboardTab = (typeof DASHBOARD_TABS)[number]
-export function dashboardTabFromParam(raw: string | null): DashboardTab {
-  return (DASHBOARD_TABS as readonly string[]).includes(raw ?? '') ? (raw as DashboardTab) : 'resumen'
 }
 
 /** Whitelist fallback: anything unknown degrades to the default view. */
@@ -271,11 +261,6 @@ export function writeReportLensToSearch(search: string, informe: string, ventana
 /** Query string with the Validación tactic filter applied ('' = all). */
 export function writeScenarioLensToSearch(search: string, sc: string): string {
   return writeKeys(search, { sc: tacticSlugParam(sc) || null })
-}
-
-/** Query string with the Panel tab applied ('resumen' is the default). */
-export function writeDashboardTabToSearch(search: string, tab: DashboardTab): string {
-  return writeKeys(search, { pestana: tab === 'resumen' ? null : tab })
 }
 
 // Internal: clone the current params, apply the writer's own keys and

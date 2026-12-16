@@ -3,13 +3,10 @@
 // v2 shell: the section rail with its counts (open alerts, open cases,
 // silent sensors), the top bar (command palette, live state and a demo
 // badge when the window holds simulated events, the clock in local time
-// or UTC, language, way back to the classic console), the keyboard layer
-// and the content area.
+// or UTC, language), the keyboard layer and the content area.
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { MotionConfig } from 'motion/react'
 import {
-  ArrowSquareOut,
-  ArrowUpRight,
   Briefcase,
   ChartBar,
   Crosshair,
@@ -39,7 +36,7 @@ import { useNow } from './use-now'
 
 type SectionId = keyof Dict['v2']['nav']
 
-type Section = { id: SectionId; href: string; icon: ComponentType<IconProps>; ready?: boolean }
+type Section = { id: SectionId; href: string; icon: ComponentType<IconProps> }
 
 const ICONS: Record<SectionId, ComponentType<IconProps>> = {
   inicio: House,
@@ -57,7 +54,7 @@ const ICONS: Record<SectionId, ComponentType<IconProps>> = {
 }
 
 // one list of sections for the rail, the palette and the keyboard chords
-const SECTIONS: readonly Section[] = V2_SECTIONS.map((s) => ({ id: s.id, href: s.href, icon: ICONS[s.id], ready: true }))
+const SECTIONS: readonly Section[] = V2_SECTIONS.map((s) => ({ id: s.id, href: s.href, icon: ICONS[s.id] }))
 
 type Badge = { n: number; tone: 'danger' | 'warn' | 'muted'; label: string }
 
@@ -86,7 +83,7 @@ function Rail({ current }: { current: SectionId }) {
         <span className="v2-brand-name">bluetardigrade</span>
       </a>
       <div className="v2-nav">
-        {SECTIONS.map(({ id, href, icon: Icon, ready }) => {
+        {SECTIONS.map(({ id, href, icon: Icon }) => {
           const label = t.nav[id]
           const badge = badgeOf(id)
           return (
@@ -95,7 +92,7 @@ function Rail({ current }: { current: SectionId }) {
               href={href}
               className="v2-nav-item"
               aria-current={id === current ? 'page' : undefined}
-              title={badge ? `${label} · ${badge.label}` : ready ? label : t.navClassicTitle(label)}
+              title={badge ? `${label} · ${badge.label}` : label}
             >
               <Icon weight={id === current ? 'fill' : 'regular'} aria-hidden="true" />
               <span className="v2-nav-label">{label}</span>
@@ -104,12 +101,6 @@ function Rail({ current }: { current: SectionId }) {
                   <span aria-hidden="true">{badge.n > 99 ? '99+' : badge.n}</span>
                   <span className="v2-sr-only">{badge.label}</span>
                 </span>
-              )}
-              {!ready && (
-                <>
-                  <ArrowUpRight className="v2-nav-classic" aria-hidden="true" />
-                  <span className="v2-sr-only">({t.classicBadge})</span>
-                </>
               )}
             </a>
           )
@@ -196,10 +187,6 @@ export function V2Shell({ current, title, children }: { current: SectionId; titl
               <PaletteButton />
               <Clock />
               <LanguageSwitch />
-              <a className="v2-btn v2-hide-sm" href="/clasica">
-                <ArrowSquareOut aria-hidden="true" />
-                {dict.v2.topbar.classic}
-              </a>
             </header>
             <main id="v2-content" className="v2-content" tabIndex={-1}>
               {children}

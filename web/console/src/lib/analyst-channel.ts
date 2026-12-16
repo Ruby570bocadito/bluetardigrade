@@ -1,8 +1,8 @@
 // Decisions of the analyst channel that need no React and no socket:
 // how the socket reconnects, which frames belong to the analysis the
 // panel is waiting for, how a frame changes the transcript, and which
-// alert a follow-up question or a retry is about. The panel
-// (components/console/analyst-panel.tsx) and the provider
+// alert a follow-up question or a retry is about. Investigar's analyst
+// (components/v2/investigate/assisted-analyst.tsx) and the provider
 // (socket-provider.tsx) only wire these to state.
 
 import type { ManagerOptions, SocketOptions } from 'socket.io-client'
