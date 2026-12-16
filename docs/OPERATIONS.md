@@ -86,6 +86,12 @@ From any PowerShell window, no admin account and no prior download required:
 irm https://raw.githubusercontent.com/Ruby570bocadito/bluetardigrade/main/install.ps1 | iex
 ```
 
+That copy follows `main`. From the next release on, each release also
+attaches a pinned `install.ps1` (`releases/latest/download/install.ps1`, or
+`releases/download/<tag>/install.ps1`): the release workflow stamps the tag,
+the commit and the SHA-256 of the release's source archive into it, and it
+refuses a git checkout on another commit or an archive with another checksum.
+
 The installer downloads the repository, provisions portable Go, Node and Bun under your user profile, builds the engine and the web console, and puts its commands on your PATH (the everyday ones below):
 
 | Command         | What it does                                   |
@@ -122,7 +128,7 @@ Optional switches (parameterized form):
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Ruby570bocadito/bluetardigrade/main/install.ps1))) -WithSensor -AutoStart -Firewall
 ```
 
-`-WithSensor` also builds the Rust ETW sensor (needs Rust + MSVC Build Tools), `-AutoStart` registers engine and console as logon entries (HKCU Run, no admin required), `-Firewall` opens inbound TCP 7777 for remote sensors (domain and private network profiles only) and asks for elevation via UAC when needed; it only matters when the engine is explicitly started with `-addr 0.0.0.0:7777`, since the default bind is loopback. `-WebhookUrl http://siem.internal:8080/ingest` persists the alert webhook so the engine autostart POSTs every alert there as JSON (re-run with `-WebhookUrl ''` to clear it). Install location defaults to `%LOCALAPPDATA%\bluetardigrade` and can be changed with `-InstallDir <path>`.
+`-WithSensor` also builds the Rust ETW sensor (needs Rust + MSVC Build Tools), `-AutoStart` registers engine and console as logon entries (HKCU Run, no admin required), `-Firewall` opens inbound TCP 7777 for remote sensors (domain and private network profiles only) and asks for elevation via UAC when needed; it only matters when the engine listens beyond loopback, which the launcher does on its own with ingest identities or an ingest certificate. To start it by hand with the shared token, hand it the token first, since the engine refuses to listen beyond loopback without authentication: `$env:SF_INGEST_TOKEN = Get-Content <InstallDir>\tools\config\ingest.token`, then `sf-engine -addr 0.0.0.0:7777`. `-WebhookUrl http://siem.internal:8080/ingest` persists the alert webhook so the engine autostart POSTs every alert there as JSON (re-run with `-WebhookUrl ''` to clear it). Install location defaults to `%LOCALAPPDATA%\bluetardigrade` and can be changed with `-InstallDir <path>`.
 
 To uninstall:
 
@@ -143,7 +149,8 @@ The uninstaller stops the processes, removes the logon entries (HKCU Run and any
 
 ```bash
 make docker-build
-docker build -t bluetardigrade-engine . && docker run --rm -p 127.0.0.1:7777:7777 -p 127.0.0.1:7778:7778 bluetardigrade-engine
+docker build -t bluetardigrade-engine . && docker run --rm -p 127.0.0.1:7777:7777 -p 127.0.0.1:7778:7778 \
+  -e SF_API_TOKEN -e SF_INGEST_TOKEN bluetardigrade-engine
 ```
 
 The image is built from the repo `Dockerfile` (Go builder pinned in the Dockerfile, alpine
@@ -152,7 +159,10 @@ runtime, non-root user) and exposes TCP 7777 (NDJSON ingest) and 7778
 host can reach it). Connect actual sensors or import provider logs using
 `collector`; see [SOC integrations](SOC-INTEGRACIONES-E-INFORMES.md).
 
-For anything beyond a local lab, set a token and publish the ports
+Inside the container both listeners bind every interface, so the engine
+refuses to start without `SF_INGEST_TOKEN` and `SF_API_TOKEN` in the
+environment (export them before `docker run`; `-e NAME` passes them
+through without putting them on the command line). Publish the ports
 deliberately: see [Ingest authentication](#ingest-authentication-shared-token).
 
 ### Build from source
@@ -240,8 +250,9 @@ Everything the engine does is a flag with a safe default; everything secret can 
 
 | Flag | Default | Purpose |
 |------|---------|---------|
-| `-addr` | `127.0.0.1:7777` | NDJSON ingest listener (loopback unless you decide otherwise) |
-| `-api` | `127.0.0.1:7778` | local API — read endpoints + the alert triage write (`0` disables it) |
+| `-addr` | `127.0.0.1:7777` | NDJSON ingest listener (loopback unless you decide otherwise; beyond loopback it needs `-token`, `-ingest-identities` or `-enroll`, or the engine refuses to start) |
+| `-api` | `127.0.0.1:7778` | local API — read endpoints + the alert triage write (`0` disables it; beyond loopback it needs `-api-token`, or the engine refuses to start) |
+| `-allow-unauthenticated` | off | start anyway when a listener is beyond loopback without authentication (prints a warning per listener); only for an isolated network |
 | `-ad` | — | YAML config for the read-only Active Directory connector (LDAPS or explicit StartTLS with a configured CA, a least-privilege service account whose password lives in its own file, RFC 2696 paging and an object cap; requires `-store`); empty disables — see [Active Directory connector](#active-directory-connector-read-only) |
 | `-rules` | `./rules` | YAML rules directory (hot-reload aware) |
 | `-sequences` | `./sequences` | kill-chain sequences directory (correlator) |
@@ -292,8 +303,9 @@ Everything the engine does is a flag with a safe default; everything secret can 
 | `NEXT_PUBLIC_ENGINE_API` | web console | direct engine API base for polling (default same-origin proxy `/api/engine`) |
 | `CONSOLE_ALLOWED_HOSTS` | web console | comma-separated hostnames the console proxy serves besides loopback (`localhost`/`127.0.0.1`/`::1` are always served); any other `Host` gets a `403` naming this var — the console posture mirrors the engine's: loopback friction-free, beyond loopback loud and explicit |
 | `CONSOLE_ACCESS_TOKEN` | web console | console credential: every page, asset and proxied API call requires HTTP Basic auth (any user name, this token as the password). Required when `CONSOLE_ALLOWED_HOSTS` lists a non-loopback host and the console has no per-analyst accounts (`CONSOLE_USERS_FILE`, which are a credential of their own) — host pinning only stops browsers, any other client can send `Host: localhost` |
+| `CONSOLE_TRUSTED_PROXY_HOPS` | web console | how many reverse proxies in front of the console append to `X-Forwarded-For` (`0` to `8`, default `0`). Only through them does the header name the client for the shared token's per-address limit; without them every wrong-token attempt counts against one shared limit, since a client that reaches the console directly can write any address there |
 | `CONSOLE_ALLOW_UNAUTHENTICATED` | web console | `1` declares that a front end (reverse proxy, SSO) already authenticates operators, so extra hosts are served without `CONSOLE_ACCESS_TOKEN` |
-| `HUB_ACCESS_TOKEN` | console-service + web console | token every analyst socket must present; the browser obtains it from the console's authenticated `/api/hub-token` route. With it set, the hub's `/` status needs `Authorization: Bearer <token>` and `/health` answers only `{service, status}` without it. Set it whenever console accounts are limited to host groups: without a token any socket from an allowed origin may ask for the analysis of an alert of any host. Required when the hub binds beyond loopback (`CONSOLE_HOST`), otherwise the hub refuses to start |
+| `HUB_ACCESS_TOKEN` | console-service + web console | secret every analyst socket must prove; the browser never sees it: the console's authenticated `/api/hub-token` route hands it a ticket signed with it that opens a socket for two minutes, and it asks for a new one on every reconnection (servers and scripts may still present the secret itself). With it set, the hub's `/` status needs `Authorization: Bearer <token>` and `/health` answers only `{service, status}` without it. Set it whenever console accounts are limited to host groups: without a token any socket from an allowed origin may ask for the analysis of an alert of any host. Required when the hub binds beyond loopback (`CONSOLE_HOST`), otherwise the hub refuses to start |
 | `HUB_ALLOW_UNAUTHENTICATED` | console-service | `1` lets a non-loopback hub start without `HUB_ACCESS_TOKEN` (an authenticating front end is in place) |
 | `ANALYST_BASE_URL` / `ANALYST_API_KEY` / `ANALYST_MODEL` | console-service | OpenAI-compatible endpoint for the AI triage analyst |
 | `PORT` / `CONSOLE_SERVICE_PORT`, `CONSOLE_HOST`, `CONSOLE_CORS_ORIGIN` | console-service | hub networking and allowed origins |
@@ -497,7 +509,7 @@ sf-engine -token 'the-new-secret'
 
 During the window the startup banner says `rotation window OPEN` so an operator can see at a glance when a migration is still in progress. Both comparisons are constant-time and combined without branching on the content, so the window does not leak which token matched.
 
-On Windows the installer can persist the token for you (`install.ps1 -IngestToken '...'`, stored under `tools\config\ingest.token`, cleared with an empty value): the autostart entry, `sf-console` and `sf-sensor` then all start the engine with that token enforced. The installer's `-Firewall` switch **requires** a configured token — it refuses to open TCP 7777 otherwise (and removes a rule left behind by a pre-gate install), because a reachable ingest without a token is an open event-injection channel for the whole network segment.
+On Windows the installer persists the token for you, stored under `tools\config\ingest.token`: from `$env:SF_INGEST_TOKEN` when it is set before the installer runs (the way that keeps the value out of the PowerShell history), or from `-IngestToken '...'` (an empty value clears it). The autostart entry, `sf-console` and `sf-sensor` then all start the engine with that token enforced. The installer's `-Firewall` switch never opens TCP 7777 without a token, because a reachable ingest without one is an open event-injection channel for the whole network segment: when none is configured it generates a random one and says where it is stored, without printing it (`Get-Content` on that file reads it for the sensors).
 
 ### Machine inventory and sensor heartbeats
 
@@ -631,7 +643,7 @@ The scripted path covering all of the above lives in `scripts/dev-tests/smoke_in
 The engine can push every raised alert as JSON to an external HTTP collector — a SIEM, a SOAR playbook, a chat-ops relay:
 
 ```bash
-bin/engine -addr :7777 -webhook http://siem.internal:8080/ingest
+bin/engine -webhook http://siem.internal:8080/ingest
 ```
 
 Delivery is asynchronous and bounded: alerts queue up to 512 frames, a single worker POSTs them with up to three attempts (transport errors, 429 and 5xx retry; other 4xx fail fast) and a slow or down receiver never blocks detection — saturated deliveries are counted as dropped instead. The payload is the same structured alert the console and the JSON log line carry, so receivers speak one format. When the connector is active, the console header shows a delivery chip (`webhook N / err / desc`) fed by the same counters `/api/stats` exposes, so a silently down SIEM is visible at a glance.
@@ -837,7 +849,12 @@ and adds the tuning buttons (known software, suppressions).
 By default the console has no accounts: on loopback, or behind
 `CONSOLE_ACCESS_TOKEN` (any user name, the token as password), whoever
 gets in acts as administrator. That stays unchanged unless
-`CONSOLE_USERS_FILE` points at a users file.
+`CONSOLE_USERS_FILE` points at a users file. With the shared token the
+name is whatever each person types at sign-in: the audit keeps it, marks
+the entry `mode: "token"`, and Ajustes > Auditoría shows it as a
+declared name, never as a verified author. Personal accounts are the
+only way to know who did what; the Windows launcher offers to create the
+first one and always writes the audit (`data\console-audit.jsonl`).
 
 - Windows: `sf-console -AddUser ana -Role analyst` creates an account
   (the role defaults to `admin`) or resets the password and role of an
@@ -966,7 +983,10 @@ gets in acts as administrator. That stays unchanged unless
   account for five minutes. With the shared `CONSOLE_ACCESS_TOKEN`,
   ten failures from one address (or 200 in total) within five minutes
   answer 429 to new sign-ins, the right token included, until the
-  window ends; open sessions keep working.
+  window ends; open sessions keep working. The address is the one the
+  reverse proxies declared in `CONSOLE_TRUSTED_PROXY_HOPS` saw; with
+  none declared every attempt shares the ten, because Next keeps an
+  `X-Forwarded-For` the client wrote itself.
 - The kill request carries the signed-in account to the engine, which
   writes it as `account` next to `operator` in the active-response
   audit. It is attribution only and never authorizes anything.
@@ -1849,8 +1869,9 @@ path (no subcommand) and on `engine run`.
 
 | Flag | Default | Meaning |
 |------|---------|---------|
-| `-addr host:port` | `127.0.0.1:7777` | NDJSON ingest listen address (`0.0.0.0:7777` to accept remote sensors) |
-| `-api host:port` | `127.0.0.1:7778` | read-only HTTP API; `0` disables it |
+| `-addr host:port` | `127.0.0.1:7777` | NDJSON ingest listen address (`0.0.0.0:7777` to accept remote sensors, with `-token`, `-ingest-identities` or `-enroll`: without authentication beyond loopback the engine refuses to start) |
+| `-allow-unauthenticated` | off | start even when the ingest or the API listens beyond loopback without authentication; only for an isolated network |
+| `-api host:port` | `127.0.0.1:7778` | read-only HTTP API; `0` disables it; beyond loopback it needs `-api-token` (or `SF_API_TOKEN`), or the engine refuses to start |
 | `-rules dir` | `./rules` | rules directory (falls back to the directory next to the executable) |
 | `-sequences dir` | `./sequences` | kill-chain sequences directory for the correlator |
 | `-beacons file` | `./beacons.yaml` | beacon detector profiles (C2 call-home over `network.connect`; empty disables) |
@@ -1896,7 +1917,7 @@ Invoking the binary without a subcommand keeps the historical behavior:
 the single-dash flags above apply directly, exactly as in `engine run`:
 
 ```bash
-bin/engine -addr :7777 -v    # same as: bin/engine run -addr :7777 -v
+bin/engine -addr 127.0.0.1:7777 -v    # same as: bin/engine run -addr 127.0.0.1:7777 -v
 bin/engine run -i            # interactive TUI
 ```
 

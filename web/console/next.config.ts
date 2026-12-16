@@ -15,11 +15,18 @@ import type { NextConfig } from "next";
 // X-Frame-Options + frame-ancestors (in the proxy's policy and here):
 // the console must never be framed (clickjacking on a kill-adjacent
 // UI); nosniff and the referrer policy round out the baseline.
+// Cross-Origin-Opener-Policy keeps a page of another site that opened
+// the console (or that the console opened) from holding a handle to its
+// window, and Cross-Origin-Resource-Policy keeps other sites from
+// loading the console's responses as images, scripts or styles, which a
+// signed-in browser would otherwise fetch with its session cookie.
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
 ];
 
 const nextConfig: NextConfig = {

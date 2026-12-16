@@ -2,10 +2,18 @@
 # bluetardigrade - one-command installer for Windows PowerShell 5.1+
 # (also works in PowerShell 7). No admin account required.
 #
+#   irm https://github.com/Ruby570bocadito/bluetardigrade/releases/latest/download/install.ps1 | iex
+#
+# That copy is the one attached to the latest release: the release
+# workflow stamps its tag, commit and source checksum into it, so it
+# installs exactly that release and checks what it downloads (a git
+# clone must land on the stamped commit; the source archive must match
+# the stamped SHA-256). The copy in the repository follows -Branch, main
+# by default, and has nothing to check against:
 #   irm https://raw.githubusercontent.com/Ruby570bocadito/bluetardigrade/main/install.ps1 | iex
 #
 # With parameters:
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Ruby570bocadito/bluetardigrade/main/install.ps1))) -WithSensor -AutoStart
+#   & ([scriptblock]::Create((irm https://github.com/Ruby570bocadito/bluetardigrade/releases/latest/download/install.ps1))) -WithSensor -AutoStart
 #
 # What it does:
 #   1. Downloads the repository (git if available, GitHub zip otherwise)
@@ -23,8 +31,14 @@
 #   -NoConsole           skip the web console (engine + rules only)
 #   -WithSensor          also build the Rust ETW sensor (needs Rust + MSVC)
 #   -Firewall            open TCP 7777 for remote sensors, domain and
-#                        private profiles only (asks via UAC); pair it
-#                        with:  sf-engine -addr 0.0.0.0:7777
+#                        private profiles only (asks via UAC). The launcher
+#                        binds 0.0.0.0 on its own with ingest identities or
+#                        an ingest certificate; to run the engine by hand
+#                        with the shared token instead, give it the token
+#                        (the engine refuses to listen beyond loopback
+#                        without authentication):
+#                          $env:SF_INGEST_TOKEN = Get-Content <InstallDir>\tools\config\ingest.token
+#                          sf-engine -addr 0.0.0.0:7777
 #   -AutoStart           start engine + console at logon (HKCU Run, no admin)
 #   -Server              boot tasks without an interactive session; requires
 #                        admin and a dedicated directory below ProgramData
@@ -35,9 +49,13 @@
 #                        'Authorization: Bearer' (env SF_WEBHOOK_TOKEN also
 #                        works at runtime; empty disables)
 #   -IngestToken <t>     shared secret sensors must send ('AUTH <token>');
-#                        persisted, engine autostart enforces it. -Firewall
-#                        REQUIRES it: an open 7777 without a token lets any
-#                        LAN host inject events (empty clears)
+#                        persisted, engine autostart enforces it (empty
+#                        clears). A value typed here stays in the PowerShell
+#                        history: set $env:SF_INGEST_TOKEN before running
+#                        the installer instead, or let -Firewall generate
+#                        one (an open 7777 without a token would let any
+#                        LAN host inject events, so -Firewall never opens
+#                        it without one)
 #   -Update              refresh an existing install and rebuild
 #   -SkipBuild           fetch sources + tools but skip compiling (debug)
 #   -SourceReady         internal: source already fetched (the updater
@@ -80,6 +98,16 @@ $BUN_VERSION  = 'v1.4.2'
 $ENGINE_PORT  = 7777
 $CONSOLE_PORT = 3000
 $SERVICE_PORT = 3003
+
+# Release pin. .github/workflows/release.yml stamps these into the copy of
+# this script attached to each release (they stay empty here): that copy
+# installs its own tag unless -Repo or -Branch says otherwise, refuses a
+# git checkout that is not on the stamped commit, and downloads the
+# release's source archive against the stamped checksum instead of an
+# unverifiable GitHub zipball.
+$SF_RELEASE_TAG = ''
+$SF_RELEASE_COMMIT = ''
+$SF_RELEASE_SOURCE_SHA256 = ''
 
 # Snapshot of the running installer, taken BEFORE Get-SourceTree can
 # replace scripts\install.ps1 mid-run. Runtime data survives source updates.
@@ -501,7 +529,9 @@ function Move-StaleGoSources {
 }
 
 function Get-SourceTree {
-    param([string]$Root, [string]$RepoId, [string]$Br, [bool]$IsUpdate)
+    # -PinnedCommit / -PinnedSourceSha256: what a release-stamped installer
+    # expects $Br to be (see $SF_RELEASE_TAG); empty for the repository copy
+    param([string]$Root, [string]$RepoId, [string]$Br, [bool]$IsUpdate, [string]$PinnedCommit = '', [string]$PinnedSourceSha256 = '')
     $Root = Resolve-InstallRoot $Root
     $git = Get-Command git -ErrorAction SilentlyContinue
     if ((Test-Path (Join-Path $Root '.git')) -and $git) {
@@ -511,6 +541,10 @@ function Get-SourceTree {
             $changes = ((Invoke-Native -Command { & git status --porcelain --untracked-files=no } -Quiet -Activity 'git status') -join "`n").Trim()
             if ($changes) { throw 'Tracked source files have local changes. Commit or back them up before updating; no reset was performed.' }
             $null = Invoke-Native -Command { & git fetch origin $Br } -Quiet -Utf8 -Activity 'git fetch'
+            if ($PinnedCommit) {
+                $fetched = ((Invoke-Native -Command { & git rev-parse FETCH_HEAD } -Quiet -Activity 'git rev-parse') -join '').Trim()
+                if ($fetched -ne $PinnedCommit) { throw "$Br points at $fetched, not at the commit this installer was released with ($PinnedCommit): nothing was changed." }
+            }
             # Confirm fast-forward before stopping services or modifying files.
             $null = Invoke-Native -Command { & git merge-base --is-ancestor HEAD FETCH_HEAD } -Quiet -Activity 'update fast-forward preflight'
             Stop-SfProcesses -Root $Root
@@ -538,13 +572,23 @@ function Get-SourceTree {
         if ($git) {
             Write-Step "Cloning $RepoId ($Br) into staging"
             $null = Invoke-Native -Command { & git clone --depth 1 --branch $Br "https://github.com/$RepoId.git" $tmp } -Quiet -Utf8 -Activity 'git clone'
+            if ($PinnedCommit) {
+                $cloned = ((Invoke-Native -Command { & git -C $tmp rev-parse HEAD } -Quiet -Activity 'git rev-parse') -join '').Trim()
+                if ($cloned -ne $PinnedCommit) { throw "$Br points at $cloned, not at the commit this installer was released with ($PinnedCommit): nothing was installed." }
+            }
             $source = $tmp
         } else {
             Write-Step "Downloading source zip ($RepoId@$Br)"
-            # Source refs may be branches or tags; the GitHub zipball API
-            # resolves both, unlike /zip/refs/heads/<tag>.
             $ref = [Uri]::EscapeDataString($Br)
-            Invoke-Download -Url "https://api.github.com/repos/$RepoId/zipball/$ref" -OutFile $zip -UnverifiedOk
+            if ($PinnedSourceSha256) {
+                # the release's own archive, checked against the checksum
+                # stamped into this installer: fail closed
+                Invoke-Download -Url "https://github.com/$RepoId/releases/download/$ref/bluetardigrade-$ref-source.zip" -OutFile $zip -ExpectedSha256 $PinnedSourceSha256
+            } else {
+                # Source refs may be branches or tags; the GitHub zipball API
+                # resolves both, unlike /zip/refs/heads/<tag>.
+                Invoke-Download -Url "https://api.github.com/repos/$RepoId/zipball/$ref" -OutFile $zip -UnverifiedOk
+            }
             Expand-Archive -Path $zip -DestinationPath $tmp -Force
             $inner = @(Get-ChildItem $tmp -Directory)
             if ($inner.Count -ne 1) { throw 'Source archive must contain exactly one repository directory.' }
@@ -873,9 +917,11 @@ function Add-ToUserPath {
 }
 
 function Add-FirewallRule {
-    # Scope note: this rule only makes sense when the engine is
-    # explicitly started with -addr 0.0.0.0:7777 (the default bind is
-    # loopback). Restricted to the domain/private profiles: an
+    # Scope note: this rule only makes sense when the engine listens
+    # beyond loopback: the launcher with ingest identities or an ingest
+    # certificate, or sf-engine -addr 0.0.0.0:7777 with the token in
+    # SF_INGEST_TOKEN (the engine refuses that bind without
+    # authentication). Restricted to the domain/private profiles: an
     # unauthenticated NDJSON ingest must never be reachable from
     # public networks (cafes, airports, hotspots).
     #
@@ -887,7 +933,7 @@ function Add-FirewallRule {
     param([bool]$HasToken = $false)
     if (-not $HasToken) {
         Write-Warn2 "-Firewall refused: no ingest token configured. Opening TCP $ENGINE_PORT without one would let any host on the network inject events (NDJSON, no auth)."
-        Write-Info "configure a token and re-run:  .\install.ps1 -Firewall -IngestToken 'a-long-random-secret'"
+        Write-Info "re-run with -Firewall alone (it generates a token), or set `$env:SF_INGEST_TOKEN first"
         $chk = Invoke-Native -Command { & netsh advfirewall firewall show rule "name=security-framework engine" } -Quiet -AllowFailure
         if ("$chk" -match 'security-framework engine') {
             # deleting needs elevation: say "removed" only when netsh did
@@ -957,6 +1003,15 @@ function Set-WebhookConfig {
     return $u
 }
 
+function New-IngestToken {
+    # 32 random bytes as base64url: inside the alphabet Set-IngestTokenConfig
+    # accepts, and long enough that guessing it is moot
+    $bytes = New-Object byte[] 32
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    return [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
 function Set-IngestTokenConfig {
     # Persists the shared ingest token under tools\config\ (tools\ is
     # the one folder non-git source refreshes keep, so the setting
@@ -976,7 +1031,7 @@ function Set-IngestTokenConfig {
     # the token ends up on the autostart command line and inside the
     # sensor handshake: no whitespace, no quotes, sane length
     if ($t -notmatch '^[A-Za-z0-9._~+/=-]{8,128}$') {
-        throw "invalid -IngestToken: use 8-128 characters from letters/digits/._~+/=- (no spaces or quotes)"
+        throw "invalid ingest token (-IngestToken or SF_INGEST_TOKEN): use 8-128 characters from letters/digits/._~+/=- (no spaces or quotes)"
     }
     New-Item -ItemType Directory -Path (Split-Path $File -Parent) -Force | Out-Null
     Set-Content -Path $File -Value $t -Encoding ascii
@@ -1093,6 +1148,15 @@ if ($MyInvocation.InvocationName -ne '.') {
 
     Assert-SfInstallEnvironment
     if ($Server -and -not $InstallDir) { $InstallDir = Join-Path $env:ProgramData 'bluetardigrade' }
+    # A release-stamped installer installs its own tag unless -Repo or
+    # -Branch asks for something else (sf-update always passes both).
+    $pinnedCommit = ''
+    $pinnedSourceSha256 = ''
+    if ($SF_RELEASE_TAG -and -not $PSBoundParameters.ContainsKey('Branch') -and -not $PSBoundParameters.ContainsKey('Repo')) {
+        $Branch = $SF_RELEASE_TAG
+        $pinnedCommit = $SF_RELEASE_COMMIT
+        $pinnedSourceSha256 = $SF_RELEASE_SOURCE_SHA256
+    }
     if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $Branch -notmatch '^[A-Za-z0-9._/+-]+$' -or $Branch.StartsWith('-')) { throw 'Invalid repository or source ref.' }
     $root = Resolve-InstallRoot $InstallDir
     $serverConfigFile = Join-Path $root 'tools\config\server.json'
@@ -1173,7 +1237,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ($SourceReady) {
         Write-Ok "source already refreshed by the previous installer pass"
     } else {
-        Get-SourceTree -Root $root -RepoId $Repo -Br $Branch -IsUpdate:([bool]$Update)
+        Get-SourceTree -Root $root -RepoId $Repo -Br $Branch -IsUpdate:([bool]$Update) -PinnedCommit $pinnedCommit -PinnedSourceSha256 $pinnedSourceSha256
     }
 
     # self-replacement: if the update fetched a NEWER installer than the
@@ -1230,10 +1294,20 @@ if ($MyInvocation.InvocationName -ne '.') {
     $ingestToken = ''
     $tokFile = Join-Path $tools 'config\ingest.token'
     if ($PSBoundParameters.ContainsKey('IngestToken')) {
+        if ($IngestToken.Trim()) { Write-Warn2 '-IngestToken on the command line stays in the PowerShell history; next time set $env:SF_INGEST_TOKEN before running the installer, or let -Firewall generate one' }
         $ingestToken = Set-IngestTokenConfig -File $tokFile -Token $IngestToken
+    } elseif ($env:SF_INGEST_TOKEN) {
+        $ingestToken = Set-IngestTokenConfig -File $tokFile -Token $env:SF_INGEST_TOKEN
     } elseif (Test-Path $tokFile) {
         $raw = Get-Content $tokFile -First 1 -ErrorAction SilentlyContinue
         if ($null -ne $raw) { $ingestToken = $raw.Trim() }
+    }
+    # -Firewall opens 7777 to remote sensors, which is only safe with a
+    # token: generate one rather than refuse, and say where it lives
+    # instead of printing it
+    if ($Firewall -and -not $ingestToken) {
+        $ingestToken = Set-IngestTokenConfig -File $tokFile -Token (New-IngestToken)
+        Write-Info "a random ingest token was generated for the remote sensors; read it with:  Get-Content '$tokFile'"
     }
 
     if ($Firewall)   { Add-FirewallRule -HasToken:([bool]$ingestToken) }

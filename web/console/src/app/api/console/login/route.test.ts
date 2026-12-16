@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { pbkdf2Sync } from 'node:crypto'
 import { NextRequest } from 'next/server'
 import { principalFor } from '@/lib/access'
+import { resetTokenAttempts } from '@/lib/attempts'
 import { safeNext } from '@/lib/login'
 import { resetSessions } from '@/lib/sessions'
 import { resetUsersCache } from '@/lib/users'
@@ -13,7 +14,7 @@ import { POST as login } from './route'
 import { POST as logout } from '../logout/route'
 import { GET as loginPage } from '../../../login/route'
 
-const KEYS = ['CONSOLE_USERS_FILE', 'CONSOLE_ACCESS_TOKEN', 'CONSOLE_AUDIT_FILE', 'CONSOLE_ALLOWED_HOSTS', 'CONSOLE_DOMAIN_AUTH', 'SF_API_TOKEN'] as const
+const KEYS = ['CONSOLE_USERS_FILE', 'CONSOLE_ACCESS_TOKEN', 'CONSOLE_AUDIT_FILE', 'CONSOLE_ALLOWED_HOSTS', 'CONSOLE_DOMAIN_AUTH', 'CONSOLE_TRUSTED_PROXY_HOPS', 'SF_API_TOKEN'] as const
 const saved: Record<string, string | undefined> = {}
 let dir = ''
 
@@ -25,12 +26,16 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'sf-login-'))
   resetUsersCache()
   resetSessions()
+  resetTokenAttempts()
 })
 afterEach(() => {
   for (const k of KEYS) {
     if (saved[k] === undefined) delete process.env[k]
     else process.env[k] = saved[k]
   }
+  // the attempt limits these tests exhaust are shared with every other
+  // test file of the run (globalThis)
+  resetTokenAttempts()
 })
 
 const SALT = Buffer.from('0123456789abcdef')
@@ -124,6 +129,8 @@ describe('POST /api/console/login', () => {
   test('the shared token has an attempt limit: after it, the right token is refused too', async () => {
     process.env.CONSOLE_ACCESS_TOKEN = 'console-secret'
     process.env.CONSOLE_AUDIT_FILE = join(dir, 'audit.jsonl')
+    // one declared reverse proxy: the forwarded address names the client
+    process.env.CONSOLE_TRUSTED_PROXY_HOPS = '1'
     const from = { 'x-forwarded-for': '203.0.113.7' }
     for (let i = 0; i < 10; i++) {
       const bad = await login(formPost('/api/console/login', { user: 'marta', password: `guess-${i}` }, from))
@@ -142,6 +149,17 @@ describe('POST /api/console/login', () => {
     // another address is not locked out by this one
     const other = await login(formPost('/api/console/login', { user: 'marta', password: 'console-secret' }, { 'x-forwarded-for': '203.0.113.8' }))
     expect(other.headers.get('set-cookie')).toContain('sf_session=')
+  })
+
+  test('without a declared proxy, a new forwarded address does not buy new guesses', async () => {
+    process.env.CONSOLE_ACCESS_TOKEN = 'console-secret'
+    for (let i = 0; i < 10; i++) {
+      const bad = await login(formPost('/api/console/login', { user: 'marta', password: `guess-${i}` }, { 'x-forwarded-for': `203.0.113.${i}` }))
+      expect(bad.headers.get('location')).toContain('error=credenciales')
+    }
+    const rotated = await login(formPost('/api/console/login', { user: 'marta', password: 'console-secret' }, { 'x-forwarded-for': '203.0.113.99' }))
+    expect(rotated.headers.get('set-cookie')).toBeNull()
+    expect(rotated.headers.get('location')).toContain('error=intentos')
   })
 
   test('JSON clients get JSON, oversized bodies are refused before parsing', async () => {

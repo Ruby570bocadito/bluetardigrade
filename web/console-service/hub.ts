@@ -11,7 +11,7 @@
 // groups; pushing the hub's copy of every machine's events to whoever
 // holds a socket would go around that.
 
-import { createHash, timingSafeEqual } from 'crypto'
+import { createHash, createHmac, timingSafeEqual } from 'crypto'
 import http from 'http'
 import { Server } from 'socket.io'
 import pkg from './package.json'
@@ -62,6 +62,29 @@ export function hubTokenMatches(supplied: unknown, expected: string): boolean {
   return timingSafeEqual(a, b)
 }
 
+/** A console ticket opens a socket for at most this long (the console mints two minutes). */
+const TICKET_MAX_TTL_S = 300
+
+/**
+ * A short-lived ticket minted by the console (web/console/src/lib/hub-ticket.ts):
+ * `t1.<exp>.<nonce>.<mac>`, mac = HMAC-SHA256(`t1.<exp>.<nonce>`) keyed with
+ * HUB_ACCESS_TOKEN. Valid while exp is ahead, but never further than the
+ * longest ticket the console mints (a forged far-future exp still needs the
+ * key, this only bounds a leaked one).
+ */
+export function hubTicketValid(supplied: unknown, secret: string, nowMs = Date.now()): boolean {
+  if (typeof supplied !== 'string' || !secret) return false
+  const parts = supplied.split('.')
+  if (parts.length !== 4 || parts[0] !== 't1') return false
+  const [, expText, nonce, mac] = parts
+  if (!/^\d{1,12}$/.test(expText) || !/^[A-Za-z0-9_-]{8,64}$/.test(nonce)) return false
+  const exp = Number(expText)
+  const now = Math.floor(nowMs / 1000)
+  if (exp <= now || exp > now + TICKET_MAX_TTL_S) return false
+  const expected = createHmac('sha256', secret).update(`t1.${expText}.${nonce}`).digest('base64url')
+  return hubTokenMatches(mac, expected)
+}
+
 export type HubHandle = {
   io: Server
   state: HubState
@@ -107,8 +130,9 @@ export function createHub(opts: HubOptions = {}): HubHandle {
   // HUB_ACCESS_TOKEN: the Origin allowlist below only binds browsers —
   // any other client can send whatever Origin it likes and spend the
   // analyst's provider budget on any alert the hub holds. With a
-  // token every socket must present it (the console fetches it from its
-  // own authenticated /api/hub-token route). Binding beyond loopback
+  // token every socket must present it, or a short-lived ticket signed
+  // with it (the console mints one at its own authenticated
+  // /api/hub-token route; the secret never reaches a browser). Binding beyond loopback
   // without one is refused at start() unless the operator declares an
   // authenticating front end (HUB_ALLOW_UNAUTHENTICATED=1).
   const accessToken = env.HUB_ACCESS_TOKEN || ''
@@ -132,9 +156,12 @@ export function createHub(opts: HubOptions = {}): HubHandle {
 
   if (accessToken) {
     io.use((socket, next) => {
-      if (hubTokenMatches((socket.handshake.auth as { token?: unknown } | undefined)?.token, accessToken)) return next()
+      // the console's browsers bring a short-lived ticket; servers and
+      // scripts may still present the secret itself
+      const supplied = (socket.handshake.auth as { token?: unknown } | undefined)?.token
+      if (hubTicketValid(supplied, accessToken) || hubTokenMatches(supplied, accessToken)) return next()
       const err = new Error('hub_auth_required') as Error & { data?: unknown }
-      err.data = { hint: 'El hub exige HUB_ACCESS_TOKEN: la consola lo obtiene de /api/hub-token.' }
+      err.data = { hint: 'El hub exige HUB_ACCESS_TOKEN o un vale vigente: la consola da uno en /api/hub-token.' }
       next(err)
     })
   }

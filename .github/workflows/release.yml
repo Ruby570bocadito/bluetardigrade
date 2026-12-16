@@ -23,6 +23,18 @@
 #     can replace a release asset can replace both. Verify with
 #       gh attestation verify engine-vX.Y.Z-windows-amd64.exe \
 #         --repo Ruby570bocadito/bluetardigrade
+#   - The pinned installer: the release carries its own install.ps1
+#     with the tag, the commit and the SHA-256 of the release's source
+#     archive (bluetardigrade-vX.Y.Z-source.zip, also attached) stamped
+#     in. The one-liner on releases/latest/download/install.ps1 then
+#     installs exactly that release and checks what it downloads.
+#   - Authenticode: when the repository has the secrets
+#     WINDOWS_SIGNING_PFX (the code-signing certificate and its key, as
+#     a base64 PFX) and WINDOWS_SIGNING_PFX_PASSWORD, the Windows
+#     binaries and the installer are signed and verified with
+#     scripts/release/sign-windows.ps1 before they are checksummed. That
+#     needs signtool, so the job runs on Windows (bash steps run in Git
+#     Bash). Without the secrets the release goes out unsigned, as before.
 name: release
 
 on:
@@ -32,7 +44,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Build and checksum only, do not create the release"
+        description: "Build, stamp, sign (with the secrets) and checksum only, do not create the release"
         type: boolean
         default: true
 
@@ -41,9 +53,16 @@ permissions:
 
 jobs:
   release:
-    name: Build + checksum + publish (linux, windows)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: Build + sign + checksum + publish (linux, windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      # whether a certificate is configured, never the certificate itself:
+      # only the signing step sees the secrets
+      HAS_SIGNING_CERT: ${{ secrets.WINDOWS_SIGNING_PFX != '' }}
     permissions:
       contents: write # create the GitHub Release and upload binaries
       id-token: write # OIDC token for the Sigstore signing of the attestation
@@ -64,8 +83,11 @@ jobs:
           fi
           echo "$VER" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-+].*)?$' \
             || { echo "tag '$VER' no es SemVer (vMAJOR.MINOR.PATCH): falla loud" >&2; exit 1; }
-          grep -q "\[$VER\]" CHANGELOG.md \
-            || { echo "CHANGELOG.md no tiene entrada para $VER: corta el tag despues de documentar la version" >&2; exit 1; }
+          # a dry run has no tag and therefore no changelog entry
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            grep -q "\[$VER\]" CHANGELOG.md \
+              || { echo "CHANGELOG.md no tiene entrada para $VER: corta el tag despues de documentar la version" >&2; exit 1; }
+          fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Build binaries (linux/amd64 + windows/amd64)
@@ -78,12 +100,66 @@ jobs:
           GOOS=windows CGO_ENABLED=0 go build -trimpath -ldflags "$VER_LDFLAGS" -o dist/engine-${VER}-windows-amd64.exe  ./cmd/engine
           GOOS=linux CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/collector-${VER}-linux-amd64 ./cmd/collector
           GOOS=windows CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/collector-${VER}-windows-amd64.exe ./cmd/collector
-          # the version the linux binary reports must be the tag itself,
-          # not the source default: fail loud on drift
-          ./dist/engine-${VER}-linux-amd64 version | grep -qF "$VER" \
+          # the version the windows binary reports (the runner's own
+          # platform) must be the tag itself, not the source default:
+          # fail loud on drift
+          ./dist/engine-${VER}-windows-amd64.exe version | grep -qF "$VER" \
             || { echo "el binario no reporta $VER: la inyeccion -X fallo" >&2; exit 1; }
-          sha256sum dist/* > dist/checksums.txt
-          ls -l dist
+
+      - name: Source archive and the pinned installer
+        env:
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          SRC="dist/bluetardigrade-${VER}-source.zip"
+          # the tree of this commit with the line endings .gitattributes
+          # asks for, not the runner's core.autocrlf: the same content as
+          # the archive GitHub serves for the tag
+          git -c core.autocrlf=false archive --format=zip --prefix="bluetardigrade-${VER}/" -o "$SRC" HEAD
+          SUM=$(sha256sum -b "$SRC" | cut -d' ' -f1)
+          COMMIT=$(git rev-parse HEAD)
+          sed -e "s/^[$]SF_RELEASE_TAG = ''/\$SF_RELEASE_TAG = '${VER}'/" \
+              -e "s/^[$]SF_RELEASE_COMMIT = ''/\$SF_RELEASE_COMMIT = '${COMMIT}'/" \
+              -e "s/^[$]SF_RELEASE_SOURCE_SHA256 = ''/\$SF_RELEASE_SOURCE_SHA256 = '${SUM}'/" \
+              install.ps1 > dist/install.ps1
+          for want in "\$SF_RELEASE_TAG = '${VER}'" "\$SF_RELEASE_COMMIT = '${COMMIT}'" "\$SF_RELEASE_SOURCE_SHA256 = '${SUM}'"; do
+            [ "$(grep -cF "$want" dist/install.ps1)" = 1 ] \
+              || { echo "install.ps1 no quedo sellado con: $want" >&2; exit 1; }
+          done
+
+      - name: Sign the Windows binaries and the installer (Authenticode)
+        if: ${{ env.HAS_SIGNING_CERT == 'true' }}
+        shell: pwsh
+        env:
+          SIGNING_PFX: ${{ secrets.WINDOWS_SIGNING_PFX }}
+          SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_PFX))
+          try {
+            $password = ConvertTo-SecureString $env:SIGNING_PFX_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          } finally { Remove-Item -LiteralPath $pfx -Force }
+          try {
+            $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw 'signtool.exe not found in the Windows SDK' }
+            $package = Join-Path $env:RUNNER_TEMP 'package'
+            New-Item -ItemType Directory -Path $package | Out-Null
+            Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe', '.ps1' } | Move-Item -Destination $package
+            ./scripts/release/sign-windows.ps1 -PackageRoot $package -CertificateThumbprint $cert.Thumbprint -SignToolPath $signtool.FullName
+            Get-ChildItem $package -File | Move-Item -Destination dist
+          } finally {
+            Remove-Item -LiteralPath ('Cert:\CurrentUser\My\' + $cert.Thumbprint) -DeleteKey -ErrorAction SilentlyContinue
+          }
+
+      - name: Checksums
+        run: |
+          # bare file names, so `sha256sum -c checksums.txt` works in the
+          # folder the assets were downloaded to
+          cd dist
+          sha256sum -b -- * > ../checksums.txt
+          mv ../checksums.txt checksums.txt
+          ls -l
 
       - name: Attest build provenance (SLSA, Sigstore)
         if: ${{ github.event_name == 'push' && inputs.dry_run != true }}

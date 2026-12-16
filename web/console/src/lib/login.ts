@@ -210,7 +210,7 @@ export function loginPage(opts: { mode: LoginMode; next: string; error?: string 
   const users = opts.mode === 'users'
   const domain = users && !!opts.domain
   const realm: LoginRealm = domain && opts.realm === 'dominio' ? 'dominio' : 'local'
-  const userLabel = users ? 'Usuario' : 'Tu nombre (queda en la auditoría)'
+  const userLabel = users ? 'Usuario' : 'Tu nombre (se anota sin verificar)'
   const passLabel = users ? 'Contraseña' : 'Token de acceso de la consola'
   const disabled = opts.locked ? ' disabled' : ''
   const switcher = domain

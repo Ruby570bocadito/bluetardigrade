@@ -104,7 +104,26 @@ try {
   const nonceB = directive(policyB, 'script-src').match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1]
   if (!nonceB || nonceB === headerNonce) fail('nonce did not rotate between requests')
 
-  console.log(`PASS: CSP nonce (${scriptTags.length} script tags signed, nonce rotates per request)`)
+  // the static baseline of next.config.ts, on a console page, the
+  // script-free sign-in page and a built asset alike
+  const asset = htmlA.match(/\/_next\/static\/[^"']+\.js/)?.[0]
+  if (!asset) fail('no built script found in the served HTML')
+  const baseline = {
+    'x-frame-options': 'DENY',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer',
+    'cross-origin-opener-policy': 'same-origin',
+    'cross-origin-resource-policy': 'same-origin',
+  }
+  for (const path of ['/', '/login', asset]) {
+    const res = path === '/' ? first : await fetch(new URL(path, base))
+    await res.body?.cancel().catch(() => {})
+    for (const [name, value] of Object.entries(baseline)) {
+      if (res.headers.get(name) !== value) fail(`${path} answers ${name}: ${res.headers.get(name)} (expected ${value})`)
+    }
+  }
+
+  console.log(`PASS: CSP nonce (${scriptTags.length} script tags signed, nonce rotates per request) and the baseline headers, COOP and CORP included, on pages and assets`)
 } finally {
   stopServer()
 }

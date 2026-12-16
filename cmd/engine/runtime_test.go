@@ -107,3 +107,71 @@ func TestSuppressedTriesEveryEntryOfTheRule(t *testing.T) {
 		t.Error("nil manager means the feature is off")
 	}
 }
+
+func TestIsLoopback(t *testing.T) {
+	for addr, want := range map[string]bool{
+		"127.0.0.1:7777": true,
+		"127.0.0.2:7777": true,
+		"[::1]:7778":     true,
+		"localhost:7777": true,
+		"LOCALHOST:7777": true,
+		":7777":          false,
+		"0.0.0.0:7777":   false,
+		"[::]:7778":      false,
+		"10.0.0.5:7777":  false,
+		"server:7777":    false,
+		"garbage":        false,
+	} {
+		if got := isLoopback(addr); got != want {
+			t.Errorf("isLoopback(%q) = %v, want %v", addr, got, want)
+		}
+	}
+}
+
+func TestCheckBindAuth(t *testing.T) {
+	noEnv := func(string) string { return "" }
+	env := func(name string) func(string) string {
+		return func(k string) string {
+			if k == name {
+				return "set"
+			}
+			return ""
+		}
+	}
+	cases := []struct {
+		name    string
+		o       options
+		getenv  func(string) string
+		refused []string // substrings the error must carry; nil = starts
+	}{
+		{"defaults on loopback", options{addr: "127.0.0.1:7777", apiAddr: "127.0.0.1:7778"}, noEnv, nil},
+		{"open ingest without auth", options{addr: "0.0.0.0:7777", apiAddr: "127.0.0.1:7778"}, noEnv, []string{"ingest listens on 0.0.0.0:7777"}},
+		{"open ingest with a token", options{addr: ":7777", apiAddr: "127.0.0.1:7778", token: "s"}, noEnv, nil},
+		{"open ingest with the token in the environment", options{addr: ":7777", apiAddr: "127.0.0.1:7778"}, env("SF_INGEST_TOKEN"), nil},
+		{"open ingest with identities", options{addr: ":7777", apiAddr: "127.0.0.1:7778", ingestIdentities: "ids.yaml"}, noEnv, nil},
+		{"open ingest with enrollment", options{addr: ":7777", apiAddr: "127.0.0.1:7778"}, env("SF_ENROLL"), nil},
+		{"open API without a token", options{addr: "127.0.0.1:7777", apiAddr: "0.0.0.0:7778"}, noEnv, []string{"API listens on 0.0.0.0:7778"}},
+		{"open API with a token", options{addr: "127.0.0.1:7777", apiAddr: "0.0.0.0:7778"}, env("SF_API_TOKEN"), nil},
+		{"API disabled", options{addr: "127.0.0.1:7777", apiAddr: "0"}, noEnv, nil},
+		{"both open, both named", options{addr: ":7777", apiAddr: ":7778"}, noEnv, []string{"ingest listens on :7777", "API listens on :7778", "-allow-unauthenticated"}},
+		{"both open, opted out", options{addr: ":7777", apiAddr: ":7778", allowUnauthenticated: true}, noEnv, nil},
+	}
+	for _, c := range cases {
+		err := checkBindAuth(&c.o, c.getenv)
+		if c.refused == nil {
+			if err != nil {
+				t.Errorf("%s: refused: %v", c.name, err)
+			}
+			continue
+		}
+		if err == nil {
+			t.Errorf("%s: started, want a refusal", c.name)
+			continue
+		}
+		for _, want := range c.refused {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("%s: error %q does not say %q", c.name, err, want)
+			}
+		}
+	}
+}

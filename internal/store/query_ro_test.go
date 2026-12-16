@@ -3,6 +3,8 @@ package store
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -70,6 +72,53 @@ func TestQueryRORejectsWritesAtTheDriverLayer(t *testing.T) {
 	}
 	events, alerts := st.Counts()
 	if events != 1 || alerts != 0 {
+		t.Fatalf("evidence changed: %d events, %d alerts", events, alerts)
+	}
+}
+
+func TestQueryRORejectsIndirectWrites(t *testing.T) {
+	st := openTestStore(t)
+	seedEvents(t, st, 1)
+	dir := t.TempDir()
+	attached := filepath.Join(dir, "attached.db")
+	copied := filepath.Join(dir, "copy.db")
+	ctx := context.Background()
+	_, before, _, err := st.QueryRO(ctx, "PRAGMA user_version", 1)
+	if err != nil || len(before) != 1 {
+		t.Fatalf("user_version: %#v %v", before, err)
+	}
+
+	// Writes that do not look like INSERT or UPDATE: a file the statement
+	// names (ATTACH creates one, VACUUM INTO copies the whole evidence
+	// into one, writefile would be the fileio extension), the temp
+	// database, the schema and its metadata. Each one runs after a
+	// statement that switched query_only off on the pooled connections.
+	for _, stmt := range []string{
+		"INSERT INTO events (id, ts, type, host, search, json) VALUES ('x', 0, '', '', '', '{}')",
+		fmt.Sprintf("ATTACH DATABASE '%s' AS pwned", attached),
+		fmt.Sprintf("VACUUM INTO '%s'", copied),
+		fmt.Sprintf("SELECT writefile('%s', 'x')", attached),
+		"CREATE TEMP TABLE pwned (id TEXT)",
+		"PRAGMA user_version = 7",
+		"ANALYZE",
+		"REINDEX",
+		"DROP TABLE events",
+	} {
+		_, _, _, _ = st.QueryRO(ctx, "PRAGMA query_only = 0", 10)
+		if _, _, _, err := st.QueryRO(ctx, stmt, 10); err == nil {
+			t.Errorf("accepted through the read-only handle: %s", stmt)
+		}
+	}
+	for _, f := range []string{attached, copied} {
+		if _, err := os.Stat(f); !os.IsNotExist(err) {
+			t.Errorf("a file was written next to the evidence: %s (%v)", f, err)
+		}
+	}
+	_, after, _, err := st.QueryRO(ctx, "PRAGMA user_version", 1)
+	if err != nil || len(after) != 1 || after[0][0] != before[0][0] {
+		t.Fatalf("user_version changed: %#v -> %#v (%v)", before, after, err)
+	}
+	if events, alerts := st.Counts(); events != 1 || alerts != 0 {
 		t.Fatalf("evidence changed: %d events, %d alerts", events, alerts)
 	}
 }

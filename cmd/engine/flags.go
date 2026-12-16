@@ -57,9 +57,12 @@ type options struct {
 	apiWrite         bool
 	apiDBQuery       bool
 	allowKill        bool
-	respondOperators string
-	respondProtected string
-	respondAudit     string
+	// allowUnauthenticated lets a listener open beyond loopback
+	// without authentication (refused at startup otherwise)
+	allowUnauthenticated bool
+	respondOperators     string
+	respondProtected     string
+	respondAudit         string
 }
 
 // newRunFlagSet builds the flag set for the engine runtime. Every
@@ -75,11 +78,15 @@ func newRunFlagSet(name string, o *options, interactive *bool, errMode flag.Erro
 	// Rust collector) all dial 127.0.0.1, so exposing the ingest and
 	// the read-only API on every interface would hand the whole LAN
 	// an unauthenticated event feed and a copy of the alert data.
-	// Remote-sensor deployments must opt in explicitly, e.g.
-	//   sf-engine -addr 0.0.0.0:7777 -api 0.0.0.0:7778
+	// Remote-sensor deployments must opt in explicitly and bring
+	// authentication: the engine refuses to start a listener beyond
+	// loopback without it (checkBindAuth), e.g.
+	//   sf-engine -addr 0.0.0.0:7777 -ingest-identities <file>
 	// combined with the installer's -Firewall switch.
 	fs.StringVar(&o.addr, "addr", "127.0.0.1:7777", "TCP listen address for sensor streams (use 0.0.0.0:7777 to accept remote sensors)")
 	fs.StringVar(&o.apiAddr, "api", "127.0.0.1:7778", "local HTTP API for the console (stats/events/alerts/stream); 0 disables")
+	fs.BoolVar(&o.allowUnauthenticated, "allow-unauthenticated", false,
+		"start even when the ingest or the API listens beyond loopback without authentication (no -token/-ingest-identities/-enroll for the ingest, no -api-token for the API); without it the engine refuses to start. Only for an isolated network")
 	fs.StringVar(&o.scenariosDir, "scenarios", "",
 		"directory with the detection-validation scenarios (SIM-4: arms GET/POST /api/scenarios* to replay the inert library against the live rules and keep the run history); empty disables")
 	fs.StringVar(&o.adConfig, "ad", "",
