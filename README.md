@@ -1,23 +1,23 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" width="104" alt="bluetardigrade logo" />
+<img src="docs/assets/logo.svg" width="96" alt="bluetardigrade" />
 
 # bluetardigrade
 
 **A self-hosted SOC for Windows endpoints: detect, investigate and respond from one console.**
 
-Rust ETW sensor · single-binary Go detection engine · live web console.<br/>
-Named after the most resilient animal on Earth.
+A Rust ETW sensor on every machine, a single-binary Go detection engine and a<br/>
+web command center, in Spanish or English. Named after the most resilient animal on Earth.
 
 [![CI](https://github.com/Ruby570bocadito/bluetardigrade/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruby570bocadito/bluetardigrade/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.0.0--rc1-2f74f0)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-Apache--2.0-2f74f0.svg)](LICENSE)
+[![Release](https://img.shields.io/badge/release-v1.0.0--rc1-f5a524)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache--2.0-f5a524.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/engine-Go%201.26-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Rust](https://img.shields.io/badge/sensor-Rust%20%2B%20ETW-DEA584?logo=rust&logoColor=white)](sensor/)
 [![Next.js](https://img.shields.io/badge/console-Next.js-000000?logo=nextdotjs&logoColor=white)](web/console/)
 [![ATT&CK](https://img.shields.io/badge/rules-125%20·%20MITRE%20ATT%26CK-d03b3b)](rules/)
 
-[**See it**](#see-it-in-action) · [**Quickstart**](#quickstart) · [Features](#what-you-get) · [Console tour](#console-tour) · [**On your phone**](#on-your-phone) · [Notifications](#notifications) · [Security](#security-model) · [Architecture](#architecture) · [Docs](#documentation) · [**Guía en español**](docs/GUIA-INICIO.md)
+[Features](#what-you-get) · [**Quickstart**](#quickstart) · [The console](#the-console) · [Notifications](#notifications) · [Phone](#on-your-phone) · [Security](#security-model) · [Architecture](#architecture) · [Docs](#documentation) · [**Guía en español**](docs/GUIA-INICIO.md)
 
 </div>
 
@@ -26,176 +26,17 @@ Named after the most resilient animal on Earth.
 </p>
 
 A sensor on each Windows machine streams process, network, DNS, registry and
-file telemetry to a **single static Go engine**. The engine matches it against
-readable YAML rules mapped to **MITRE ATT&CK**, correlates kill chains, scores
-host risk and freezes a forensic bundle for every alert. Analysts triage,
-investigate and respond from a **live web console**, the command center, in
-Spanish or English.
+file telemetry to one static Go engine. The engine matches it against readable
+YAML rules mapped to **MITRE ATT&CK**, correlates kill chains, scores host risk
+and freezes a forensic bundle for every alert. Analysts triage, investigate and
+respond from the **command center**, a web console that also fits a phone and a
+wall monitor.
 
 > [!NOTE]
 > **Pre-1.0 (`v1.0.0-rc1`): built for labs, research and small SOC teams.**
 > Product builds contain no demo telemetry generator: an empty or disconnected
-> console stays empty. The screenshots below use the repository's
-> contract-true fixtures (LAB-* hosts), and the console labels that window as
-> demo data.
-
----
-
-## See it in action
-
-Every image is the console itself, captured by a script you can replay
-([`capture_console.mjs`](docs/assets/src/capture_console.mjs)). The interface
-shown is the Spanish one; **EN** in the top bar switches it to English.
-
-### 1 · Sign in
-
-<img src="docs/assets/showcase/login.webp" alt="The sign-in page of a console with personal accounts" width="100%" />
-
-Local accounts with roles (viewer, analyst, administrator), **Active Directory
-accounts** whose groups grant the role, optional or per-role **two-step
-sign-in** (TOTP + recovery codes) and secure sessions. Every attempt lands in
-the audit trail.
-
-### 2 · Start from Inicio
-
-<img src="docs/assets/showcase/inicio.webp" alt="Inicio: the world map of destinations, the state of the SOC, the five numbers, the ATT&CK matrix, live alerts and host health" width="100%" />
-
-One line says what needs attention now and why; the five numbers, the
-**ATT&CK matrix** (a square opens its alerts), live alerts and the hosts at
-risk sit below it, and the section rail counts open alerts, open cases and
-silent sensors on every page.
-
-### 3 · Triage the alert queue
-
-<img src="docs/assets/showcase/alertas.webp" alt="The alert queue with an alert open: its detail, ATT&CK, neighbourhood graph and triage" width="100%" />
-
-The queue filters by severity, lifecycle and owner, live or across the
-stored history, and saves its searches. Each alert opens its detail, its
-**neighbourhood graph**, triage and owner, and the way on to the analyst,
-the case, the write-up and the response.
-
-<img src="docs/assets/showcase/seleccion.webp" alt="Several alerts selected with the bulk bar" width="100%" />
-
-Several alerts can be **acknowledged, closed, assigned, suppressed, exported
-or added to a case** in one go, with one shared note.
-
-### 4 · Work a case
-
-<img src="docs/assets/showcase/incidentes.webp" alt="A case with its status, severity, owner, alerts and activity" width="100%" />
-
-Cases group alerts across machines, with status, severity, owner, summary,
-a graph and the activity of every change and note — exportable as Markdown
-or a printable report.
-
-### 5 · Know every host
-
-<img src="docs/assets/showcase/equipos.webp" alt="A host page on its entity graph tab" width="100%" />
-
-The fleet at a glance (online, silent, idle) from sensor heartbeats, guided
-**enrollment** of new machines (by code or by hand), and a page per host:
-risk, sensor health, the **process tree**, network, baseline, timeline and
-the host's **entity graph**.
-
-### 6 · Engineer detections
-
-<img src="docs/assets/showcase/cobertura.webp" alt="ATT&CK coverage of the loaded rules" width="100%" />
-
-Rules, **ATT&CK coverage**, **kill chains** step by step (with a warning when
-a step has no loaded rule), suppressions with a reason and an expiry, a
-**rule tester** that dry-runs an event against the live rules, threat-intel
-indicators and the **validation battery**, run whole, per tactic or on a
-selection.
-
-### 7 · Investigate and watch the platform
-
-<img src="docs/assets/showcase/investigar.webp" alt="Investigar: the live event feed with its query bar" width="100%" />
-
-Investigar queries the live telemetry, draws process trees and network
-views, runs read-only **SQL** over the evidence store (administrators) and
-hands an alert, a selection or a case to the optional **AI analyst**.
-Plataforma shows the health of every stage — engine, ingest, queues, store
-and external delivery; a metric the engine does not publish shows `—`,
-never a fake zero.
-
-### 8 · Read the trends in Analítica
-
-<img src="docs/assets/showcase/analitica.webp" alt="Analítica: the ATT&CK matrix with validation, the last hour by severity, lifecycle per tactic and the busiest rules" width="100%" />
-
-The charts of the SOC — the last hour by severity, lifecycle per tactic,
-the triage flow, the busiest rules, risk over time, hosts × tactic and the
-week × hour load — each with its table and an export to CSV, SVG or PNG.
-
-### 9 · Respond, on your terms
-
-<img src="docs/assets/showcase/respuesta.webp" alt="Respuesta: what can be acted on and the audit of executed and denied attempts" width="100%" />
-
-Active response is **off until you arm it**, needs per-operator credentials,
-refuses protected processes, and every attempt — executed or denied — is
-audited. The frozen forensic bundle of an alert exports as JSON or JSONL.
-
-### 10 · Move fast: keyboard and the NOC wall
-
-<img src="docs/assets/showcase/noc.webp" alt="The NOC wall on its investigation graph screen" width="100%" />
-
-`Ctrl+K` reaches any section, host, alert or action, `g` + a letter jumps
-between sections (`?` lists them), deep links survive a refresh, and
-**`/noc`** turns a wall monitor into a rotating situation board.
-
-### 11 · Get alerts by mail, chat and on your phone
-
-<img src="docs/assets/showcase/avisos.webp" alt="Ajustes, Avisos externos: the notification channels with their counters" width="100%" />
-
-Email, Telegram, Slack and **ntfy** push channels, each with its minimum
-severity, edited in **Ajustes → Avisos externos** and applied without
-restarting the engine. **Enviar prueba** asks each channel to answer, and
-every message links to its alert. [More below](#notifications).
-
-### 12 · On call from your phone
-
-<img src="docs/assets/showcase/movil.webp" alt="The console on three phones: the hosts, the alert queue and Inicio" width="100%" />
-
-The same console fits a phone — the rail becomes a bottom bar — and it
-**installs as an app** that opens on Inicio. Same sign-in, same roles, same
-audit trail as the desktop. [How to connect it](#on-your-phone).
-
----
-
-## Why bluetardigrade
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**🧱 One binary, no runtime dependencies**<br/>
-The engine is a static Go executable: ingest, detection, correlation, API,
-SQLite history and delivery in one process.
-
-</td>
-<td width="50%" valign="top">
-
-**📖 Detections you can read**<br/>
-Every rule is YAML mapped to MITRE ATT&CK, hot-reloaded and testable from the
-console. Sigma rules can be imported. Nothing is a black box.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-**🧾 From alert to evidence**<br/>
-Every alert freezes a forensic bundle: the triggering event plus a
-five-minute timeline of the host, with its process tree.
-
-</td>
-<td width="50%" valign="top">
-
-**🔒 Safe by default**<br/>
-Loopback-only listeners, authenticated ingest, append-only evidence, audited
-access and active response that stays off until you arm it.
-
-</td>
-</tr>
-</table>
+> console stays empty. The screenshots use the repository's contract-true
+> fixtures (LAB-* hosts), and the console labels that window as demo data.
 
 ## What you get
 
@@ -203,7 +44,7 @@ access and active response that stays off until you arm it.
 <tr>
 <td width="50%" valign="top">
 
-### 🎯 Detect
+### Detect
 - **125 YAML rules** across 13 of the 14 ATT&CK tactics: initial access,
   LOLBAS, privilege escalation, credential access, lateral movement,
   collection, exfiltration, ransomware, hack tools, phishing and Active
@@ -214,12 +55,12 @@ access and active response that stays off until you arm it.
   with a rule pack the engine distributes.
 - Offline **threat-intel lists**, per-host **process baseline**, **C2
   beaconing**, volumetric **thresholds** and decaying **risk scores**.
-- **Sigma import** and 17 rule operators.
+- **Sigma import** and 19 rule operators.
 
 </td>
 <td width="50%" valign="top">
 
-### 🔎 Investigate
+### Investigate
 - The **command center**: 12 sections, **Analítica** among them, plus the
   **NOC wall**, command palette, keyboard chords, deep links and **ES/EN**.
 - **Forensic bundles** with JSON/JSONL export.
@@ -236,7 +77,7 @@ access and active response that stays off until you arm it.
 <tr>
 <td width="50%" valign="top">
 
-### ⚡ Respond
+### Respond
 - Opt-in **`kill_process`**, armed per engine.
 - Per-operator credentials: every action has an owner.
 - Every request, executed or denied, in a forensic **audit log**.
@@ -245,13 +86,50 @@ access and active response that stays off until you arm it.
 </td>
 <td width="50%" valign="top">
 
-### 🔌 Integrate
+### Integrate
 - **Webhooks**, **Elasticsearch**, **Splunk HEC**, **Slack**, **Telegram**,
   **email** and **ntfy** phone push, the channels edited from the console.
 - **REST + SSE** API with an OpenAPI contract checked in CI; **Prometheus**
   metrics.
 - Imports **Suricata, Zeek, osquery, Cowrie**, Windows firewall logs,
   offline **EML** mail and DC Security logs over **WEF**.
+
+</td>
+</tr>
+</table>
+
+## Why bluetardigrade
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**One binary, no runtime dependencies**<br/>
+The engine is a static Go executable: ingest, detection, correlation, API,
+SQLite history and delivery in one process.
+
+</td>
+<td width="50%" valign="top">
+
+**Detections you can read**<br/>
+Every rule is YAML, mapped to MITRE ATT&CK where it detects a technique,
+hot-reloaded and testable from the console. Sigma rules can be imported. Nothing is a black box.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**From alert to evidence**<br/>
+Every alert freezes a forensic bundle: the triggering event plus a
+five-minute timeline of the host, with its process tree.
+
+</td>
+<td width="50%" valign="top">
+
+**Safe by default**<br/>
+Loopback-only listeners, authenticated ingest, append-only evidence, audited
+access and active response that stays off until you arm it.
 
 </td>
 </tr>
@@ -380,62 +258,60 @@ docker run --rm -p 127.0.0.1:7777:7777 -p 127.0.0.1:7778:7778 \
 
 </details>
 
-## Telemetry sources
+## The console
 
-| Source | What it collects | Notes |
-|---|---|---|
-| **Rust ETW sensor** (`sensor/`) | Process creation (command line, parent, owner SID, image path and SHA-256), TCP connections with the resolved domain, DNS queries, registry writes the detections read (Run, IFEO, Defender, LSA, services…), YARA matches on files and process memory | Bounded queue plus an on-disk spool: an engine restart loses no events. Runs as a Windows service |
-| **Sysmon** (`sf-sensor`) | Process, network, registry, file and image-load events | Ships a tuned config; `sf-sensor -SetupSysmon` installs it |
-| **Collector** (`sf-collector`) | Suricata EVE, Zeek conn, osquery differential, Cowrie, Windows firewall logs, EML mail | Offline import; never runs provider commands or visits mail URLs |
-| **Windows Event Forwarding** | Security and System logs of domain controllers and servers | Nothing installed on the DCs: [subscription guide](docs/AD-WEF-SUSCRIPCION.md) |
-
-## Console tour
-
-A Next.js console, the command center. Everything reaches the engine
-through its same-origin proxy, so the API token never reaches the browser.
+The command center is a Next.js app that reaches the engine through its
+same-origin proxy, so the API token never reaches the browser. Sign in with a
+local account, an Active Directory account or a shared token, with optional
+two-step sign-in; every action lands in the audit trail.
 
 <table>
 <tr>
+<td width="50%"><img src="docs/assets/showcase/inicio.webp" alt="Inicio: the state of the SOC, five numbers, the ATT&CK matrix, live alerts and host health" /></td>
 <td width="50%"><img src="docs/assets/showcase/alertas.webp" alt="The alert queue with an alert open" /></td>
+</tr>
+<tr>
+<td><b>Inicio</b> · what needs attention now, in one line, with the numbers behind it</td>
+<td><b>Alertas</b> · live queue or stored history; detail, graph, triage and owner</td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/assets/showcase/seleccion.webp" alt="Several alerts selected with the bulk bar" /></td>
+<td width="50%"><img src="docs/assets/showcase/incidentes.webp" alt="A case with alerts and activity" /></td>
 </tr>
 <tr>
-<td><b>Alertas</b> · live queue or stored history; detail with graph, triage, owner and the way to the case, analyst and response</td>
-<td><b>Bulk actions</b> · triage, assign, suppress, export or open a case for a whole selection</td>
+<td><b>Bulk actions</b> · acknowledge, close, assign, suppress, export or open a case</td>
+<td><b>Incidentes</b> · cases with severity, owner, hosts, graph and a printable report</td>
 </tr>
 <tr>
-<td><img src="docs/assets/showcase/incidentes.webp" alt="A case with alerts and activity" /></td>
-<td><img src="docs/assets/showcase/equipos.webp" alt="A host page on its entity graph tab" /></td>
+<td width="50%"><img src="docs/assets/showcase/equipos.webp" alt="A host page on its entity graph tab" /></td>
+<td width="50%"><img src="docs/assets/showcase/investigar.webp" alt="Investigar: the live feed with its query bar" /></td>
 </tr>
 <tr>
-<td><b>Incidentes</b> · cases with owner, affected hosts, graph and activity</td>
-<td><b>Equipos</b> · fleet status, enrollment and a page per host</td>
+<td><b>Equipos</b> · fleet health, enrollment and a page per host with its process tree and graph</td>
+<td><b>Investigar</b> · telemetry queries, process trees, read-only SQL and the AI analyst</td>
 </tr>
 <tr>
-<td><img src="docs/assets/showcase/deteccion.webp" alt="The rule catalogue" /></td>
-<td><img src="docs/assets/showcase/cadenas.webp" alt="Kill chains step by step" /></td>
+<td width="50%"><img src="docs/assets/showcase/cobertura.webp" alt="ATT&CK coverage of the loaded rules" /></td>
+<td width="50%"><img src="docs/assets/showcase/analitica.webp" alt="Analítica: the SOC charts" /></td>
 </tr>
 <tr>
-<td><b>Detección</b> · the loaded rules, coverage, chains, tester, suppressions and validation</td>
-<td><b>Cadenas</b> · kill chains step by step, with their last completion</td>
+<td><b>Detección</b> · rules, ATT&CK coverage, kill chains, tester, suppressions and validation</td>
+<td><b>Analítica</b> · the SOC charts, each with its table and CSV, SVG or PNG export</td>
 </tr>
 <tr>
-<td><img src="docs/assets/showcase/investigar.webp" alt="Investigar: the live feed" /></td>
-<td><img src="docs/assets/showcase/plataforma.webp" alt="Plataforma: runtime counters per stage" /></td>
+<td width="50%"><img src="docs/assets/showcase/respuesta.webp" alt="Respuesta: what can be acted on and the audit" /></td>
+<td width="50%"><img src="docs/assets/showcase/noc.webp" alt="The NOC wall on its investigation graph screen" /></td>
 </tr>
 <tr>
-<td><b>Investigar</b> · feed, process trees, network, SQL and the AI analyst</td>
-<td><b>Plataforma</b> · runtime counters of every stage of the pipeline</td>
-</tr>
-<tr>
-<td><img src="docs/assets/showcase/respuesta.webp" alt="Respuesta" /></td>
-<td><img src="docs/assets/showcase/analitica.webp" alt="Analítica" /></td>
-</tr>
-<tr>
-<td><b>Respuesta</b> · arming state, decisions, denial codes and forensic evidence</td>
-<td><b>Analítica</b> · the SOC's charts, each with its table and export</td>
+<td><b>Respuesta</b> · opt-in process kill, the response audit and frozen evidence</td>
+<td><b>NOC wall</b> · a read-only rotation for a wall monitor (<code>/noc</code>)</td>
 </tr>
 </table>
+
+`Ctrl+K` reaches any section, host, alert or action, `g` + a letter jumps
+between sections (`?` lists them), and every view keeps its state in the URL,
+so a link opens exactly what you saw. The screenshots are regenerated by
+[`capture_console.mjs`](docs/assets/src/capture_console.mjs).
 
 <details>
 <summary><b>Every section</b></summary>
@@ -464,6 +340,15 @@ redirect to the same place in the command center.
 There is also a keyboard-driven **terminal workspace**: `engine run -i` (see
 the [operations guide](docs/OPERATIONS.md)). To run the console from source:
 [web/console/README.md](web/console/README.md).
+
+## Telemetry sources
+
+| Source | What it collects | Notes |
+|---|---|---|
+| **Rust ETW sensor** (`sensor/`) | Process creation (command line, parent, owner SID, image path and SHA-256), TCP connections with the resolved domain, DNS queries, registry writes the detections read (Run, IFEO, Defender, LSA, services…), YARA matches on files and process memory | Bounded queue plus an on-disk spool: an engine restart loses no events. Runs as a Windows service |
+| **Sysmon** (`sf-sensor`) | Process, network, registry, file and image-load events | Ships a tuned config; `sf-sensor -SetupSysmon` installs it |
+| **Collector** (`sf-collector`) | Suricata EVE, Zeek conn, osquery differential, Cowrie, Windows firewall logs, EML mail | Offline import; never runs provider commands or visits mail URLs |
+| **Windows Event Forwarding** | Security and System logs of domain controllers and servers | Nothing installed on the DCs: [subscription guide](docs/AD-WEF-SUSCRIPCION.md) |
 
 ## Notifications
 

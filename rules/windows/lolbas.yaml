@@ -253,7 +253,7 @@
       config:
         message: "Binario con nombre propio ejecutando un interprete (renombrado o alojado) en {host} por {user}"
         notify: "true"
-  tags: ["attack.t1036.005", "attack.t1059", "attack.defense_evasion"]
+  tags: ["attack.t1036.005", "attack.t1059", "attack.defense-evasion"]
   enabled: true
 
 # T1059 - the wrapper behind the interpreter: a parent of its own
@@ -292,5 +292,5 @@
       config:
         message: "Interprete encubierto lanzado por un binario con nombre propio en {host} por {user} (ver el padre en el detalle del evento)"
         notify: "true"
-  tags: ["attack.t1059", "attack.t1036.005", "attack.defense_evasion"]
+  tags: ["attack.t1059", "attack.t1036.005", "attack.defense-evasion"]
   enabled: true
