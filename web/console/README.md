@@ -1,12 +1,13 @@
 # bluetardigrade console (SOC)
 
-Browser console for the framework: live telemetry feed, KPI dashboard,
-severity triage with a detail panel, the YAML rule pack, kill-chain
-chains, operator suppressions, a read-only active-response view with
-its forensic audit trail, and an optional AI analyst using the configured
-provider to assist alert triage. Dual-theme product UI, dark by default
-(zinc structure, one zinc interaction accent, severity colors that
-encode data semantics, both palettes machine-validated).
+The browser console of the framework, the **command center**: Inicio with
+the state of the SOC in one line, the alert queue (live or stored history),
+cases, investigation over the live telemetry, the fleet and each host,
+the Active Directory snapshot, detection engineering, response, reports,
+Analítica, the engine's health, the settings and a NOC wall, with an
+optional AI analyst using the configured provider. Spanish by default,
+English with **EN** in the top bar. Dark, one amber accent, severity colors
+that encode data and nothing that glows.
 
 ## Data flow and demo boundaries
 
@@ -37,56 +38,57 @@ unreachable the console says so (`Motor offline`) and clears stale telemetry
 without manufacturing replacement events;
 when the hub is down only the analyst view is affected.
 
-Product installs contain no demo generator. The engine receives sensor/provider records; older stored `source=simulate` records remain explicitly labeled. The header lists declared sources across the received window
-and keeps a **demo** indicator visible for mixed data, also on mobile.
+Product installs contain no demo generator. The engine receives sensor/provider records; older stored `source=simulate` records remain explicitly labeled. The top bar shows a **demo** badge while the received window
+holds simulator or benchmark events, also on a phone.
 `source` is sender-declared, not an attestation. Tests use isolated fixtures.
 Archived screenshots use historical generated inputs; they are not proof of a Windows endpoint deployment.
 
 The provider uses bounded requests and serial polling. Snapshots merge with
 incoming frames, SSE replay preserves triage decisions, and optional response
-state clears on a real 404. The operation summary shows pending critical triage,
-pipeline issues, detector saturation, last API reading and manual refresh.
+state clears on a real 404. Inicio says what needs attention now; Plataforma
+shows the pipeline's counters and reads the engine again on demand.
 API reachability and live-channel connectivity are tracked separately.
 Unavailable metrics show —. The rolling chart ages out during sensor inactivity
 and describes a buffer sample, not complete historical retention.
 
-## Views
+## Sections
 
-| View | What it shows |
-|------|----------------|
-| Panel | KPI strip (uptime, events/min, alerts by severity, rules, buffer, webhooks), 4-minute rate chart, engine summary (persistence mode included), latest alerts and telemetry |
-| Flujo en vivo | SSE-fed event table with sticky header, pause, search, type filter, saved searches and JSONL/CSV export |
-| Alertas | Semantic table (search, severity filter, saved searches, export) plus detail: matched_on, ATT&CK, actions, enrichment, lazy forensic evidence with retry and full JSON/JSONL snapshot download |
-| Reglas | The rule pack as the engine sees it, with expandable conditions |
-| Cadenas | The armed kill-chain sequences with their numbered steps and ATT&CK tags, as the correlator tracks them in flight |
-| Supresiones | Operator allowlist, read-only by design: rule/host pairs with reason and live expiry countdown; editing happens in `suppressions.yaml`, hot-reloaded by the engine every 15 s |
-| Respuesta activa | Read-only active-response surface: arm and audit-health cards plus the forensic audit tail with attempt-class filter (executed / denied / followups), operator-controlled tail window and JSONL export |
-| Analista IA | Triage chat bound to a selected alert; real preparation/request steps and a complete reply after provider completion |
+Every section is a page of its own at the root (`src/app/(consola)`), built
+from `src/components/v2` and the pure models in `src/lib/v2`. They all read
+the same data providers (`components/v2/providers.tsx`: language, console
+account, engine stream, fleet and cases).
 
-**Búsquedas guardadas** stores up to 20 alert/feed filter presets locally in
-this browser. Apply restores filters and updates URL history; save with the
-same name updates; delete removes a preset. Query text is persisted, so avoid
-credentials in it. It saves no evidence snapshot or pause state. Corrupt or
-blocked storage reports an error without overwriting unreadable data.
+| Section | Path | What it shows |
+|---------|------|---------------|
+| Inicio | `/` | The state of the SOC in one line, the five numbers, ATT&CK matrix, live alerts, host health, sensors, event log and telemetry; the first-run offer on a fresh install |
+| Alertas | `/alertas` | The queue (list, board or focus), live or stored history, saved searches, bulk actions, and the open alert's detail, graph, triage and owner |
+| Incidentes | `/incidentes` | Cases: status, severity, owner, alerts, graph, response plan and report |
+| Investigar | `/investigar` | The feed with its query bar, process trees, network, saved queries, read-only SQL (`?modo=sql`) and the AI analyst (`?modo=analista`) |
+| Equipos | `/equipos` | Inventory, risk map, silent hosts, groups, relations, enrollment and a page per host (`?equipo=`) |
+| Directorio | `/directorio` | Active Directory posture, findings, objects and sensor coverage |
+| Detección | `/deteccion` | Rules, ATT&CK coverage, chains, tester, noise, suppressions, validation battery (`?vista=validacion&sc=`), indicators and rule drafts |
+| Respuesta | `/respuesta` | What can be acted on, the audit, denials, containment, crisis room, plans, metrics and an alert's response with its forensic evidence |
+| Informes | `/informes` | The report catalogue, executive and SOC reports, fleet coverage, cases, the analyst write-up, the library and data exports |
+| Analítica | `/analitica` | The SOC's charts with their tables and exports |
+| Plataforma | `/plataforma` | The engine's runtime counters per stage: ingest, detection, correlator, beacons, thresholds, webhook and store |
+| Ajustes | `/ajustes` | Accounts, my account, notification channels, AD, host groups, ingest, integrations, the console audit and first run |
+| NOC | `/noc` | A read-only rotation for a wall monitor |
+
+The top bar holds the palette (**Ctrl+K**), the live state with its demo
+badge, the clock (local time or UTC) and the language. **g** and a letter
+open a section (`?` lists them; **g m** is the NOC wall).
+
+**Old links.** `src/proxy.ts` answers the classic console's links with a
+permanent redirect to the same place (`src/lib/legacy-links.ts`, tested):
+`/?view=…` with its keys, `/v2/…`, `/movil` and `/clasica…`. Engine
+notifications link to `/alertas?alert=<id>`.
+
+**Saved searches** of the alert queue are kept in this browser
+(`bluetardigrade.v2.alert-searches.v1`, up to 20). The classic console's
+saved searches are carried over once per browser. A store that cannot be
+read is reported and never overwritten. Query text is persisted, so avoid
+credentials in it.
 [Operator guide and verification limits](../../docs/INVESTIGACIONES-GUARDADAS-Y-ANALISTA.md).
-
-## Header chips
-
-The topbar carries one status chip per delivery/detector surface, all fed by
-`/api/stats` and all honest by design — a chip is **hidden** while its feature
-is off (an all-zero chip for a disabled feature would be a lie), neutral while
-there is headroom and red the moment something needs operator attention:
-
-| Chip | Source fields | Turns red when |
-|------|---------------|----------------|
-| `webhook N / err / desc` | `webhook_sent` / `webhook_failed` / `webhook_dropped` | any delivery fails or is dropped (the SIEM is missing alerts) |
-| `correlador N/cap` | `correlator_states` / `correlator_sequences` / `correlator_cap` | chains in flight reach the tracking cap (new hosts stop being correlated) |
-| `beacons N/cap` | `beacons_tracked` / `beacons_cap` / `beacons_fired` (A3) | tracked destinations reach the cap (new destinations stop being tracked) |
-| `umbrales N · M` | `threshold_rules` / `threshold_keys` / `threshold_fired` (A2) | never: the engine exposes no key cap, so the chip refuses to paint a saturation signal it cannot know about |
-
-The persistence mode is not a chip but an engine-summary row (`Persistencia`):
-`SQLite · X eventos · Y alertas` when `-store` is attached, `sin store` when it
-is not — the console shows the real mode, never an assumption.
 
 ## Quickstart
 
@@ -127,11 +129,10 @@ The CSP is minted per request by the access proxy (`src/proxy.ts`): in
 production `script-src` is `self` + a fresh `nonce` + `strict-dynamic` —
 never `unsafe-inline`. The proxy publishes the policy on the request
 headers so Next.js signs its own bootstrap scripts with the same nonce,
-and `app/layout.tsx` reads `x-nonce` to sign the inline theme boot (the
+and `app/layout.tsx` reads `x-nonce` to sign the inline language boot (the
 only hand-written script in the tree). Dev keeps the inline/eval
 allowances the React refresh runtime needs. `style-src` stays
-`unsafe-inline` (Tailwind, component inline styles and reactbits
-keyframes). Because two CSP headers intersect, the policy lives only in
+`unsafe-inline` (Tailwind and component inline styles). Because two CSP headers intersect, the policy lives only in
 the proxy — `next.config.ts` keeps the static headers (frame options,
 nosniff, referrer, permissions). `scripts/dev-tests/check_console_csp.mjs`
 regresses the whole pipeline against the production build: nonce present,
@@ -146,166 +147,33 @@ but it is not committed. The optional browser-test tooling outside this
 package (`tools/console-tests`) follows the same policy: exact versions
 and a committed `bun.lock`, `node_modules` local only.
 
-## Theme (dark default, light available, system follow)
+## Look and tokens
 
-The console ships dark as the default and as the no-JS outcome; a
-three-way control in the header (`ThemeToggle`: system / light / dark)
-picks the palette. The choice persists in `localStorage` under `bt-theme`
-and syncs across open tabs. **System** follows the OS
-`prefers-color-scheme` live (a `matchMedia` listener applies changes
-without a reload); **light**/**dark** pin the theme until the next pick.
-When nothing (or `system`) is stored, the boot follows the OS. An inline
-boot script in `layout.tsx` resolves the theme before the first paint, so
-reloading never flashes the wrong palette; the decision it implements is
-mirrored in `src/lib/theme.ts` (`resolveTheme`, unit-tested).
+The command center is dark: neutral near-black surfaces, one amber accent
+for what is active or primary, the severity colors for what carries meaning,
+flat panels and nothing that glows. Every rule lives under `.v2` in
+`src/components/v2/v2.css`, with its tokens on `.v2` (`--v2-bg`, `--v2-panel`,
+`--v2-text*`, `--v2-accent`, `--v2-sev-*`, and the chart series
+`--v2-series-*`, without violet). The quiet text reads at 4.5:1 or more on
+every surface; `scripts/dev-tests/check_console_a11y.mjs` (axe, WCAG 2.1 AA)
+sweeps every section and tab — `make console-a11y`.
 
-The NOC wall (`noc-mode.tsx`) is a dark surface by design (THEME-1):
-while it is mounted the light class is lifted from `<html>` — the wall
-is opaque and covers the viewport — and on exit the operator's stored
-choice is re-resolved (it may have changed in another tab meanwhile);
-the canvas layers repaint on both transitions.
+`src/app/globals.css` still carries the base the root layout loads
+(Tailwind and the palette `scripts/dev-tests/check_console_theme.py`
+validates); the sign-in pages are server-rendered on their own.
 
-Both palettes are token sets in `globals.css`: the dark tokens live on
-`:root` and the light ones on `html.light`, which also remaps the zinc
-ramp and the white-alpha hairline utilities the components are built
-with, so a theme switch is one class swap with no per-component
-variants. Layers that paint outside CSS (the dot-grid canvas, the
-entity-graph SVG) read theme-aware custom properties and repaint on the
-theme-change event. `scripts/dev-tests/check_console_theme.py`
-validates both palettes (WCAG pairs including the accent family,
-severity/status and sequential ramps on the viz surface, CVD separation
-via CIEDE2000 with Machado simulations — 89 checks, both themes) — run
-it whenever a token changes.
+Type: Geist Sans for the interface, Geist Mono for ids, timestamps, IPs and
+numbers.
 
-## Design tokens
+### Motion and reduced motion
 
-- Structure: Tailwind zinc (`zinc-950` background, `zinc-100`/`zinc-400` text) with `white/[0.06]` hairlines on surfaces and `zinc-800` for inner detail. The light theme remaps the same ramp (see above).
-- Surfaces are defined once in `src/app/globals.css` and reused by every view: `.panel` (hairline border, vertical gradient fill, inner top highlight, ambient shadow), `.panel-hover` (lift on hover, frozen under `prefers-reduced-motion`), `.chip`, `.icon-tile`, `.glass` (sidebar and topbar backdrop blur) and the three-radial `ambient-glow` background. Views compose these classes instead of re-declaring card styles inline.
-- One interaction accent: the `--primary*` token family in `globals.css`
-  (`primary` base, `link`, `soft`, `tint` for fills and the solid-button
-  hover, `strong` for solid fills). The accent is zinc ink, not hue:
-  dark uses `zinc-300`/`zinc-600` (accent reads as brighter ink, the
-  solid button keeps a white label at AA), light re-anchors every role
-  to AA on white (`zinc-800` base). Views must use the token utilities,
-  not hand-picked color classes — a hue accent (the old blue) is gone
-  on purpose: same family name, no colored UI chrome.
-- Severity semantics (data, not decoration): `critical` red-500/600,
-  `high` orange-500, `medium` amber-400, `low` blue (`--sev-low`,
-  `#3987e5` on dark / `#2563eb` on light).
-- Type: Geist Sans for UI, Geist Mono for ids, timestamps, IPs and
-  every number (tabular).
-- Radius: single 8px scale (`--radius: 0.5rem`).
-- Motion: state transitions only, `prefers-reduced-motion` honoured.
-
-### Shared components (POL-7)
-
-The console kit lives in `src/components/ui/` and `ui-tabs.tsx`: button,
-input, select and switch (variants on the token utilities), the tab kit
-(`ConsoleTablist` — a WAI-ARIA tablist with roving tabindex and arrow
-keys, plus the `TABLIST_CLASS`/`tabButtonClass` pair for segmented
-groups that are not content tabs) and `Badge` (`ui/badge.tsx`), the one
-pill shape every badge and chip shares. `Badge` has exactly two
-tokenized color variants (`neutral`, `accent` — the `--primary*`
-family); DATA colors such as severity ride on `className` from their
-own token maps (`SEVERITY_STYLE`), never as variants, so the component
-cannot reintroduce a hue accent by accident. `SeverityBadge` and
-`MonoTag` render it with unchanged visuals. `Table` (`ui/table.tsx`) is
-the shared surface for the six semantic tables: `Table` + sr-only
-`TableCaption`, `TableHeader` (optional `sticky` pin), `TableHeadRow`,
-`TableHead` (uppercase data style, `compact` density, `sort` publishes
-aria-sort), `TableBody` (hairline rows), `TableRow` (`interactive`
-hover, `selected` takes the `--primary*` tint), `TableCell` and a
-full-width `TableEmpty` row. Like `Badge`, it bakes in no DATA color —
-cell accents ride on `className`; the API was extracted verbatim from
-the markup the views already ship, so the phase-B migration is
-mechanical. The operations panel (C-1) is the first migrated surface:
-its recent-telemetry list renders through the table primitive and its
-actions (hero CTAs, reloads) through the kit button, with DATA tints
-riding on `className`. New views consume the kit
-instead of restyling pills inline; anything missing goes through POL-7
-coordination before growing the kit.
-
-## Motion components
-
-The motion primitives live in `src/components/reactbits/`, adapted from
-[React Bits](https://reactbits.dev) to the console theme (each header documents
-its origin). Every one communicates a state change — none is decoration — and
-the layer adds zero runtime dependencies beyond `motion`:
-
-| Component | What it does | Where it lives |
-|-----------|--------------|----------------|
-| `animated-content` | block rises into place on mount (cascaded by order) | dashboard panels, NOC slides |
-| `animated-list` | rows enter staggered (fade + short rise, delay per index) | alert queue, suppressions, chains, respond audit, dashboard lists |
-| `blur-text` | view titles reveal word by word (rise + blur) on section change | shell view headers |
-| `count-up` | KPI figures spring from their previous value | KPI row, NOC |
-| `counter` | digit columns roll to their value on a spring | KPI row, platform status, respond, dashboard |
-| `decrypted-text` | text enters as a decode cycle (unrevealed chars cycle glyphs once on load) | shell brand tagline |
-| `dot-grid` | pointer-reactive dot grid canvas behind the shell | shell ambient background |
-| `glare-hover` | diagonal shine crossing a card on hover/focus (pure CSS) | KPI cards |
-| `shiny-text` | shine sweep over text (`background-clip: text`, pure CSS) | shell hint/loading states |
-| `spotlight-card` | radial halo following the pointer via CSS custom properties | dashboard cards, KPI stat cards |
-| `star-border` | 1px border with a moving gradient (padding trick + animated background) | AI analyst panel while it is working |
-
-### Reduced motion (POL-11)
-
-`prefers-reduced-motion: reduce` stills the console in three layers:
-the global CSS gate in `globals.css` (animation/transition duration
-0.01 ms, `scroll-behavior: auto`), per-effect static end-states
-(`blur-text` only opts in under `no-preference`; `shiny-text`,
-`glare-hover`, `star-border`, `panel-hover`, `edge-flow`, `node-pulse`,
-`bt-breathe` and the NOC progress bar freeze or hide) and
-`useReducedMotion()` in every `motion/react` consumer (entrances skip
-their initial state; spinners keep running — they communicate
-activity, they do not decorate). The canvas dot grid paints its
-resting grid and ignores the pointer. Every gate is reactive: toggling
-the OS preference mid-session takes effect without a reload
-(dot-grid unmounts its loop, decrypted-text cuts its cycle, count-up
-snaps its spring to the target).
-
-Regression: `scripts/dev-tests/check_console_motion.mjs` loads the
-built console with the preference emulated and asserts that no
-non-spinner animation runs (via `document.getAnimations()`), then
-re-loads without the preference and requires the probe element to
-carry its keyframes — a positive control proving the gate is wired
-rather than passing vacuously on a broken selector.
-
-## Bundle baseline (POL-9)
-
-Measured on the production build (`bun run build`, Next 16.3.6 /
-Turbopack, 2026-10-05): client JS ≈ 1.52 MB total across
-`.next/static/chunks` — one ≈ 1.0 MB vendor chunk (chart + motion
-libraries), then ≈ 223 / 174 / 109 KB app chunks — plus ≈ 98 KB of CSS.
-Since 2026-10-06 the build also emits browser source maps
-(`productionBrowserSourceMaps`): separate `.map` files fetched only
-when DevTools opens, so traces arrive symbolized — they are never
-executed and do not change the executed bundle. Re-measure after adding
-a client dependency: any new dependency must justify its bytes here.
-
-Lighthouse (desktop preset, production build, Chromium). The nonce CSP
-turned `/` into a dynamic route, so the baseline was re-measured on
-2026-10-06 under the same lab conditions (engine and console-service
-offline — their refused fetches are the only console noise in the
-trace). Panel **97 performance / 100 accessibility / 96
-best-practices / 100 SEO** (FCP 0.3 s, LCP 1.2 s, TBT 30 ms, CLS
-0.019, SI 0.8 s) and the alerts view **100 / 100 / 96 / 100**: the
-per-request nonce costs nothing measurable (baseline 2026-10-05,
-prerendered `/`: 95 / 100 / 96 / 100 with FCP 0.4 s, LCP 1.5 s, TBT
-20 ms, CLS 0.02). On best-practices: `valid-source-maps` was fixed on
-2026-10-06 by emitting browser source maps; the remaining item,
-`errors-in-console`, is binary and feeds on the measurement lab itself
-(the engine and console-service are deliberately offline, so their
-refused fetches and socket always fail — twelve 502s and two
-WebSocket errors on every trace). With a live backend that item clears
-by construction; the 96 in this lab is its ceiling. `/favicon.ico` is
-a non-issue: Next injects `<link rel="icon" href="/icon.svg">`, so
-browsers never request the .ico. Reproduce with `make console-lighthouse`
-(`CHROME_PATH` pointing at a Chromium binary) or directly:
-`lighthouse http://127.0.0.1:3100 --preset=desktop --output=json`
-against `bun run start` — kill any stale `next-server` first (a server
-left over from a previous session answers on 3100 with an old chunk
-manifest and silently skews the run). The axe pass runs in CI-shaped
-form as `scripts/dev-tests/check_console_a11y.mjs` (WCAG 2.x over every
-view, dark and light themes) — `make console-a11y`.
+Motion only marks a state change: a drawer sliding in, a row that just
+arrived, the NOC wall changing screens. `motion/react` runs under
+`<MotionConfig reducedMotion="user">`, and `v2.css` stills every animation and
+transition under `prefers-reduced-motion: reduce`.
+`scripts/dev-tests/check_console_motion.mjs` loads Inicio and the NOC wall
+with the preference emulated and asserts nothing runs, then requires the
+NOC rotation bar to animate without it — a positive control.
 
 ## Configuration
 
@@ -374,12 +242,12 @@ already-completed response as token streaming. Local ATT&CK context is a
 static note lookup. Alert/event/rule JSON and operator questions are bounded;
 all endpoint evidence is treated as untrusted. No model is called by tests.
 
-The interface copy is in Spanish by design: the primary audience of the
-project documentation is Spanish speaking.
+The interface is in Spanish by default (the primary audience of the
+project) and in English with **EN** in the top bar.
 
 ## Alert history and lifecycle lenses
 
-The full alert queue has **En vivo** and **Histórico** modes. The latter
+The alert queue has **En vivo** and **Histórico** modes. The latter
 uses `GET /api/alerts/search` through the existing read-only proxy. It
 searches SQLite when enabled and labels the 256-alert memory window otherwise.
 It has 25-row pages, lifecycle/severity/text filters and pinned cursors;
@@ -391,8 +259,6 @@ Queries are debounced, bounded and canceled when obsolete or unmounted.
 Lifecycle updates and successful POST acknowledgements patch historical rows
 outside the live buffer, so triage does not require a working SSE channel.
 An old lifecycle timestamp cannot revert a newer close or reopen.
-Exports retain their separate default limit and do not apply the view filters;
-their tooltips state this explicitly.
 
 The engine must include the search endpoint. Older engines produce an
 explicit capability error, with the live view still available. See
@@ -402,10 +268,11 @@ and validation limits.
 ## Informes SOC
 
 En Alertas, el detalle conserva fuente declarada, atributos y flujo del motor.
-Redactar informe recoge análisis humano y congela el snapshot: no ejecuta una
-respuesta ni cambia el triaje. Hasta diez borradores se guardan explícitamente
-en este navegador/origen. Informes guardados permite editar/exportar/eliminar
-snapshots de alertas fuera de retención. Guarda antes de cambiar de alerta o
-navegar. Revisiones detectan pestañas desactualizadas; localStorage no es una
-transacción multiusuario. Errores de cuota y registro corrupto son visibles.
+**Informes › Informe de analista** recoge el análisis humano de una alerta y
+congela su snapshot: no ejecuta una respuesta ni cambia el triaje. Los
+informes se guardan explícitamente en este navegador/origen; la biblioteca
+permite reabrirlos, exportarlos (Markdown o JSON) y borrarlos, también los de
+alertas fuera de retención. Las revisiones detectan pestañas desactualizadas;
+localStorage no es una transacción multiusuario. Errores de cuota y registro
+corrupto son visibles y el registro corrupto no se sobrescribe.
 [Operación completa y límites](../../docs/SOC-INTEGRACIONES-E-INFORMES.md).

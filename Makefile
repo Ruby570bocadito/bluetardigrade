@@ -82,7 +82,7 @@ console-browser:
 	node scripts/dev-tests/check_console_browser.mjs
 	node scripts/dev-tests/check_console_login_browser.mjs
 
-# axe-core (WCAG 2.x) over every console view, dark and light themes, on
+# axe-core (WCAG 2.x) over every section and tab of the command center, on
 # the production build with the same fixture approach. POL-8.
 console-a11y:
 	npm install --prefix tools/console-tests --no-audit --no-fund --ignore-scripts --no-save --no-package-lock playwright@1.63.0 axe-core@4.10.2

@@ -705,7 +705,7 @@ channels:
 
 **Editing from the console.** With `-api-write`, administrators manage the channels in **Ajustes → Avisos externos**: add, edit and remove channels, set each minimum severity and the console address, and save — the engine validates the list with the loader's own rules, commits the file atomically (0600) and swaps the running channels in without a restart (the old ones drain what they had queued). **Enviar prueba** sends a message plainly marked as a test to one channel or to all and shows each channel's answer. Secrets are write-only: a Slack hook URL, a Telegram or ntfy token and an SMTP password are never read back (the console shows «guardado»); an empty field keeps the stored value of the channel with the same name, and a value in `*_env` replaces it. A file edited by hand after the engine started refuses console saves with 409 until the engine is restarted. API: `GET`/`PUT /api/settings/notify` and `POST /api/notify/test`.
 
-**ntfy** publishes JSON to the server root: the title is `[SEVERITY] rule @ host`, the priority follows the severity (critical 5 — rings through do-not-disturb profiles that honour urgent — down to info 1), and with `console_url` a tap on the notification opens the alert. With `console_url`, Slack, Telegram and email messages also end with the alert's link (`<console_url>/?view=alertas&alert=<id>`).
+**ntfy** publishes JSON to the server root: the title is `[SEVERITY] rule @ host`, the priority follows the severity (critical 5 — rings through do-not-disturb profiles that honour urgent — down to info 1), and with `console_url` a tap on the notification opens the alert. With `console_url`, Slack, Telegram and email messages also end with the alert's link (`<console_url>/alertas?alert=<id>`; links delivered before in the `/?view=alertas&alert=<id>` form still open the alert, through the console's redirect).
 
 Delivery follows the same discipline as the SIEM webhook: one bounded queue (256) and worker per channel, three attempts with linear backoff (transport errors, 429 and 5xx retry; definitive 4xx fail fast), and a dead channel never touches detection — its frames are counted instead. Every channel reports `sent` / `failed` / `dropped` / `filtered` on `/api/stats` (`notify_channels`) and as the labeled families `sf_notify_*_total{channel=...}` on `/metrics`; `filtered` is the operator-configured silence of a `min_severity` floor, reported as data rather than hidden.
 
@@ -990,16 +990,16 @@ gets in acts as administrator. That stays unchanged unless
 
 ### The console on a phone
 
-`/movil` is the console for whoever is on call: three tabs — the open alerts at or above a severity (critical, high and critical, or all), with **Reconocer** and **Cerrar** on each card; the open incidents; and the machines, silent first — and a link on every card that opens the same record in the full console. It reads the same engine stream and writes through the same lifecycle route as the full console, so the role rules hold (a viewer sees the cards without the buttons) and every decision is signed with the session's account. The full console links to it from its header on small screens.
+The console fits a phone: the section rail becomes a bottom bar, the alert queue turns into cards that swipe right to acknowledge or left to close (a tap opens the alert, with **Reconocer** and **Cerrar** as buttons), and every section keeps working at 390 px. The old phone view's address, `/movil`, redirects to Inicio.
 
-The console also installs as an app (web app manifest, `/manifest.webmanifest`, opening on `/movil`): in the browser menu, **Instalar aplicación** or **Añadir a pantalla de inicio**. The manifest and its icons are the only new paths reachable without a session; `/movil` itself sits behind the same sign-in as everything else.
+The console also installs as an app (web app manifest, `/manifest.webmanifest`, opening on Inicio; its id stays `/movil`, so apps installed from the old phone view keep working): in the browser menu, **Instalar aplicación** or **Añadir a pantalla de inicio**. The manifest and its icons are the only new paths reachable without a session; `/movil` itself sits behind the same sign-in as everything else.
 
 Browsers only install apps from HTTPS (or `localhost`), and a phone reaches the console over the network, so this needs the console published beyond the server — **never to the internet**:
 
 1. **Accounts first.** Turn on per-analyst accounts (`sf-console -AddUser`) and, for anyone who will sign in from a phone, the two-step sign-in (`sf-console -RequireMfa admin,analyst`).
 2. **Reach it only from the company network or its VPN.** List the name the phones use in `CONSOLE_ALLOWED_HOSTS` (the console refuses any other `Host`) and allow the console port in the server firewall only from the VPN or office ranges. No port forwarding on the internet router.
 3. **Put TLS in front.** A reverse proxy on the server (IIS with URL Rewrite, Caddy, nginx) terminates HTTPS with a certificate the phones trust (the company CA, deployed to the managed phones) and forwards to `http://127.0.0.1:3000` with `X-Forwarded-Proto: https`; the console then marks the session cookie `Secure` and sends HSTS.
-4. Open `https://<name>/movil` on the phone, sign in, and install it.
+4. Open `https://<name>/` on the phone, sign in, and install it.
 
 Sessions on a phone follow the same rules as on a desktop (idle and absolute limits, sign-out, server-side revocation when the account changes). Pairing a phone with a QR code and per-device sessions are still on the roadmap.
 

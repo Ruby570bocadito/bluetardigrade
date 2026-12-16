@@ -26,6 +26,11 @@ presentación, sin modificar la evidencia del motor.
 
 ## Accesos de triaje en el dashboard
 
+> Nota (diciembre de 2026): este dashboard era el de la consola clásica, retirada
+> cuando el centro de mando pasó a ser la única consola. Allí, Inicio enlaza la
+> cola con los mismos filtros («Revisar alertas»), y la matriz ATT&CK y los
+> recuentos del menú abren Alertas ya filtrada.
+
 El resumen de operación ofrece cuatro accesos por teclado o puntero:
 las etiquetas accesibles de los contadores incluyen su cifra, o «sin datos».
 
@@ -57,10 +62,10 @@ disponibles para inspeccionar el estado de conexión.
 |---------|--------|
 | [`interactive.go`](../cmd/engine/interactive.go) | Términos AND, campos de identidad y ayuda contextual |
 | [`interactive_test.go`](../cmd/engine/interactive_test.go) | IDs, términos entre campos, espacios y cruce con severidad |
-| [`operations.ts`](../web/console/src/lib/operations.ts) | Destinos de triaje mediante los escritores de URL existentes |
-| [`operations-overview.tsx`](../web/console/src/components/console/operations-overview.tsx) | Contadores interactivos y acceso a críticas abiertas |
-| [`dashboard.tsx`](../web/console/src/components/console/dashboard.tsx) y [`shell.tsx`](../web/console/src/components/console/shell.tsx) | Navegación, historial y foco principal |
-| [`operations.test.ts`](../web/console/src/lib/operations.test.ts) | Seis regresiones de destino, limpieza y preservación de lentes |
+| `operations.ts` *(retirado con la consola clásica)* | Destinos de triaje mediante los escritores de URL existentes |
+| `operations-overview.tsx` *(retirado)* | Contadores interactivos y acceso a críticas abiertas |
+| `dashboard.tsx` y `shell.tsx` de la consola clásica *(retirados)* | Navegación, historial y foco principal |
+| `operations.test.ts` *(retirado)* | Seis regresiones de destino, limpieza y preservación de lentes |
 | [`console_dom_fixture.tsx`](../scripts/dev-tests/console_dom_fixture.tsx) | Acciones del resumen y deshabilitación al perder la API |
 | [`check_console_browser.mjs`](../scripts/dev-tests/check_console_browser.mjs) | Cuatro accesos reales, filtros antiguos y vuelta con Atrás |
 

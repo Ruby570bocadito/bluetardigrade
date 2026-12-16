@@ -63,16 +63,10 @@ export const STATS: Stat[] = [
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const LIVE_DEMO = {
-  gif: `${BASE}/console-live.gif`,
-  poster: `${BASE}/console-panel.png`,
+  image: `${BASE}/console-inicio.webp`,
+  alt: "The bluetardigrade command center: Inicio with the state of the SOC, the ATT&CK matrix, live alerts and host health, on test data",
   caption:
-    "Archived console capture with generated test inputs. Product installations collect observed telemetry; this capture does not certify a live endpoint deployment.",
-  badges: [
-    "411 events · 18 detections",
-    "SSE live stream",
-    "kill-chain correlation",
-    "MITRE ATT&CK mapped",
-  ],
+    "The command center on the repository's test data (LAB-* hosts), which the console itself labels as demo. A product installation shows only the telemetry it observes; this capture does not certify a live endpoint deployment.",
 };
 
 export const WHY_CARDS = [

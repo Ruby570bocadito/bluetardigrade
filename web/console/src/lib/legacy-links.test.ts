@@ -83,13 +83,20 @@ describe('old links of the new console and the phone view', () => {
   })
 })
 
+describe('the classic console\'s address of the switch week', () => {
+  test('its views land where they live now, and without a view it opens Inicio', () => {
+    expect(at('/clasica?view=alertas&alert=x')).toBe('/alertas?alert=x')
+    expect(at('/clasica?view=equipos&host=LAB-WKS-01')).toBe('/equipos?equipo=LAB-WKS-01')
+    expect(at('/clasica')).toBe('/')
+    expect(at('/clasica/movil')).toBe('/')
+  })
+})
+
 describe('what is never redirected', () => {
-  test('the new pages, the classic console and the root without a view', () => {
+  test('the new pages and the root without a view', () => {
     expect(at('/')).toBeNull()
     expect(at('/?alert=x')).toBeNull()
     expect(at('/alertas?view=alertas')).toBeNull()
-    expect(at('/clasica?view=alertas&alert=x')).toBeNull()
-    expect(at('/clasica/movil')).toBeNull()
     expect(at('/v2x')).toBeNull()
     expect(at('/login?next=%2F%3Fview%3Dalertas')).toBeNull()
   })

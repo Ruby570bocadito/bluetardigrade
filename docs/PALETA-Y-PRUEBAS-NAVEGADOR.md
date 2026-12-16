@@ -1,5 +1,12 @@
 # Paleta de comandos y pruebas de navegador
 
+> Nota (diciembre de 2026): esta ronda describe la paleta de la consola clásica, retirada cuando el
+> centro de mando pasó a ser la única consola. La paleta actual vive en
+> [`command-layer.tsx`](../web/console/src/components/v2/command-layer.tsx) y
+> [`palette-model.ts`](../web/console/src/lib/v2/palette-model.ts): **Ctrl+K / ⌘K** busca secciones, equipos,
+> alertas y acciones; **g** y una letra abren una sección y **?** lista los atajos. Su regresión
+> Chromium es [`check_console_browser.mjs`](../scripts/dev-tests/check_console_browser.mjs).
+
 Ronda del 1 de octubre de 2026, preparada sobre `591411a` e integrada sobre
 `6515a99`, conservando la búsqueda por ID de alerta añadida a la rama principal.
 Complementa las
@@ -58,12 +65,12 @@ que una tecla posterior complete una navegación antigua.
 
 | Archivo | Responsabilidad |
 |---------|-----------------|
-| [`console-commands.ts`](../web/console/src/lib/console-commands.ts) | Catálogo común y búsqueda normalizada |
-| [`command-palette.tsx`](../web/console/src/components/console/command-palette.tsx) | Opciones, búsqueda, teclado y ejecución |
-| [`console-dialog.tsx`](../web/console/src/components/console/console-dialog.tsx) | Modalidad, foco, fondo y limpieza |
-| [`shortcuts-help.tsx`](../web/console/src/components/console/shortcuts-help.tsx) | Ayuda integrada con el mismo diálogo |
-| [`keyboard-nav.ts`](../web/console/src/lib/keyboard-nav.ts) | Protección de campos, ámbitos y combinación de paleta |
-| [`blur-text.tsx`](../web/console/src/components/reactbits/blur-text.tsx) y [`globals.css`](../web/console/src/app/globals.css) | Título sin divergencias de hidratación y movimiento reducido mediante CSS |
+| `console-commands.ts` *(retirado con la consola clásica)* | Catálogo común y búsqueda normalizada |
+| `command-palette.tsx` *(retirado)* | Opciones, búsqueda, teclado y ejecución |
+| `console-dialog.tsx` *(retirado)* | Modalidad, foco, fondo y limpieza |
+| `shortcuts-help.tsx` *(retirado)* | Ayuda integrada con el mismo diálogo |
+| `keyboard-nav.ts` *(retirado)* | Protección de campos, ámbitos y combinación de paleta |
+| `blur-text.tsx` *(retirado)* y [`globals.css`](../web/console/src/app/globals.css) | Título sin divergencias de hidratación y movimiento reducido mediante CSS |
 | [`check_console_browser.mjs`](../scripts/dev-tests/check_console_browser.mjs) | Regresión Chromium contra la aplicación compilada |
 
 Las ocho pruebas nuevas del catálogo y la combinación de teclado se suman

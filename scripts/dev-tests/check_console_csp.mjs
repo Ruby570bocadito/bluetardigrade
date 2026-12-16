@@ -1,7 +1,7 @@
 // Content-Security-Policy regression of the built console: the access
 // proxy (web/console/src/proxy.ts) must mint a per-request nonce, the
 // served HTML must carry it on EVERY script tag (including the inline
-// theme boot), and script-src must never fall back to 'unsafe-inline'
+// language boot), and script-src must never fall back to 'unsafe-inline'
 // in production. Runs against the production build (next start), same
 // server discipline as check_console_browser.mjs; no browser needed,
 // so it is cheap enough for every CI run.
@@ -92,12 +92,13 @@ try {
   const htmlNonces = [...new Set([...htmlA.matchAll(/nonce="([^"]*)"/g)].map((match) => match[1]))]
   if (htmlNonces.length !== 1) fail(`expected exactly one nonce value across the HTML, got ${htmlNonces.length}`)
   if (htmlNonces[0] !== headerNonce) fail('the nonce signed into the HTML does not match the enforced policy header')
-  const bootIndex = htmlA.indexOf('bt-theme')
-  if (bootIndex === -1) fail('the theme boot script is missing from the served HTML')
+  // the one hand-written inline script: the language boot of app/layout.tsx
+  const bootIndex = htmlA.indexOf('bt-lang')
+  if (bootIndex === -1) fail('the language boot script is missing from the served HTML')
   const tagStart = htmlA.lastIndexOf('<script', bootIndex)
   const bootTag = tagStart === -1 ? null : htmlA.slice(tagStart, htmlA.indexOf('>', tagStart) + 1)
   if (!bootTag || !/nonce="/.test(bootTag)) {
-    fail('the inline theme boot script has no nonce (layout must read x-nonce from the proxy headers)')
+    fail('the inline language boot script has no nonce (layout must read x-nonce from the proxy headers)')
   }
 
   const nonceB = directive(policyB, 'script-src').match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1]

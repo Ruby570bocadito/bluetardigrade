@@ -24,7 +24,7 @@ Entregado desde el plan del 20 de octubre (detalle en el CHANGELOG y en
   reiniciar el motor, «Enviar prueba», push al móvil con ntfy y el enlace a
   la alerta en cada aviso. Queda: enrutado y silencios (IDEA-1).
 - **F3 — Móvil (primera parte):** la consola como app instalable (PWA) que
-  abre en `/movil`, con alertas para reconocer o cerrar, incidentes y
+  abre en Inicio, con alertas para reconocer o cerrar, incidentes y
   equipos, y la guía para publicarla por HTTPS en la VPN. Queda: emparejar
   el móvil por QR con sesiones por dispositivo.
 - **F3 — YARA:** escaneo de memoria por proceso en el sensor, además de
