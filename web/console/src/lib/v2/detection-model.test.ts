@@ -179,6 +179,14 @@ describe('from a search to a rule', () => {
     const id = newRuleId()
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     expect(newRuleId()).not.toBe(id)
+    // without randomUUID (a console over plain HTTP) the id keeps the same shape
+    const saved = crypto.randomUUID
+    try {
+      ;(crypto as { randomUUID?: unknown }).randomUUID = undefined
+      expect(newRuleId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    } finally {
+      ;(crypto as { randomUUID?: unknown }).randomUUID = saved
+    }
   })
 
   test('engine field paths become conditions; unknown fields are reported, not searched as text', () => {
