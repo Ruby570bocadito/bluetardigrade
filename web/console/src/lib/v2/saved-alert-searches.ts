@@ -43,6 +43,21 @@ function parseEntry(raw: unknown): SavedAlertSearch | null {
 }
 
 /** The saved searches in a stored value; whatever cannot be read back exactly is left out. */
+/**
+ * The stored list, or `ok: false` when something is stored that is not a
+ * list of searches (another version, a hand edit, a broken write): saving
+ * over it would silently lose what it held, so the caller must not.
+ */
+export function readAlertSearchStore(stored: string | null): { ok: true; list: SavedAlertSearch[] } | { ok: false } {
+  if (!stored) return { ok: true, list: [] }
+  try {
+    if (!Array.isArray(JSON.parse(stored))) return { ok: false }
+  } catch {
+    return { ok: false }
+  }
+  return { ok: true, list: parseAlertSearches(stored) }
+}
+
 export function parseAlertSearches(stored: string | null): SavedAlertSearch[] {
   if (!stored) return []
   let raw: unknown

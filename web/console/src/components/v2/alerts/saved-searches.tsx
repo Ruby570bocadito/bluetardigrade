@@ -12,7 +12,7 @@ import { DEFAULT_LENS, type QueueLens } from '@/lib/v2/alerts-model'
 import {
   activeAlertSearch,
   ALERT_SEARCHES_KEY,
-  parseAlertSearches,
+  readAlertSearchStore,
   removeAlertSearch,
   saveAlertSearch,
   type SavedAlertSearch,
@@ -43,6 +43,8 @@ export function SavedSearches({
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  // something is stored that does not read as searches: it is never overwritten
+  const [unreadable, setUnreadable] = useState(false)
   const box = useRef<HTMLDivElement>(null)
 
   // the latest notice callback (the parent may pass a new one on every render)
@@ -52,27 +54,51 @@ export function SavedSearches({
   }, [onNotice])
 
   useEffect(() => {
+    const read = () => {
+      const store = readAlertSearchStore(window.localStorage.getItem(ALERT_SEARCHES_KEY))
+      setUnreadable(!store.ok)
+      if (store.ok) {
+        setList(store.list)
+        setError('')
+      } else setError(dict.v2.alertsView.saved.unreadable)
+    }
     try {
       // the classic console's saved searches come over the first time
       const carried = carryOverClassicSearches(window.localStorage)
-      setList(parseAlertSearches(window.localStorage.getItem(ALERT_SEARCHES_KEY)))
+      read()
       if (carried) noticeRef.current(dict.v2.carriedSearches(carried))
     } catch {
       setError(dict.v2.alertsView.saved.storageError)
     }
+    // another tab of the console saved or removed one
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== ALERT_SEARCHES_KEY) return
+      try {
+        read()
+      } catch {
+        setError(dict.v2.alertsView.saved.storageError)
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [dict])
 
   useDismiss(open, box, setOpen)
 
+  // the list on screen is the stored one: it changes only once the write went through
   const persist = (next: SavedAlertSearch[]) => {
-    setList(next)
+    if (unreadable) {
+      setError(t.unreadable)
+      return false
+    }
     try {
       window.localStorage.setItem(ALERT_SEARCHES_KEY, JSON.stringify(next))
-      return true
     } catch {
       setError(t.storageError)
       return false
     }
+    setList(next)
+    return true
   }
 
   const describe = (l: QueueLens, s: AlertScope): string[] => {

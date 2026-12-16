@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { DEFAULT_LENS } from './alerts-model'
-import { activeAlertSearch, MAX_ALERT_SEARCHES, parseAlertSearches, removeAlertSearch, saveAlertSearch, searchNameOf } from './saved-alert-searches'
+import { activeAlertSearch, MAX_ALERT_SEARCHES, parseAlertSearches, removeAlertSearch, saveAlertSearch, searchNameOf, readAlertSearchStore } from './saved-alert-searches'
 
 const id = (n: number) => n.toString(16).padStart(32, '0')
 const kerberos = { ...DEFAULT_LENS, sev: 'critical' as const, state: 'open' as const, q: 'kerberos' }
@@ -53,5 +53,14 @@ describe('saved alert searches', () => {
     expect(list[1]).toEqual({ id: id(5), name: 'Bien', lens: kerberos, scope: 'live' })
     expect(parseAlertSearches('{nope')).toEqual([])
     expect(parseAlertSearches('{"a":1}')).toEqual([])
+  })
+})
+
+describe('the stored list', () => {
+  test('nothing stored is an empty list; something unreadable is never taken for one', () => {
+    expect(readAlertSearchStore(null)).toEqual({ ok: true, list: [] })
+    expect(readAlertSearchStore('[]')).toEqual({ ok: true, list: [] })
+    expect(readAlertSearchStore('{invalid')).toEqual({ ok: false })
+    expect(readAlertSearchStore('{"version":2,"items":[]}')).toEqual({ ok: false })
   })
 })

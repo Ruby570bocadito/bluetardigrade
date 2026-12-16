@@ -3142,6 +3142,7 @@ export const dictEs = {
         errName: 'Usa un nombre de 1 a 60 caracteres.',
         errFull: 'Ya hay 20 búsquedas guardadas: borra alguna antes.',
         storageError: 'Este navegador no deja guardar las búsquedas.',
+        unreadable: 'Las búsquedas guardadas de este navegador no se pueden leer: no se sobrescriben. Bórralas desde las herramientas del navegador si ya no las quieres.',
         clear: (name: string): string => `Quitar «${name}» y volver a la cola completa`,
         local: 'Se guardan solo en este navegador.',
         allFilters: 'toda la cola',

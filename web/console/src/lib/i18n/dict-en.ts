@@ -3083,6 +3083,7 @@ export const dictEn: Dict = {
         errName: 'Use a name of 1 to 60 characters.',
         errFull: 'There are already 20 saved searches: delete one first.',
         storageError: 'This browser does not let the searches be saved.',
+        unreadable: "This browser's saved searches cannot be read: they are not overwritten. Clear them from the browser's tools if you no longer want them.",
         clear: (name: string): string => `Remove “${name}” and go back to the whole queue`,
         local: 'Kept in this browser only.',
         allFilters: 'the whole queue',
