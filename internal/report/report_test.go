@@ -1,6 +1,7 @@
 package report
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -498,5 +499,32 @@ func TestBuildNoiseFalsePositivePct(t *testing.T) {
 	// proxies unaffected
 	if r1.ClosedPct != 50.0 || r1.AcknowledgedPct != 25.0 {
 		t.Fatalf("R1 proxies = closed %v ack %v", r1.ClosedPct, r1.AcknowledgedPct)
+	}
+}
+
+// One old acknowledgement drags the mean far above what most alerts
+// took; the median and p90, with the sample size, keep it honest.
+func TestBuildSocActivityTimingDistribution(t *testing.T) {
+	w := testWindow()
+	var alerts []AlertInput
+	// five alerts acknowledged in 1, 2, 3, 4 minutes and one after 10 hours
+	for i, mins := range []int{1, 2, 3, 4, 600} {
+		ts := time.Date(2026, 10, 5, 8, 0, i, 0, time.UTC)
+		alerts = append(alerts, AlertInput{
+			ID: fmt.Sprintf("t%d", i), RuleID: "R", Severity: "high", Host: "PC",
+			Timestamp: ts.Format(time.RFC3339Nano), Status: "acknowledged",
+			StatusAt: ts.Add(time.Duration(mins) * time.Minute).Format(time.RFC3339Nano),
+		})
+	}
+	s := BuildSocActivity(SocInputs{Source: SourceStore, Alerts: alerts}, w, w.Until)
+	got := s.TimeToAck
+	if got.Samples != 5 || got.MedianSeconds != 180 || got.P90Seconds != 36000 {
+		t.Fatalf("time to ack = %+v, want 5 samples, median 180 s, p90 36000 s", got)
+	}
+	if got.MeanSeconds != s.MeanTimeToAckSeconds || got.MeanSeconds < 7000 {
+		t.Fatalf("mean = %v (legacy %v): the mean must stay and show the skew", got.MeanSeconds, s.MeanTimeToAckSeconds)
+	}
+	if s.TimeToClose != (SocTiming{}) {
+		t.Fatalf("nothing closed must leave an empty distribution, got %+v", s.TimeToClose)
 	}
 }

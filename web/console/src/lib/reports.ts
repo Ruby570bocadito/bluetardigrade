@@ -67,12 +67,18 @@ export type FleetCoverageReport = ReportEnvelope & {
   }[]
 }
 
+/** One handling time over the alerts that reached a state: nearest-rank percentiles, in seconds. */
+export type SocTiming = { samples: number; mean_seconds: number; median_seconds: number; p90_seconds: number }
+
 export type SocActivityReport = ReportEnvelope & {
   kind: 'soc'
   created: number
   backlog: { new: number; acknowledged: number; closed: number }
   mean_time_to_ack_seconds: number
   mean_time_to_close_seconds: number
+  /** the same times as a distribution; absent from engines before it */
+  time_to_ack?: SocTiming
+  time_to_close?: SocTiming
   days: { day: string; created: number; acknowledged: number; closed: number }[]
   by_operator: Record<string, number>
 }

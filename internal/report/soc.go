@@ -1,6 +1,7 @@
 package report
 
 import (
+	"math"
 	"sort"
 	"strconv"
 	"time"
@@ -30,9 +31,46 @@ type SocActivity struct {
 	// the status timestamp; 0 means no alert reached that state.
 	MeanTimeToAckSeconds   float64 `json:"mean_time_to_ack_seconds"`
 	MeanTimeToCloseSeconds float64 `json:"mean_time_to_close_seconds"`
+	// The same handling times as a distribution: a mean over a handful
+	// of alerts swings with one old case, so the report also gives the
+	// median, the 90th percentile and how many alerts they rest on.
+	TimeToAck   SocTiming `json:"time_to_ack"`
+	TimeToClose SocTiming `json:"time_to_close"`
 
 	Days       []SocDay       `json:"days"`        // one row per UTC day that had activity
 	ByOperator map[string]int `json:"by_operator"` // status_by -> latest triage actions inside the window
+}
+
+// SocTiming is the distribution of one handling time, in seconds, over
+// the window's alerts that reached that state. Percentiles use the
+// nearest rank, so every value is a time an alert really took. Zero
+// samples means no alert reached the state and every figure is 0.
+type SocTiming struct {
+	Samples       int     `json:"samples"`
+	MeanSeconds   float64 `json:"mean_seconds"`
+	MedianSeconds float64 `json:"median_seconds"`
+	P90Seconds    float64 `json:"p90_seconds"`
+}
+
+// timing builds a SocTiming from raw samples (sorted in place).
+func timing(samples []float64) SocTiming {
+	n := len(samples)
+	if n == 0 {
+		return SocTiming{}
+	}
+	sort.Float64s(samples)
+	total := 0.0
+	for _, s := range samples {
+		total += s
+	}
+	rank := func(p float64) float64 {
+		i := int(math.Ceil(p*float64(n))) - 1
+		if i < 0 {
+			i = 0
+		}
+		return samples[i]
+	}
+	return SocTiming{Samples: n, MeanSeconds: total / float64(n), MedianSeconds: rank(0.5), P90Seconds: rank(0.9)}
 }
 
 // SocBacklog mirrors the current status counts of the window's alerts.
@@ -82,6 +120,7 @@ func BuildSocActivity(in SocInputs, w Window, generated time.Time) SocActivity {
 		ByOperator:  map[string]int{},
 	}
 	var ackTotal, closeTotal, ackCount, closeCount float64
+	var ackSamples, closeSamples []float64
 
 	// Triage actions inside the window drive the day buckets and the
 	// operator tally; reopens (status "new") are not work done.
@@ -133,11 +172,15 @@ func BuildSocActivity(in SocInputs, w Window, generated time.Time) SocActivity {
 		case "acknowledged":
 			ackTotal += secs
 			ackCount++
+			ackSamples = append(ackSamples, secs)
 		case "closed":
 			closeTotal += secs
 			closeCount++
+			closeSamples = append(closeSamples, secs)
 		}
 	}
+	out.TimeToAck = timing(ackSamples)
+	out.TimeToClose = timing(closeSamples)
 	if ackCount > 0 {
 		out.MeanTimeToAckSeconds = ackTotal / ackCount
 	}

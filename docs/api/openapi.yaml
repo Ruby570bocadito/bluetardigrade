@@ -6199,9 +6199,22 @@ components:
         identity:
           type: string
           description: enrollment identity stamped on the host's events
+    SocTiming:
+      type: object
+      description: distribution of one handling time over the window's alerts that reached that state; nearest-rank percentiles, so each value is a time an alert really took (all 0 when samples is 0)
+      required: [samples, mean_seconds, median_seconds, p90_seconds]
+      properties:
+        samples:
+          type: integer
+        mean_seconds:
+          type: number
+        median_seconds:
+          type: number
+        p90_seconds:
+          type: number
     SocActivityReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, created, backlog, mean_time_to_ack_seconds, mean_time_to_close_seconds, days, by_operator]
+      required: [kind, generated_at, window, source, truncated, created, backlog, mean_time_to_ack_seconds, mean_time_to_close_seconds, time_to_ack, time_to_close, days, by_operator]
       properties:
         kind:
           type: string
@@ -6236,6 +6249,10 @@ components:
         mean_time_to_close_seconds:
           type: number
           description: over the window's alerts whose latest status is closed (0 = none)
+        time_to_ack:
+          $ref: '#/components/schemas/SocTiming'
+        time_to_close:
+          $ref: '#/components/schemas/SocTiming'
         days:
           type: array
           items:
