@@ -114,7 +114,10 @@ function Stop-Tracked { Stop-SfTrackedProcesses -Root $root }
 
 function Write-SignInMode {
     if (Test-Path -LiteralPath $usersFile) { Write-Host "  sign-in:  console accounts ($usersFile)" }
-    elseif ($env:CONSOLE_ACCESS_TOKEN) { Write-Host '  sign-in:  shared token (CONSOLE_ACCESS_TOKEN)' }
+    elseif ($env:CONSOLE_ACCESS_TOKEN) {
+        Write-Host '  sign-in:  shared token (CONSOLE_ACCESS_TOKEN): the audit records the name each person types, unverified'
+        Write-Host '            for verified authorship add personal accounts: sf-console -AddUser <name>'
+    }
     else { Write-Host '  sign-in:  none, anyone on this machine opens the console (add an account: sf-console -AddUser <name>)' }
 }
 

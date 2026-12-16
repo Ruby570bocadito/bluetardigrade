@@ -38,6 +38,7 @@ export function ConsoleAudit() {
 
   const counts = auditCounts(state.entries)
   const shown = filterConsoleAudit(state.entries, user, outcome)
+  const declared = state.entries.some((e) => e.mode === 'token')
   return (
     <div className="v2-set-stack">
       <div className="v2-rep-head">
@@ -55,6 +56,7 @@ export function ConsoleAudit() {
           {t.auExport}
         </button>
       </div>
+      {declared && <Notice tone="warn">{t.auDeclaredNote}</Notice>}
       <div className="v2-det-filters">
         <label className="v2-select">
           <span className="v2-sr-only">{t.auAllUsers}</span>
@@ -88,7 +90,11 @@ export function ConsoleAudit() {
               </time>
               <span className="v2-au-who">
                 <strong className="v2-mono">{e.user || t.auAnonymous}</strong>
-                {e.role && <span className="v2-small v2-dim">{roleText(e.role, lang)}</span>}
+                {(e.role || e.mode === 'token') && (
+                  <span className="v2-small v2-dim" title={e.mode === 'token' ? t.auDeclaredTitle : undefined}>
+                    {[e.role ? roleText(e.role, lang) : '', e.mode === 'token' ? t.auDeclared : ''].filter(Boolean).join(' · ')}
+                  </span>
+                )}
               </span>
               <span className="v2-au-what">
                 {describeAction(e, lang)}

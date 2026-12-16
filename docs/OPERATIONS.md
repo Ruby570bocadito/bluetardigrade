@@ -842,7 +842,12 @@ and adds the tuning buttons (known software, suppressions).
 By default the console has no accounts: on loopback, or behind
 `CONSOLE_ACCESS_TOKEN` (any user name, the token as password), whoever
 gets in acts as administrator. That stays unchanged unless
-`CONSOLE_USERS_FILE` points at a users file.
+`CONSOLE_USERS_FILE` points at a users file. With the shared token the
+name is whatever each person types at sign-in: the audit keeps it, marks
+the entry `mode: "token"`, and Ajustes > Auditoría shows it as a
+declared name, never as a verified author. Personal accounts are the
+only way to know who did what; the Windows launcher offers to create the
+first one and always writes the audit (`data\console-audit.jsonl`).
 
 - Windows: `sf-console -AddUser ana -Role analyst` creates an account
   (the role defaults to `admin`) or resets the password and role of an

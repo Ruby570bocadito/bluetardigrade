@@ -10,7 +10,9 @@
 // finds it in Mi cuenta. Last, account management: the administrator
 // creates an account in Ajustes > Cuentas, its owner signs in with the
 // temporary password and must choose their own, and the administrator
-// disables it, which ends its session. The engine is not running: the
+// disables it, which ends its session. Then a second console with the
+// shared token instead of accounts: the name typed at sign-in reaches the
+// audit marked as declared, never as a verified author. The engine is not running: the
 // console's engine calls fail as they would with the engine down, which
 // must not be mistaken for an ended session.
 //
@@ -73,7 +75,7 @@ async function check(name, fn) {
   console.log(`PASS: ${name}`)
 }
 
-async function startServer() {
+async function startServer(extraEnv = {}) {
   server = spawn(process.execPath, [join(repo, 'web/console/node_modules/next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', '3104'], {
     cwd: join(repo, 'web/console'),
     windowsHide: true,
@@ -81,7 +83,7 @@ async function startServer() {
     env: {
       ...process.env, NEXT_TELEMETRY_DISABLED: '1',
       CONSOLE_USERS_FILE: usersFile, CONSOLE_AUDIT_FILE: auditFile, CONSOLE_ACCESS_TOKEN: '',
-      ENGINE_API: 'http://127.0.0.1:1',
+      ENGINE_API: 'http://127.0.0.1:1', ...extraEnv,
     },
   })
   server.stdout.on('data', (data) => { serverLog = (serverLog + data).slice(-8000) })
@@ -98,6 +100,14 @@ async function startServer() {
     await new Promise((done) => setTimeout(done, 200))
   }
   throw new Error('Console server did not become ready. Build web/console first.\n' + serverLog)
+}
+
+async function stopServer() {
+  if (server && server.exitCode === null) {
+    const exited = new Promise((done) => server.once('exit', done))
+    server.kill()
+    await Promise.race([exited, new Promise((done) => setTimeout(done, 3000))])
+  }
 }
 
 // the command center's rail: the console page is up behind the gate
@@ -277,16 +287,33 @@ try {
     assert.deepEqual(managed, ['ana /accounts/crear marta ok', 'ana /accounts/deshabilitar marta ok'])
   })
 
+  await check('with the shared token the audit marks the typed name as declared, never verified', async () => {
+    // a second console: no accounts, the shared token, its own trail
+    await stopServer()
+    const token = randomBytes(18).toString('base64url')
+    await startServer({ CONSOLE_USERS_FILE: '', CONSOLE_ACCESS_TOKEN: token, CONSOLE_AUDIT_FILE: join(dir, 'token-audit.jsonl') })
+    const ctx = await browser.newContext({ locale: 'es-ES' })
+    const p = await ctx.newPage()
+    watchCsp(p)
+    await p.goto(base + '/ajustes?vista=auditoria')
+    assert.equal(new URL(p.url()).pathname, '/login')
+    await p.getByLabel(/^Tu nombre/).fill('pepa')
+    await p.getByLabel('Token de acceso de la consola').fill(token)
+    await p.getByRole('button', { name: 'Entrar' }).click()
+    const row = p.locator('.v2-au-row', { hasText: 'pepa' }).first()
+    await row.waitFor({ timeout: 15000 })
+    assert.match(await row.innerText(), /nombre declarado/)
+    await p.getByText(/nadie lo verifica/).waitFor()
+    assert.deepEqual(cspErrors, [])
+    await ctx.close()
+  })
+
   console.log(`${passed} login browser checks passed`)
 } catch (error) {
   console.error(serverLog)
   throw error
 } finally {
   await browser?.close()
-  if (server && server.exitCode === null) {
-    const exited = new Promise((done) => server.once('exit', done))
-    server.kill()
-    await Promise.race([exited, new Promise((done) => setTimeout(done, 3000))])
-  }
+  await stopServer()
   rmSync(dir, { recursive: true, force: true })
 }
