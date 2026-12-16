@@ -19,10 +19,56 @@ import (
 )
 
 // isLoopback reports whether the address binds a loopback interface
-// only (the same rule the startup warnings and the -api-write refusal
-// apply).
+// only (the same rule the startup refusal, the warnings and the
+// -api-write refusal apply): 127.0.0.0/8, ::1 or "localhost". An empty
+// host (":7777") or 0.0.0.0 binds every interface.
 func isLoopback(addr string) bool {
-	return strings.HasPrefix(addr, "127.0.0.1:") || strings.HasPrefix(addr, "[::1]:")
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// bindAuthProblems lists the listeners that would open beyond loopback
+// with nothing to authenticate who talks to them. The ingest counts as
+// guarded by a shared token, per-sensor identities or enrollment (every
+// enrolled connection authenticates); the API by its bearer token. Each
+// entry is one sentence for the operator. getenv is os.Getenv outside
+// tests.
+func bindAuthProblems(o *options, getenv func(string) string) []string {
+	var out []string
+	ingestGuarded := o.token != "" || getenv("SF_INGEST_TOKEN") != "" ||
+		o.ingestIdentities != "" || getenv("SF_INGEST_IDENTITIES") != "" ||
+		o.enrollFile != "" || getenv("SF_ENROLL") != ""
+	if !isLoopback(o.addr) && !ingestGuarded {
+		out = append(out, fmt.Sprintf("the ingest listens on %s beyond loopback without authentication, so any host that reaches the port can inject events: set -token (or SF_INGEST_TOKEN), -ingest-identities or -enroll, or bind it to 127.0.0.1", o.addr))
+	}
+	if o.apiAddr != "0" && !isLoopback(o.apiAddr) && o.apiToken == "" && getenv("SF_API_TOKEN") == "" {
+		out = append(out, fmt.Sprintf("the API listens on %s beyond loopback without a token, so anything that reaches the port can read every event and alert: set -api-token (or SF_API_TOKEN), or bind it to 127.0.0.1", o.apiAddr))
+	}
+	return out
+}
+
+// checkBindAuth refuses to start a listener that would be open beyond
+// loopback without authentication. -allow-unauthenticated keeps the
+// old behaviour (start, and say it loudly) for an isolated network.
+func checkBindAuth(o *options, getenv func(string) string) error {
+	problems := bindAuthProblems(o, getenv)
+	if len(problems) == 0 {
+		return nil
+	}
+	if o.allowUnauthenticated {
+		for _, p := range problems {
+			fmt.Printf("[ENGINE] WARNING (-allow-unauthenticated): %s\n", p)
+		}
+		return nil
+	}
+	return fmt.Errorf("refusing to start: %s (or pass -allow-unauthenticated, only on an isolated network)", strings.Join(problems, "; "))
 }
 
 // suppressed reports whether the allowlist currently silences this

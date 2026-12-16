@@ -35,7 +35,7 @@ ENTRYPOINT ["/usr/local/bin/engine"]
 # SF_INGEST_TOKEN — the engine reads both as flag fallbacks), NOT baked
 # into the command line: process arguments are world-readable metadata
 # (docker inspect, /proc) and a token there is a leak by construction.
-# A container started without SF_API_TOKEN still binds its API to
-# 0.0.0.0 (container isolation gates exposure) exactly like before;
-# publishing the port to the host without a token is on the operator.
+# Both listeners bind every interface inside the container, so the
+# engine refuses to start without SF_INGEST_TOKEN and SF_API_TOKEN:
+#   docker run -e SF_API_TOKEN -e SF_INGEST_TOKEN -p 127.0.0.1:7777:7777 ...
 CMD ["-addr", ":7777", "-rules", "/opt/bluetardigrade/rules", "-sequences", "/opt/bluetardigrade/sequences", "-beacons", "/opt/bluetardigrade/beacons.yaml", "-thresholds", "/opt/bluetardigrade/thresholds.yaml", "-api", "0.0.0.0:7778", "-respond-audit", "/var/lib/bluetardigrade/respond-audit.jsonl", "-lifecycle", "/var/lib/bluetardigrade/alert-lifecycle.json"]

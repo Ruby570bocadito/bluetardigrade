@@ -1,6 +1,6 @@
 # bluetardigrade — build automation
 # Targets:
-#   make run-engine       start the detection engine (:7777)
+#   make run-engine       start the detection engine (127.0.0.1:7777)
 #   make build            build all Go binaries into bin/
 #   make test             run unit tests
 #   make build-sensor     build the Rust sensor (native target)
@@ -26,7 +26,7 @@ MODULE  := github.com/Ruby570bocadito/bluetardigrade
 all: build
 
 run-engine:
-	$(GO) run ./cmd/engine -addr :7777 -rules ./rules -v
+	$(GO) run ./cmd/engine -rules ./rules -v
 
 build:
 	$(GO) build -o $(BIN_DIR)/engine ./cmd/engine

@@ -143,7 +143,8 @@ The uninstaller stops the processes, removes the logon entries (HKCU Run and any
 
 ```bash
 make docker-build
-docker build -t bluetardigrade-engine . && docker run --rm -p 127.0.0.1:7777:7777 -p 127.0.0.1:7778:7778 bluetardigrade-engine
+docker build -t bluetardigrade-engine . && docker run --rm -p 127.0.0.1:7777:7777 -p 127.0.0.1:7778:7778 \
+  -e SF_API_TOKEN -e SF_INGEST_TOKEN bluetardigrade-engine
 ```
 
 The image is built from the repo `Dockerfile` (Go builder pinned in the Dockerfile, alpine
@@ -152,7 +153,10 @@ runtime, non-root user) and exposes TCP 7777 (NDJSON ingest) and 7778
 host can reach it). Connect actual sensors or import provider logs using
 `collector`; see [SOC integrations](SOC-INTEGRACIONES-E-INFORMES.md).
 
-For anything beyond a local lab, set a token and publish the ports
+Inside the container both listeners bind every interface, so the engine
+refuses to start without `SF_INGEST_TOKEN` and `SF_API_TOKEN` in the
+environment (export them before `docker run`; `-e NAME` passes them
+through without putting them on the command line). Publish the ports
 deliberately: see [Ingest authentication](#ingest-authentication-shared-token).
 
 ### Build from source
@@ -240,8 +244,9 @@ Everything the engine does is a flag with a safe default; everything secret can 
 
 | Flag | Default | Purpose |
 |------|---------|---------|
-| `-addr` | `127.0.0.1:7777` | NDJSON ingest listener (loopback unless you decide otherwise) |
-| `-api` | `127.0.0.1:7778` | local API — read endpoints + the alert triage write (`0` disables it) |
+| `-addr` | `127.0.0.1:7777` | NDJSON ingest listener (loopback unless you decide otherwise; beyond loopback it needs `-token`, `-ingest-identities` or `-enroll`, or the engine refuses to start) |
+| `-api` | `127.0.0.1:7778` | local API — read endpoints + the alert triage write (`0` disables it; beyond loopback it needs `-api-token`, or the engine refuses to start) |
+| `-allow-unauthenticated` | off | start anyway when a listener is beyond loopback without authentication (prints a warning per listener); only for an isolated network |
 | `-ad` | — | YAML config for the read-only Active Directory connector (LDAPS or explicit StartTLS with a configured CA, a least-privilege service account whose password lives in its own file, RFC 2696 paging and an object cap; requires `-store`); empty disables — see [Active Directory connector](#active-directory-connector-read-only) |
 | `-rules` | `./rules` | YAML rules directory (hot-reload aware) |
 | `-sequences` | `./sequences` | kill-chain sequences directory (correlator) |
@@ -1849,8 +1854,9 @@ path (no subcommand) and on `engine run`.
 
 | Flag | Default | Meaning |
 |------|---------|---------|
-| `-addr host:port` | `127.0.0.1:7777` | NDJSON ingest listen address (`0.0.0.0:7777` to accept remote sensors) |
-| `-api host:port` | `127.0.0.1:7778` | read-only HTTP API; `0` disables it |
+| `-addr host:port` | `127.0.0.1:7777` | NDJSON ingest listen address (`0.0.0.0:7777` to accept remote sensors, with `-token`, `-ingest-identities` or `-enroll`: without authentication beyond loopback the engine refuses to start) |
+| `-allow-unauthenticated` | off | start even when the ingest or the API listens beyond loopback without authentication; only for an isolated network |
+| `-api host:port` | `127.0.0.1:7778` | read-only HTTP API; `0` disables it; beyond loopback it needs `-api-token` (or `SF_API_TOKEN`), or the engine refuses to start |
 | `-rules dir` | `./rules` | rules directory (falls back to the directory next to the executable) |
 | `-sequences dir` | `./sequences` | kill-chain sequences directory for the correlator |
 | `-beacons file` | `./beacons.yaml` | beacon detector profiles (C2 call-home over `network.connect`; empty disables) |

@@ -90,6 +90,11 @@ func runEngine(o *options, interactive bool) error {
 	if err := validateIngestTLS(o); err != nil {
 		return err
 	}
+	// before any listener opens: beyond loopback, every listener must
+	// authenticate who talks to it
+	if err := checkBindAuth(o, os.Getenv); err != nil {
+		return err
+	}
 
 	lifeStore := openLifecycle(o)
 
