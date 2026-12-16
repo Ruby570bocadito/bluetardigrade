@@ -77,6 +77,9 @@ describe('readForensicBundle', () => {
 
     responder = () => new Response('{"error":"x"}', { status: 501 })
     expect((await readForensicBundle('0123456789abcdef')).kind).toBe('disabled')
+    // the same answer as the console's proxy hands it over: 200 plus the engine's status
+    responder = () => new Response('{"error":"x"}', { status: 200, headers: { 'x-sf-unarmed': '501' } })
+    expect((await readForensicBundle('0123456789abcdef')).kind).toBe('disabled')
 
     responder = () => new Response('boom', { status: 500 })
     expect((await readForensicBundle('0123456789abcdef')).kind).toBe('error')

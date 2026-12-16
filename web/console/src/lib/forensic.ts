@@ -8,6 +8,8 @@
 // anything else = transient transport error. The panel renders an
 // honest sentence for each instead of a generic "error".
 
+import { engineStatus } from './engine-unarmed'
+
 export type ForensicEvent = {
   id: string
   timestamp: string
@@ -133,9 +135,11 @@ export async function readForensicBundle(alertId: string): Promise<ForensicResul
       signal: AbortSignal.timeout(6000),
       cache: 'no-store',
     })
-    if (res.status === 404) return { kind: 'missing' }
-    if (res.status === 501) return { kind: 'disabled' }
-    if (!res.ok) return { kind: 'error' }
+    // a disabled capture reaches here as a 200 carrying the engine's 501
+    const status = engineStatus(res)
+    if (status === 404) return { kind: 'missing' }
+    if (status === 501) return { kind: 'disabled' }
+    if (!res.ok || status !== res.status) return { kind: 'error' }
     const bundle = normalizeBundle(await res.json(), alertId)
     if (!bundle) return { kind: 'error' }
     return { kind: 'bundle', bundle }
