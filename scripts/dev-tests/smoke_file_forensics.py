@@ -97,8 +97,10 @@ def main():
                 for index, (name, path) in enumerate(samples, 1):
                     value = event("file.write", 1000 + index, name, file={"path": path, "hashes": {"sha256": "fixture-hash"}})
                     expected[f"d4e5f607-100{index}-4a00-8000-00000000000{index}"] = value
+                # a script, not a shortcut: installers drop .lnk files in
+                # Startup too, so those go to a low rule of their own
                 startup = event("file.write", 1100, "explorer.exe",
-                                file={"path": r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\fixture.lnk"})
+                                file={"path": r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\fixture.vbs"})
                 expected["a04b5c73-8d9e-4fa0-c1b2-3d4e5f6a7b80"] = startup
                 with socket.create_connection(("127.0.0.1", ingest_port), timeout=3) as sock:
                     sock.sendall(b"AUTH fixture-ingest-token\n")
