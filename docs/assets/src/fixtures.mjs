@@ -1,6 +1,6 @@
-// Contract-true engine fixtures shared by the capture and demo-recording
-// scripts (capture_console.mjs, record_demo.mjs): the same route
-// interception as scripts/dev-tests/check_console_browser.mjs. Engine
+// Contract-true engine fixtures of the screenshot script
+// (capture_console.mjs): the same route interception as
+// scripts/dev-tests/check_console_browser.mjs. Engine
 // responses follow the OpenAPI shapes; hosts are LAB-*, sources are
 // simulate, so the console labels the window as demo data.
 
