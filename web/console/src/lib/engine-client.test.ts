@@ -81,6 +81,14 @@ describe('bounded requests and optional surfaces', () => {
     stub(async () => { throw new Error('network') })
     expect(await readOptionalEngineJson('/api/engine', '/api/respond/state', signal())).toBeUndefined()
   })
+  test('an unarmed surface the proxy answered as 200 keeps its engine status', async () => {
+    const unarmed = (status: number) => new Response('{"error":"not armed"}', { status: 200, headers: { 'x-sf-unarmed': String(status) } })
+    stub(async () => unarmed(404))
+    expect(await readOptionalEngineJson('/api/engine', '/api/respond/state', signal())).toBeNull()
+    stub(async () => unarmed(501))
+    expect(await readOptionalEngineJson('/api/engine', '/api/settings/ad', signal())).toBeUndefined()
+    await expect(readEngineJson('/api/engine', '/api/settings/ad', signal())).rejects.toThrow()
+  })
   test('display endpoints exclude userinfo, secret paths and query strings', () => {
     expect(engineDisplayEndpoint('https://user:secret@engine.example/private?token=hidden')).toBe('https://engine.example')
     expect(engineDisplayEndpoint('/api/engine')).toBe('proxy local · /api/engine')

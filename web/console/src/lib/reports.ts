@@ -8,6 +8,7 @@
 import { engineCall, type EngineResult } from './engine-writes'
 import { downloadText } from './chart-export'
 import { engineApiBase } from './engine-client'
+import { engineStatus } from './engine-unarmed'
 
 export type ReportKind = 'executive' | 'incident' | 'fleet' | 'soc'
 
@@ -142,9 +143,10 @@ export async function downloadReport(query: ReportQuery, format: 'json' | 'csv')
     // through the engine proxy, like every other engine read (reportPath is
     // the engine-side path; alone it reached no route of the console)
     const res = await fetch(engineApiBase() + reportPath(query, format), { cache: 'no-store', signal: AbortSignal.timeout(15000) })
-    if (!res.ok) {
+    const status = engineStatus(res)
+    if (!res.ok || status !== res.status) {
       const text = await res.text().catch(() => '')
-      return { ok: false, error: `HTTP ${res.status}${text ? `: ${text.trim().slice(0, 200)}` : ''}` }
+      return { ok: false, error: `HTTP ${status}${text ? `: ${text.trim().slice(0, 200)}` : ''}` }
     }
     const body = format === 'json' ? JSON.stringify(await res.json(), null, 2) : await res.text()
     const filename = `${query.kind}-${downloadStamp()}.${format}`

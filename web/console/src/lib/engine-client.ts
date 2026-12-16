@@ -1,5 +1,6 @@
 import { stringMap, observedNetwork } from './source-observation'
 import { severityOf, type SfAlert } from './console-types'
+import { engineStatus } from './engine-unarmed'
 
 // Fetches are bounded and linked to the provider lifetime. A stalled
 // connection must not leave the console live forever or pile up polls.
@@ -27,7 +28,9 @@ export async function readEngineJson<T>(base: string, path: string, lifetime: Ab
   try {
     const response = await fetch(base + path, { signal: controller.signal, cache: 'no-store' })
     if (response.status === 401) await signInAgainIfSessionEnded(response)
-    if (!response.ok) throw new EngineHttpError(path, response.status)
+    // a surface that is not armed arrives as 200 with the engine's status
+    const status = engineStatus(response)
+    if (!response.ok || status !== response.status) throw new EngineHttpError(path, status)
     return (await response.json()) as T
   } finally {
     clearTimeout(timer)

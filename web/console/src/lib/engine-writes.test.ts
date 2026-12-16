@@ -65,3 +65,11 @@ test('eventSha256 collects valid image and file digests once', () => {
   expect(eventSha256({ process: { pid: 1, name: 'x', hashes: { sha256: 'nope' } } })).toEqual([])
   expect(eventSha256(undefined)).toEqual([])
 })
+
+describe('surfaces that are not armed', () => {
+  test('a 200 carrying the engine status reads as that status, with the engine sentence', async () => {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ error: 'las notificaciones no están armadas' }), { status: 200, headers: { 'x-sf-unarmed': '501' } })) as unknown as typeof fetch
+    expect(await engineCall('GET', '/api/settings/notify')).toEqual({ ok: false, status: 501, error: 'las notificaciones no están armadas' })
+  })
+})
