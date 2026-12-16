@@ -211,7 +211,7 @@ export function AlertDetail({
         </section>
       )}
 
-      <TriageBox alert={alert} />
+      <TriageBox alert={alert} onNotice={onNotice} />
       <AssignBox alert={alert} />
 
       <nav className="v2-detail-links" aria-label={t.closeDetail}>

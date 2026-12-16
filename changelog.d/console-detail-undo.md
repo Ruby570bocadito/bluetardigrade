@@ -1,0 +1,1 @@
+- **Closing an alert from its detail can be undone.** «Cerrar», «Reconocer» and «Reabrir» in the alert panel applied at once with no way back but a second click, unlike the queue's bulk actions. The panel now shows the same notice with **Deshacer**, which puts the alert back in the state it had.
