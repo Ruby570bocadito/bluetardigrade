@@ -1,5 +1,5 @@
 // Accessibility regression of the built console (POL-8): axe-core with
-// the WCAG 2.x ruleset over the console views, in dark and light themes,
+// the WCAG 2.x ruleset over the console views, in the command center's dark theme,
 // against contract-true engine fixtures (same interception approach as
 // check_console_browser.mjs; no running Go engine is contacted).
 //
@@ -149,24 +149,19 @@ function fixtureEngine(page) {
 }
 
 // ------------------------------------------------------------------- run
+// every section of the command center and the tabs that draw their own
+// page (the command center has one dark theme)
 const VIEWS = [
-  { view: 'panel', theme: 'dark' }, { view: 'panel', theme: 'light' },
-  { view: 'estado', theme: 'dark' }, { view: 'estado', theme: 'light' },
-  { view: 'flujo', theme: 'dark' },
-  { view: 'alertas', theme: 'dark' }, { view: 'alertas', theme: 'light' },
-  { view: 'incidentes', theme: 'dark' },
-  { view: 'equipos', theme: 'dark' }, { view: 'equipos', theme: 'light' },
-  { view: 'reglas', theme: 'dark' }, { view: 'reglas', theme: 'light' },
-  { view: 'cadenas', theme: 'dark' },
-  { view: 'inteligencia', theme: 'dark' },
-  { view: 'supresiones', theme: 'dark' },
-  { view: 'probador', theme: 'dark' },
-  { view: 'respuesta', theme: 'dark' },
-  { view: 'analista', theme: 'dark' },
-  { view: 'ajustes', theme: 'dark' }, { view: 'ajustes', theme: 'light' },
-  // the phone view (app/clasica/movil) is its own page, not a ?view= of the shell
-  { view: 'movil', path: '/clasica/movil', theme: 'dark' }, { view: 'movil', path: '/clasica/movil', theme: 'light' },
-]
+  '/', '/alertas', '/alertas?vista=tablero', '/incidentes',
+  '/investigar', '/investigar?modo=sql',
+  '/equipos', '/equipos?vista=silenciosos', '/equipos?vista=alta',
+  '/directorio',
+  '/deteccion', '/deteccion?vista=cobertura', '/deteccion?vista=cadenas', '/deteccion?vista=probador',
+  '/deteccion?vista=supresiones', '/deteccion?vista=validacion', '/deteccion?vista=indicadores',
+  '/respuesta', '/informes', '/informes?vista=analista',
+  '/analitica', '/analitica?vista=actividad',
+  '/plataforma', '/ajustes', '/ajustes?vista=mi-cuenta', '/noc',
+].map((path) => ({ view: path, path, theme: 'dark' }))
 
 let server
 let browser
@@ -196,14 +191,8 @@ try {
   await page.addInitScript(axeSource)
 
   for (const { view, path, theme } of VIEWS) {
-    await page.addInitScript(([t]) => localStorage.setItem('bt-theme', t), [theme])
-    if (path) {
-      await page.goto(`${base}${path}`, { waitUntil: 'networkidle' })
-      await page.locator('#console-main').waitFor({ timeout: 15_000 })
-    } else {
-      await page.goto(`${base}/clasica?view=${view}`, { waitUntil: 'networkidle' })
-      await page.waitForFunction((v) => (new URLSearchParams(location.search).get('view') || 'panel') === v, view, { timeout: 15_000 })
-    }
+    await page.goto(`${base}${path}`, { waitUntil: 'load' })
+    await page.locator('#v2-content').waitFor({ timeout: 15_000 })
     // let the first poll and the chart layouts land
     await page.waitForTimeout(2500)
     const result = await page.evaluate(async ([tags, strict]) => {

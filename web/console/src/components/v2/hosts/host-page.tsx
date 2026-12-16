@@ -9,6 +9,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { ArrowLeft, MagnifyingGlass } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useEngine } from '@/components/providers/engine-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { buildEntityGraph } from '@/lib/entity-graph'
 import { alertKey } from '@/lib/engine-client'
 import { formatDateTime, type SfEvent } from '@/lib/console-types'
 import type { YaraStatus } from '@/lib/fleet'
@@ -22,6 +24,8 @@ import { ProcessTree } from '../investigate/process-tree'
 import { BaselinePanel } from './baseline-panel'
 import { StatusPill } from './parts'
 import { SensorCard } from './sensor-card'
+import { CasePicker } from '../alerts/case-picker'
+import { EntityGraphView, GraphLegend } from '../entity-graph'
 
 const SEVS = ['critical', 'high', 'medium', 'low', 'info'] as const
 
@@ -77,6 +81,10 @@ export function HostPage({
   const own = useMemo(() => events.filter((e) => e.host.toLowerCase() === host.toLowerCase()), [events, host])
   const ownAlerts = useMemo(() => alerts.filter((a) => a.host.toLowerCase() === host.toLowerCase()), [alerts, host])
   const bySev = alertsBySeverity(alerts, host)
+  const me = useConsoleUser()
+  // the host's alerts still on the queue, for a case opened from here
+  const openOwn = useMemo(() => ownAlerts.filter((a) => a.status !== 'closed' && a.id), [ownAlerts])
+  const graph = useMemo(() => (tab === 'grafo' ? buildEntityGraph(ownAlerts, own) : null), [tab, ownAlerts, own])
   const hostToken: QueryToken = { field: 'host', value: host, negate: false }
   const investigate = (more: QueryToken[] = [], mode: 'flujo' | 'arbol' = 'flujo') => v2InvestigateLink(formatQuery([hostToken, ...more], lang), mode)
   const openEvent = (ev: SfEvent) => window.location.assign(`${investigate()}&evento=${encodeURIComponent(ev.id)}`)
@@ -164,6 +172,12 @@ export function HostPage({
             {own.length ? <HostTimeline events={own} alerts={alerts} host={host} tokens={[]} selectedId={null} onSelect={openEvent} /> : <Empty title={t.noEvents} />}
           </div>
         )}
+        {tab === 'alertas' && openOwn.length > 0 && !me.pending && me.can_triage && (
+          <div className="v2-hostpage-case">
+            <span className="v2-dim v2-small">{t.caseFromHost(openOwn.length)}</span>
+            <CasePicker alerts={openOwn} onNotice={(n) => onNotice(n.message)} />
+          </div>
+        )}
         {tab === 'alertas' &&
           (ownAlerts.length === 0 ? (
             <Empty title={t.noAlerts} />
@@ -182,6 +196,17 @@ export function HostPage({
                   </li>
                 ))}
             </ul>
+          ))}
+        {tab === 'grafo' &&
+          graph &&
+          (graph.nodes.length < 2 ? (
+            <Empty title={dict.hosts.graphCard.emptyTitle}>{dict.hosts.graphCard.emptyHint}</Empty>
+          ) : (
+            <div className="v2-hostpage-graph">
+              <p className="v2-dim v2-small">{dict.hosts.graphCard.subtitle}</p>
+              <GraphLegend graph={graph} />
+              <EntityGraphView graph={graph} height={460} ariaLabel={dict.hosts.graphCard.aria(host)} />
+            </div>
           ))}
         {tab === 'procesos' && <ProcessTree events={own} alerts={alerts} host={host} focusPid={null} tokens={[]} selectedId={null} onSelect={openEvent} />}
         {tab === 'red' && <NetworkView events={own} alerts={alerts} onPivot={(tok) => window.location.assign(investigate([tok]))} />}

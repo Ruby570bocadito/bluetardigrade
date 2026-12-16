@@ -90,7 +90,13 @@ describe('chains and suppressions', () => {
       { label: 'PowerShell con comando codificado', ruleId: 'ps-enc', ruleIds: ['ps-enc'], alternatives: [] },
       { label: 'Volcado de LSASS', ruleId: 'lsass', ruleIds: ['lsass', 'vss'], alternatives: [{ label: 'Borrado de instantáneas VSS', ruleId: 'vss' }] },
     ])
-    expect(c).toMatchObject({ completions: 1, lastCompleted: ago(0.5) })
+    expect(c).toMatchObject({ completions: 1, lastCompleted: ago(0.5), unarmed: [] })
+  })
+
+  test('a step no loaded rule can complete leaves the chain unable to fire', () => {
+    const [c] = chainRows([{ ...SEQ[0], steps: ['ps-enc', 'regla-no-cargada'], step_rules: undefined }], RULES, [])
+    expect(c.unarmed).toEqual([1])
+    expect(c.steps[1]).toMatchObject({ label: 'regla-no-cargada', ruleIds: [] })
   })
 
   test('active first by time left, permanent ones without end, expired last', () => {

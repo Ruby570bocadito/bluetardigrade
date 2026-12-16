@@ -4,7 +4,7 @@
 // or, failing that, from the forensic snapshot), the terminate request,
 // the attempts already made from it, the reputation of what it touched
 // and what the engine froze on that host when it fired.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfAlert, SfEvent, SfRespondRecord } from '@/lib/console-types'
@@ -38,6 +38,13 @@ export function AlertResponse({
   const { dict } = useI18n()
   const t = dict.v2.respondView
   const [forensic, setForensic] = useState<ForensicSlot>('idle')
+  // the evidence belongs to one alert: another alert starts empty, and a
+  // late answer for the previous one is dropped instead of shown here
+  const current = useRef(alert?.id)
+  useEffect(() => {
+    current.current = alert?.id
+    setForensic('idle')
+  }, [alert?.id])
 
   const back = (
     <button type="button" className="v2-link v2-back" onClick={onBack}>
@@ -54,8 +61,11 @@ export function AlertResponse({
     )
 
   const loadForensic = () => {
+    const asked = alert.id
     setForensic('loading')
-    void readForensicBundle(alert.id ?? '').then(setForensic)
+    void readForensicBundle(asked ?? '').then((result) => {
+      if (current.current === asked) setForensic(result)
+    })
   }
   // without the event in memory the snapshot may still name the process
   const frozen = typeof forensic === 'object' && forensic.kind === 'bundle' ? forensic.bundle.timeline.find((e) => e.id === alert.event_id) : undefined

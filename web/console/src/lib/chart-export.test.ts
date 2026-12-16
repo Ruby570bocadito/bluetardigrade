@@ -11,8 +11,7 @@ import {
   inlineSvgStyles,
   slugFileName,
   tableToCsv,
-  type InlineNode,
-} from './chart-export'
+  type InlineNode, domStyleOf } from './chart-export'
 
 describe('csvCell', () => {
   test('leaves plain values untouched', () => {
@@ -161,5 +160,19 @@ describe('inlineSvgStyles', () => {
     const original = fakeNode({}, [fakeNode(), fakeNode()])
     const clone = fakeNode()
     expect(() => inlineSvgStyles(original, clone, fakeStyleOf({ fill: '#fff' }))).not.toThrow()
+  })
+})
+
+describe('style reader of the DOM export', () => {
+  test('reads the element behind an adapter, and a plain element as it is', () => {
+    const seen: unknown[] = []
+    const reader = domStyleOf((el) => {
+      seen.push(el)
+      return {} as CSSStyleDeclaration
+    })
+    const element = { tagName: 'rect' }
+    reader({ element } as unknown as Element)
+    reader(element as unknown as Element)
+    expect(seen).toEqual([element, element])
   })
 })

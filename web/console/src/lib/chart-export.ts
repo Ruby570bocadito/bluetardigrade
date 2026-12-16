@@ -113,13 +113,22 @@ export function downloadText(text: string, filename: string, mime: string): void
 
 // ---------- serialization and PNG (DOM wiring) ----------
 
-/** Adapter from a live DOM element onto the structural contract. */
-function toInlineNode(element: Element): InlineNode {
+/** Adapter from a live DOM element onto the structural contract; it keeps
+ * the element, because only a real element has a computed style. */
+type DomInlineNode = InlineNode & { element: Element }
+
+function toInlineNode(element: Element): DomInlineNode {
   return {
+    element,
     children: Array.from(element.children, toInlineNode),
     getAttribute: (name) => element.getAttribute(name),
     setAttribute: (name, value) => element.setAttribute(name, value),
   }
+}
+
+/** The style reader the inliner calls with an adapter: read the element behind it. */
+export function domStyleOf(styleOf: StyleReader): StyleReader {
+  return (node) => styleOf((node as unknown as Partial<DomInlineNode>).element ?? node)
 }
 
 export function serializeChartSvg(svg: SVGSVGElement, styleOf: StyleReader, background: string | null): string {
@@ -134,7 +143,7 @@ export function serializeChartSvg(svg: SVGSVGElement, styleOf: StyleReader, back
     clone.setAttribute('height', String(rect.height || Number(viewBox?.split(/\s+/)[3]) || 360))
   }
   clone.setAttribute('preserveAspectRatio', svg.getAttribute('preserveAspectRatio') ?? 'xMidYMid meet')
-  inlineSvgStyles(toInlineNode(svg), toInlineNode(clone), styleOf)
+  inlineSvgStyles(toInlineNode(svg), toInlineNode(clone), domStyleOf(styleOf))
   // Literal fallbacks for the sequential/series ramp when computed styles
   // are unavailable (e.g. pre-render serialization).
   if (!clone.getAttribute('fill')) clone.setAttribute('fill', 'none')

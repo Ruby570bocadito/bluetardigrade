@@ -13,6 +13,7 @@ export const V2_SECTIONS = [
   { id: 'deteccion', href: '/deteccion', chord: 't' },
   { id: 'respuesta', href: '/respuesta', chord: 'r' },
   { id: 'informes', href: '/informes', chord: 'o' },
+  { id: 'analitica', href: '/analitica', chord: 'l' },
   { id: 'plataforma', href: '/plataforma', chord: 'p' },
   { id: 'ajustes', href: '/ajustes', chord: 's' },
 ] as const

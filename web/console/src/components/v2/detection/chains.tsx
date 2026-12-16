@@ -19,7 +19,7 @@ export function Chains({ chains, now, onOpen }: { chains: ChainRow[]; now: numbe
   return (
     <div className="v2-chains">
       <h2 className="v2-sr-only">{t.chainsTitle}</h2>
-      {chains.map(({ seq, steps, lastCompleted, completions }) => (
+      {chains.map(({ seq, steps, lastCompleted, completions, unarmed }) => (
         <article key={seq.id} className="v2-chain" aria-labelledby={`v2-chain-${seq.id}`}>
           <header>
             <SevPill sev={seq.severity} />
@@ -28,6 +28,11 @@ export function Chains({ chains, now, onOpen }: { chains: ChainRow[]; now: numbe
             <span className="v2-tag">{seq.scope === 'user' ? t.chainScope.user(seq.min_hosts ?? 2) : t.chainScope.host}</span>
           </header>
           {seq.description && <p className="v2-small v2-dim">{seq.description}</p>}
+          {unarmed.length > 0 && (
+            <p className="v2-chain-warn" role="note">
+              {t.chainUnarmed(unarmed.map((i) => i + 1))}
+            </p>
+          )}
           <ol className="v2-chain-steps">
             {steps.map((s, i) => (
               <Fragment key={i}>
@@ -36,7 +41,7 @@ export function Chains({ chains, now, onOpen }: { chains: ChainRow[]; now: numbe
                     <ArrowRight />
                   </li>
                 )}
-                <li className="v2-chain-step">
+                <li className="v2-chain-step" data-unarmed={unarmed.includes(i)}>
                   <span className="v2-mono v2-chain-n">{i + 1}</span>
                   <span className="v2-chain-opts">
                     {s.ruleId ? (

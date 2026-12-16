@@ -11,6 +11,7 @@ import {
   ArrowSquareOut,
   ArrowUpRight,
   Briefcase,
+  ChartBar,
   Crosshair,
   Desktop,
   FileText,
@@ -50,6 +51,7 @@ const ICONS: Record<SectionId, ComponentType<IconProps>> = {
   deteccion: Crosshair,
   respuesta: Lightning,
   informes: FileText,
+  analitica: ChartBar,
   plataforma: Pulse,
   ajustes: GearSix,
 }
