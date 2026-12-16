@@ -1276,7 +1276,7 @@ export const dictEn: Dict = {
       colIdentity: 'Identity',
       statusOnline: 'online',
       statusSilent: 'silent',
-      statusIdle: 'idle',
+      statusIdle: 'no recent data',
     },
     soc: {
       kpiCreated: 'Alerts created',
@@ -1431,8 +1431,8 @@ export const dictEn: Dict = {
     },
     donutFleet: {
       online: 'Online',
-      silent: 'No signal',
-      idle: 'Idle',
+      silent: 'Sensor silent',
+      idle: 'No recent data',
       title: 'Fleet by state',
       subtitleHosts: (n: number): string => `${n} hosts in the engine inventory`,
       subtitleApi: 'Engine inventory',
@@ -2023,7 +2023,7 @@ export const dictEn: Dict = {
     searchAria: 'Search hosts',
     searchPlaceholder: 'search hosts',
     statusGroupAria: 'Filter hosts by status',
-    statusTabs: { all: 'All', online: 'Online', silent: 'No signal', idle: 'Idle' },
+    statusTabs: { all: 'All', online: 'Online', silent: 'Sensor silent', idle: 'No recent data' },
     groupLabel: 'Group',
     allGroups: 'All groups',
     noGroup: 'No group',
@@ -2087,7 +2087,7 @@ export const dictEn: Dict = {
   // hosts” dialog (fleet-parts.tsx). Engine data (kind/os/capture,
   // identity, peers, enrollment hint) travels verbatim.
   fleet: {
-    status: { online: 'online', silent: 'no signal', idle: 'idle' },
+    status: { online: 'online', silent: 'sensor silent', idle: 'no recent data' },
     // YARA pack (M-3): the sha the sensor declares in its heartbeat
     // against the one the engine publishes. Literal states, no guessing.
     yara: {
@@ -2494,7 +2494,14 @@ export const dictEn: Dict = {
       openCritical: (n: number): string => (n === 1 ? '1 critical' : `${n} critical`),
       openNone: 'None critical',
       hosts: 'Hosts online',
-      hostsSub: (silent: number): string => (silent === 0 ? 'All reporting' : silent === 1 ? '1 silent' : `${silent} silent`),
+      hostsSub: (k: { online: number; silent: number; idle: number; total: number }): string =>
+        k.silent > 0
+          ? k.silent === 1 ? '1 with a silent sensor' : `${k.silent} with a silent sensor`
+          : k.online === k.total
+            ? 'All online'
+            : k.online === 0
+              ? 'None sent data in 10 min'
+              : `${k.idle} without recent data`,
       hostsOff: 'Inventory not enabled',
       hostsNone: 'No host connected yet',
       risk: 'Top risk',
@@ -2543,8 +2550,8 @@ export const dictEn: Dict = {
       title: 'Sensors',
       subtitle: 'Hosts sending telemetry to the engine',
       online: 'Online',
-      silent: 'Silent',
-      idle: 'Idle',
+      silent: 'Sensor silent',
+      idle: 'No recent data',
       off: 'The host inventory is not enabled on the engine.',
       none: 'No sensor connected yet',
       noneSub: 'Once you install the sensor on a host, its heartbeat shows up here.',
@@ -2951,7 +2958,7 @@ export const dictEn: Dict = {
       exTopRules: 'Busiest rules',
       exFleet: 'Fleet status',
       triage: { new: 'New', acknowledged: 'Acknowledged', closed: 'Closed' } as Record<string, string>,
-      fleetStates: { online: 'online', silent: 'silent', idle: 'idle' },
+      fleetStates: { online: 'online', silent: 'sensor silent', idle: 'no recent data' },
       fleetOff: 'The fleet inventory is not active on this engine.',
       notPersistent: 'Cases are not kept on disk by this engine: they are lost when it restarts.',
       noAlerts: 'No alert in the window.',
@@ -2965,10 +2972,10 @@ export const dictEn: Dict = {
       socByOperator: 'Triage decisions per operator',
       socLegend: { created: 'Created', acknowledged: 'Acknowledged', closed: 'Closed' },
       socDayAria: (day: string, c: number, a: number, cl: number) => `${day}: ${c} created, ${a} acknowledged, ${cl} closed`,
-      flStates: { total: 'Hosts', online: 'Online', silent: 'Silent', idle: 'Idle', quiet: 'No signal in the window' },
+      flStates: { total: 'Hosts', online: 'Online', silent: 'Sensor silent', idle: 'No recent data', quiet: 'No signal in the window' },
       flCols: { host: 'Host', status: 'Status', first: 'First signal', last: 'Last signal', events: 'Events in the window', version: 'Sensor', identity: 'Identity' },
       flQuiet: 'no signal',
-      flStatus: { online: 'Online', silent: 'Silent', idle: 'Idle' } as Record<string, string>,
+      flStatus: { online: 'Online', silent: 'Sensor silent', idle: 'No recent data' } as Record<string, string>,
       incPick: 'Case',
       incNone: 'There are no cases',
       incAlerts: (n: number) => `Alerts of the case (${n})`,
@@ -3391,7 +3398,7 @@ export const dictEn: Dict = {
       pageTitle: 'Hosts · bluetardigrade',
       viewsAria: 'Fleet views',
       views: { inventario: 'Inventory', riesgo: 'Risk map', silenciosos: 'Silent', grupos: 'Groups', relaciones: 'Relationships', alta: 'Enrollment' },
-      status: { online: 'Online', silent: 'Silent', idle: 'Idle', unknown: 'Not in inventory' },
+      status: { online: 'Online', silent: 'Sensor silent', idle: 'No recent data', unknown: 'Not in inventory' },
       statusAll: 'All',
       statusAria: 'Status',
       groupAll: 'All groups',

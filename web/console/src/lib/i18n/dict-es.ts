@@ -1311,7 +1311,7 @@ export const dictEs = {
       colIdentity: 'Identidad',
       statusOnline: 'en línea',
       statusSilent: 'sin señal',
-      statusIdle: 'inactivo',
+      statusIdle: 'sin datos recientes',
     },
     soc: {
       kpiCreated: 'Alertas creadas',
@@ -1472,8 +1472,8 @@ export const dictEs = {
     },
     donutFleet: {
       online: 'En línea',
-      silent: 'Sin señal',
-      idle: 'Inactivos',
+      silent: 'Sin señal del sensor',
+      idle: 'Sin datos recientes',
       title: 'Flota por estado',
       subtitleHosts: (n: number): string => `${n} equipos en el inventario del motor`,
       subtitleApi: 'Inventario del motor',
@@ -2068,7 +2068,7 @@ export const dictEs = {
     searchAria: 'Buscar equipo',
     searchPlaceholder: 'buscar equipo',
     statusGroupAria: 'Filtrar equipos por estado',
-    statusTabs: { all: 'Todos', online: 'En línea', silent: 'Sin señal', idle: 'Inactivos' },
+    statusTabs: { all: 'Todos', online: 'En línea', silent: 'Sin señal del sensor', idle: 'Sin datos recientes' },
     groupLabel: 'Grupo',
     allGroups: 'Todos los grupos',
     noGroup: 'Sin grupo',
@@ -2132,7 +2132,7 @@ export const dictEs = {
   // el diálogo «Añadir equipos» (fleet-parts.tsx). Los datos del motor
   // (kind/os/capture, identidad, peers, hint del alta) viajan literales.
   fleet: {
-    status: { online: 'en línea', silent: 'sin señal', idle: 'inactivo' },
+    status: { online: 'en línea', silent: 'sin señal del sensor', idle: 'sin datos recientes' },
     // Lote YARA (M-3): el sha que el sensor declara en su latido contra
     // el que publica el motor. Estados literales: nada se infiere.
     yara: {
@@ -2542,7 +2542,16 @@ export const dictEs = {
       openCritical: (n: number): string => (n === 1 ? '1 crítica' : `${n} críticas`),
       openNone: 'Ninguna crítica',
       hosts: 'Equipos en línea',
-      hostsSub: (silent: number): string => (silent === 0 ? 'Todos con señal' : silent === 1 ? '1 sin señal' : `${silent} sin señal`),
+      // silent: the sensor promised heartbeats and stopped; idle: no sensor
+      // reports health and nothing arrived in the last 10 minutes
+      hostsSub: (k: { online: number; silent: number; idle: number; total: number }): string =>
+        k.silent > 0
+          ? k.silent === 1 ? '1 con el sensor sin señal' : `${k.silent} con el sensor sin señal`
+          : k.online === k.total
+            ? 'Todos en línea'
+            : k.online === 0
+              ? 'Ninguno ha enviado datos en 10 min'
+              : `${k.idle} sin datos recientes`,
       hostsOff: 'Inventario no activado',
       hostsNone: 'Ningún equipo conectado todavía',
       risk: 'Riesgo máximo',
@@ -2591,8 +2600,8 @@ export const dictEs = {
       title: 'Sensores',
       subtitle: 'Equipos que envían telemetría al motor',
       online: 'En línea',
-      silent: 'Sin señal',
-      idle: 'Inactivos',
+      silent: 'Sin señal del sensor',
+      idle: 'Sin datos recientes',
       off: 'El inventario de equipos no está activado en el motor.',
       none: 'Ningún sensor conectado todavía',
       noneSub: 'Cuando instales el sensor en un equipo, su latido aparecerá aquí.',
@@ -2999,7 +3008,7 @@ export const dictEs = {
       exTopRules: 'Reglas que más saltan',
       exFleet: 'Estado de la flota',
       triage: { new: 'Nuevas', acknowledged: 'Reconocidas', closed: 'Cerradas' } as Record<string, string>,
-      fleetStates: { online: 'en línea', silent: 'silenciosos', idle: 'inactivos' },
+      fleetStates: { online: 'en línea', silent: 'sin señal del sensor', idle: 'sin datos recientes' },
       fleetOff: 'El inventario de la flota no está activo en este motor.',
       notPersistent: 'Los casos no se guardan en disco en este motor: se pierden al reiniciarlo.',
       noAlerts: 'Ninguna alerta en la ventana.',
@@ -3013,10 +3022,10 @@ export const dictEs = {
       socByOperator: 'Decisiones de triaje por operador',
       socLegend: { created: 'Creadas', acknowledged: 'Reconocidas', closed: 'Cerradas' },
       socDayAria: (day: string, c: number, a: number, cl: number) => `${day}: ${c} creadas, ${a} reconocidas, ${cl} cerradas`,
-      flStates: { total: 'Equipos', online: 'En línea', silent: 'Silenciosos', idle: 'Inactivos', quiet: 'Sin señal en la ventana' },
+      flStates: { total: 'Equipos', online: 'En línea', silent: 'Sin señal del sensor', idle: 'Sin datos recientes', quiet: 'Sin señal en la ventana' },
       flCols: { host: 'Equipo', status: 'Estado', first: 'Primera señal', last: 'Última señal', events: 'Eventos en la ventana', version: 'Sensor', identity: 'Identidad' },
       flQuiet: 'sin señal',
-      flStatus: { online: 'En línea', silent: 'Silencioso', idle: 'Inactivo' } as Record<string, string>,
+      flStatus: { online: 'En línea', silent: 'Sin señal del sensor', idle: 'Sin datos recientes' } as Record<string, string>,
       incPick: 'Caso',
       incNone: 'No hay casos',
       incAlerts: (n: number) => `Alertas del caso (${n})`,
@@ -3440,7 +3449,7 @@ export const dictEs = {
       pageTitle: 'Equipos · bluetardigrade',
       viewsAria: 'Vistas de la flota',
       views: { inventario: 'Inventario', riesgo: 'Mapa de riesgo', silenciosos: 'Silenciosos', grupos: 'Grupos', relaciones: 'Relaciones', alta: 'Alta de equipos' },
-      status: { online: 'En línea', silent: 'Silencioso', idle: 'Inactivo', unknown: 'Sin inventario' },
+      status: { online: 'En línea', silent: 'Sin señal del sensor', idle: 'Sin datos recientes', unknown: 'Sin inventario' },
       statusAll: 'Todos',
       statusAria: 'Estado',
       groupAll: 'Todos los grupos',

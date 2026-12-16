@@ -70,8 +70,16 @@ export function KpiTiles({ kpis }: { kpis: HomeKpis }) {
             </>
           )
         }
-        sub={kpis.hostsSilent === null ? t.hostsOff : kpis.hostsTotal === 0 ? t.hostsNone : t.hostsSub(kpis.hostsSilent)}
-        tone={kpis.hostsSilent ? 'warn' : kpis.hostsSilent === 0 && kpis.hostsTotal ? 'ok' : 'muted'}
+        sub={
+          kpis.hostsSilent === null || kpis.hostsOnline === null || kpis.hostsTotal === null
+            ? t.hostsOff
+            : kpis.hostsTotal === 0
+              ? t.hostsNone
+              : t.hostsSub({ online: kpis.hostsOnline, silent: kpis.hostsSilent, idle: kpis.hostsIdle ?? 0, total: kpis.hostsTotal })
+        }
+        // green only when every host is online: a silent sensor warns, hosts
+        // without recent data are neither good nor bad news
+        tone={kpis.hostsSilent ? 'warn' : kpis.hostsTotal && kpis.hostsOnline === kpis.hostsTotal ? 'ok' : 'muted'}
       />
       <Tile
         label={t.risk}

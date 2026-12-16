@@ -63,6 +63,7 @@ export type HomeKpis = {
   hostsOnline: number | null
   hostsTotal: number | null
   hostsSilent: number | null
+  hostsIdle: number | null
   topRisk: { host: string; score: number; level: RiskLevel } | null
   rules: number
   tacticsCovered: number
@@ -86,6 +87,7 @@ export function homeKpis(
     hostsOnline: fleet?.enabled ? fleet.online : null,
     hostsTotal: fleet?.enabled ? fleet.hosts.length : null,
     hostsSilent: fleet?.enabled ? fleet.silent : null,
+    hostsIdle: fleet?.enabled ? fleet.idle : null,
     topRisk: top ? { host: top.host, score: top.score, level: riskLevel(top.score) } : null,
     rules: stats?.rules_count ?? rules.length,
     tacticsCovered: coverage.filter((c) => c.rules > 0).length,
