@@ -58,6 +58,9 @@ describe('old links of the classic console', () => {
     expect(at('/?view=directorio')).toBe('/directorio')
     expect(at('/?view=ajustes')).toBe('/ajustes')
     expect(at('/?view=panel')).toBe('/')
+    expect(at('/?view=panel&pestana=resumen')).toBe('/')
+    expect(at('/?view=panel&pestana=deteccion')).toBe('/analitica')
+    expect(at('/?view=panel&pestana=actividad')).toBe('/analitica?vista=actividad')
     expect(at('/?view=nope')).toBe('/')
   })
 

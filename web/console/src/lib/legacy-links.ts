@@ -15,7 +15,8 @@
 //                                   indicadores, simulacion → validacion)
 //   /?view=informes&informe=K     → /informes?vista=<K's tab> (ventana and caso kept)
 //   /?view=respuesta&clase=C      → /respuesta?vista=registro or denegaciones (&filtro=…)
-//   /?view=estado                 → /plataforma; panel → /; the rest keep their name
+//   /?view=estado                 → /plataforma; panel → / (its Detección and
+//                                   Actividad tabs → /analitica); the rest keep their name
 //   /v2/…?…                       → the same path without /v2, query kept
 //   /movil                        → /
 // Unknown keys travel along untouched; the classic console at /clasica
@@ -67,8 +68,17 @@ export function legacyTarget(pathname: string, search: string): string | null {
   const view = viewFromParam(params.get('view'))
   params.delete('view')
   switch (view) {
-    case 'panel':
+    case 'panel': {
+      // the panel's charts live in Analítica now; its summary is Inicio
+      const tab = params.get('pestana')
+      params.delete('pestana')
+      if (tab === 'deteccion') return withQuery('/analitica', params)
+      if (tab === 'actividad') {
+        params.set('vista', 'actividad')
+        return withQuery('/analitica', params)
+      }
       return withQuery('/', params)
+    }
     case 'estado':
       return withQuery('/plataforma', params)
     case 'alertas':

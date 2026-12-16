@@ -2972,6 +2972,15 @@ export const dictEs = {
       launch: 'Modo NOC',
       launchTitle: 'Abrir el modo NOC: pantalla completa rotativa para un monitor de sala',
     },
+    analytics: {
+      pageTitle: 'Analítica · bluetardigrade',
+      title: 'Analítica',
+      tabsAria: 'Partes de Analítica',
+      tabs: { deteccion: 'Detección', actividad: 'Equipos y actividad' },
+      heatSub: 'Alertas de la ventana por equipo y táctica de ATT&CK',
+      colHost: 'Equipo',
+      loading: 'Leyendo…',
+    },
     firstRunOffer: {
       title: 'Instalación nueva',
       hint: 'Ningún equipo ha enviado telemetría todavía: la puesta en marcha te guía en cuatro pasos, cada uno con lo que cuenta el motor.',
@@ -2991,6 +3000,7 @@ export const dictEs = {
       deteccion: 'Detección',
       respuesta: 'Respuesta',
       informes: 'Informes',
+      analitica: 'Analítica',
       plataforma: 'Plataforma',
       ajustes: 'Ajustes',
     },

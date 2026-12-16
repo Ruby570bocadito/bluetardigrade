@@ -2913,6 +2913,15 @@ export const dictEn: Dict = {
       launch: 'NOC mode',
       launchTitle: 'Open NOC mode: a full-screen rotation for a wall monitor',
     },
+    analytics: {
+      pageTitle: 'Analytics · bluetardigrade',
+      title: 'Analytics',
+      tabsAria: 'Parts of Analytics',
+      tabs: { deteccion: 'Detection', actividad: 'Hosts and activity' },
+      heatSub: 'Alerts in the window by host and ATT&CK tactic',
+      colHost: 'Host',
+      loading: 'Reading…',
+    },
     firstRunOffer: {
       title: 'A fresh installation',
       hint: 'No machine has sent telemetry yet: First run walks you through four steps, each with what the engine reports.',
@@ -2932,6 +2941,7 @@ export const dictEn: Dict = {
       deteccion: 'Detection',
       respuesta: 'Response',
       informes: 'Reports',
+      analitica: 'Analytics',
       plataforma: 'Platform',
       ajustes: 'Settings',
     },
