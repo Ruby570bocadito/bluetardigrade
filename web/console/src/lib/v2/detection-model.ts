@@ -106,7 +106,14 @@ export function ruleTopHosts(alerts: readonly SfAlert[], ruleId: string, max = 5
 // ---------- chains ----------
 
 export type ChainStep = { label: string; ruleId?: string; ruleIds: string[]; alternatives: { label: string; ruleId?: string }[] }
-export type ChainRow = { seq: SfSequence; steps: ChainStep[]; lastCompleted?: string; completions: number }
+export type ChainRow = {
+  seq: SfSequence
+  steps: ChainStep[]
+  lastCompleted?: string
+  completions: number
+  /** steps (0-based) no loaded rule can complete: the chain cannot fire while any is left */
+  unarmed: number[]
+}
 
 /**
  * A chain with its steps named by the rules they stand for (alternatives
@@ -131,7 +138,8 @@ export function chainRows(sequences: readonly SfSequence[], rules: readonly Rule
       }
     })
     const done = alerts.filter((a) => a.rule_id === seq.id).map((a) => a.timestamp).sort()
-    return { seq, steps, lastCompleted: done[done.length - 1], completions: done.length }
+    const unarmed = steps.map((s, i) => (s.ruleIds.length === 0 ? i : -1)).filter((i) => i >= 0)
+    return { seq, steps, lastCompleted: done[done.length - 1], completions: done.length, unarmed }
   })
 }
 

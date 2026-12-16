@@ -4810,3 +4810,30 @@ button.v2-clock:hover { color: var(--v2-text); }
   .v2-noc-slide { animation: none; }
   .v2-noc-progress span { animation: none; transform: scaleX(1); opacity: 0.4; }
 }
+
+/* ───────────── Validación: táctica, selección e historial · cadenas sin armar ───────────── */
+
+.v2-battery-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.v2-battery-history h3,
+.v2-battery-library summary { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; }
+.v2-battery-history tr[aria-current='true'] td { background: var(--v2-accent-soft); }
+.v2-battery-library summary { cursor: pointer; }
+.v2-battery-library[open] summary { margin-bottom: 10px; }
+.v2-battery-list li:has(> input) { grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; }
+.v2-battery-list li > input { grid-row: span 3; margin: 3px 0 0; accent-color: var(--v2-accent); }
+.v2-chain-warn {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--v2-warn);
+  border-radius: var(--v2-radius-sm);
+  background: color-mix(in srgb, var(--v2-warn) 9%, transparent);
+  color: var(--v2-text);
+  font-size: 12.5px;
+}
+.v2-chain-step[data-unarmed='true'] { border-style: dashed; border-color: var(--v2-warn); }
+.v2-chain-step[data-unarmed='true'] .v2-chain-n { color: var(--v2-warn); }
+
+.v2-enroll-manual { padding: 12px 14px; border: 1px solid var(--v2-line); border-radius: var(--v2-radius); }
+.v2-enroll-manual summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+.v2-enroll-manual[open] { display: grid; gap: 10px; }
+.v2-enroll-manual[open] summary { margin-bottom: 2px; }
