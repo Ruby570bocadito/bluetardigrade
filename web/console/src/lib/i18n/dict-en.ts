@@ -2890,6 +2890,12 @@ export const dictEn: Dict = {
     railAria: 'Command center sections',
     carriedSearches: (n: number): string =>
       n === 1 ? '1 saved search brought over from the classic console' : `${n} saved searches brought over from the classic console`,
+    firstRunOffer: {
+      title: 'A fresh installation',
+      hint: 'No machine has sent telemetry yet: First run walks you through four steps, each with what the engine reports.',
+      open: 'Open First run',
+      dismiss: "Don't offer it again",
+    },
     brandAria: 'bluetardigrade, command center home',
     classicBadge: 'classic',
     navClassicTitle: (section: string): string => `${section}: still in the classic console`,
@@ -2913,6 +2919,10 @@ export const dictEn: Dict = {
       offline: 'Offline',
       classic: 'Classic console',
       clockAria: 'Local date and time',
+      clockAriaUtc: 'UTC date and time',
+      clockToUtc: 'Switch the clock to UTC',
+      clockToLocal: 'Switch the clock to local time',
+      demo: 'demo',
     },
     status: {
       connecting: 'Connecting to the engine…',
@@ -3316,6 +3326,8 @@ export const dictEn: Dict = {
       detHint: 'How full each detector is against its limit: a full one stops tracking new cases.',
       partsTitle: 'Part by part',
       notPublished: 'Not published by the engine: ',
+      refresh: 'Refresh',
+      refreshing: 'Refreshing…',
       unavailable: 'The engine does not publish yet: ',
       health: { ok: 'In order', warn: 'Review', bad: 'Failing', off: 'No data' },
     },

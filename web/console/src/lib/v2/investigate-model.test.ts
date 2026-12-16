@@ -26,6 +26,7 @@ import {
   upsertSavedQuery,
   v2InvestigateLink,
   v2AnalystLink,
+  v2TreeLink,
   analystFocusFromParams,
   writeNotebooks,
   type QueryToken,
@@ -282,6 +283,15 @@ describe('url', () => {
     expect(sourceFromParam(null)).toBe('vivo')
     expect(v2InvestigateLink('host:WS-014')).toBe('/investigar?q=host%3AWS-014')
     expect(v2InvestigateLink('', 'red')).toBe('/investigar?modo=red')
+  })
+})
+
+describe('the process tree link', () => {
+  test('opens the host tree, on the triggering process when its pid is known', () => {
+    expect(v2TreeLink('WS-014', 4242)).toBe('/investigar?modo=arbol&q=host%3AWS-014&pid=4242')
+    expect(v2TreeLink('WS-014', undefined)).toBe('/investigar?modo=arbol&q=host%3AWS-014')
+    expect(v2TreeLink('WS-014', 0)).toBe('/investigar?modo=arbol&q=host%3AWS-014')
+    expect(v2TreeLink('WS-014', 12.5)).toBe('/investigar?modo=arbol&q=host%3AWS-014')
   })
 })
 

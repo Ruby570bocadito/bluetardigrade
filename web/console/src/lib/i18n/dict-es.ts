@@ -2949,6 +2949,12 @@ export const dictEs = {
     railAria: 'Secciones del centro de mando',
     carriedSearches: (n: number): string =>
       n === 1 ? '1 búsqueda guardada traída de la consola clásica' : `${n} búsquedas guardadas traídas de la consola clásica`,
+    firstRunOffer: {
+      title: 'Instalación nueva',
+      hint: 'Ningún equipo ha enviado telemetría todavía: la puesta en marcha te guía en cuatro pasos, cada uno con lo que cuenta el motor.',
+      open: 'Abrir la puesta en marcha',
+      dismiss: 'No volver a proponerlo',
+    },
     brandAria: 'bluetardigrade, inicio del centro de mando',
     classicBadge: 'clásica',
     navClassicTitle: (section: string): string => `${section}: todavía en la consola clásica`,
@@ -2972,6 +2978,10 @@ export const dictEs = {
       offline: 'Sin conexión',
       classic: 'Consola clásica',
       clockAria: 'Fecha y hora local',
+      clockAriaUtc: 'Fecha y hora UTC',
+      clockToUtc: 'Pasar el reloj a UTC',
+      clockToLocal: 'Pasar el reloj a la hora local',
+      demo: 'demo',
     },
     status: {
       connecting: 'Conectando con el motor…',
@@ -3375,6 +3385,8 @@ export const dictEs = {
       detHint: 'La ocupación de cada detector frente a su límite: uno lleno deja de seguir casos nuevos.',
       partsTitle: 'Por partes',
       notPublished: 'No publicado por el motor: ',
+      refresh: 'Actualizar',
+      refreshing: 'Actualizando…',
       unavailable: 'El motor todavía no publica: ',
       health: { ok: 'En orden', warn: 'Revisar', bad: 'Fallo', off: 'Sin datos' },
     },

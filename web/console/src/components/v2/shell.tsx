@@ -1,10 +1,11 @@
 'use client'
 
 // v2 shell: the section rail with its counts (open alerts, open cases,
-// silent sensors), the top bar (command palette, live state, clock,
-// language, way back to the classic console), the keyboard layer and the
-// content area.
-import type { ComponentType, ReactNode } from 'react'
+// silent sensors), the top bar (command palette, live state and a demo
+// badge when the window holds simulated events, the clock in local time
+// or UTC, language, way back to the classic console), the keyboard layer
+// and the content area.
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { MotionConfig } from 'motion/react'
 import {
   ArrowSquareOut,
@@ -29,6 +30,7 @@ import { useIncidents } from '@/components/providers/incidents-provider'
 import type { Dict } from '@/lib/i18n'
 import { V2_SECTIONS } from '@/lib/v2/palette-model'
 import { railCounts } from '@/lib/v2/rail-model'
+import { clockParts, demoInWindow, readClockUtc, writeClockUtc } from '@/lib/v2/shell-model'
 import { CommandLayer, PaletteButton } from './command-layer'
 import { CriticalAlerts } from './critical-alerts'
 import { TardigradeMark } from './logo'
@@ -117,28 +119,47 @@ function Rail({ current }: { current: SectionId }) {
 
 function LiveState() {
   const { dict } = useI18n()
-  const { status } = useEngine()
+  const { status, events } = useEngine()
   const t = dict.v2.topbar
   const text = status === 'live' ? t.live : status === 'down' ? t.offline : t.connecting
+  // simulator or benchmark events in the window are said, never passed off as telemetry
+  const demo = useMemo(() => demoInWindow(events), [events])
   return (
-    <span className="v2-live" data-state={status} role="status">
-      <span className="v2-live-dot" aria-hidden="true" />
-      {text}
-    </span>
+    <>
+      <span className="v2-live" data-state={status} role="status">
+        <span className="v2-live-dot" aria-hidden="true" />
+        {text}
+      </span>
+      {demo && (
+        <span className="v2-demo" title={dict.chrome.demoBadge}>
+          <span aria-hidden="true">{t.demo}</span>
+          <span className="v2-sr-only">{dict.chrome.demoBadge}</span>
+        </span>
+      )}
+    </>
   )
 }
 
 function Clock() {
   const { dict, lang } = useI18n()
+  const t = dict.v2.topbar
   const now = useNow(1000)
-  const locale = lang === 'en' ? 'en-GB' : 'es-ES'
-  const date = now === null ? '' : new Date(now).toLocaleDateString(locale, { day: '2-digit', month: 'short' })
-  const time = now === null ? '--:--:--' : new Date(now).toLocaleTimeString(locale, { hour12: false })
+  const [utc, setUtc] = useState(false)
+  useEffect(() => setUtc(readClockUtc(window.localStorage)), [])
+  const parts = now === null ? null : clockParts(now, lang, utc)
+  const toggle = () => {
+    setUtc(!utc)
+    writeClockUtc(window.localStorage, !utc)
+  }
   return (
-    <time className="v2-clock" aria-label={dict.v2.topbar.clockAria} dateTime={now === null ? undefined : new Date(now).toISOString()}>
-      <span className="v2-clock-date">{date}</span>
-      {time}
-    </time>
+    <button type="button" className="v2-clock" aria-pressed={utc} title={utc ? t.clockToLocal : t.clockToUtc} onClick={toggle}>
+      <time dateTime={now === null ? undefined : new Date(now).toISOString()}>
+        <span className="v2-sr-only">{utc ? t.clockAriaUtc : t.clockAria}: </span>
+        <span className="v2-clock-date">{parts?.date ?? ''}</span>
+        {utc && <span className="v2-clock-zone">UTC</span>}
+        {parts?.time ?? '--:--:--'}
+      </time>
+    </button>
   )
 }
 
