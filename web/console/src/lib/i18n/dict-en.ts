@@ -3624,6 +3624,7 @@ export const dictEn: Dict = {
       forCopy: 'Copy',
       forCopied: 'Copied',
       forExport: 'Export JSON',
+      forExportJsonl: 'Export JSONL',
       logTitle: 'Action log',
       logHint: 'Every attempt, executed or denied, is written to the engine log before the signal.',
       logFilters: { todas: 'All', ejecutadas: 'Executed', denegadas: 'Denied', seguimiento: 'Follow-up' },

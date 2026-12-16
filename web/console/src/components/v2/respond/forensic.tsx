@@ -71,6 +71,18 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
               <DownloadSimple aria-hidden="true" />
               {t.forExport}
             </button>
+            {/* one line per event, for log tools; the classic offered both */}
+            <button
+              type="button"
+              className="v2-btn"
+              onClick={() => {
+                const lines = buildForensicExport(bundle, 'jsonl')
+                download(lines.filename, lines.mime, lines.contents)
+              }}
+            >
+              <DownloadSimple aria-hidden="true" />
+              {t.forExportJsonl}
+            </button>
           </div>
         </div>
         {counts.length > 0 && (

@@ -3684,6 +3684,7 @@ export const dictEs = {
       forCopy: 'Copiar',
       forCopied: 'Copiado',
       forExport: 'Exportar JSON',
+      forExportJsonl: 'Exportar JSONL',
       logTitle: 'Registro de acciones',
       logHint: 'Cada intento, ejecutado o denegado, queda escrito en el registro del motor antes de la señal.',
       logFilters: { todas: 'Todas', ejecutadas: 'Ejecutadas', denegadas: 'Denegadas', seguimiento: 'Seguimiento' },
