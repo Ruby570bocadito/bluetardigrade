@@ -8,9 +8,9 @@
 // and the filters live in the URL (vista, equipo, pestana, estado, grupo, q).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MagnifyingGlass, Plus } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useFleet } from '@/components/console/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
 import { fetchYaraStatus, formatDuration, type YaraStatus } from '@/lib/fleet'
 import { fetchHostGroups, type HostGroupsPayload } from '@/lib/host-groups'
 import { currentSearch, replaceOperatorState } from '@/lib/url-state'

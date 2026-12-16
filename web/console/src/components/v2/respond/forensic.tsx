@@ -5,7 +5,7 @@
 // or the store). Read on demand; copied or exported as the engine's JSON.
 import { useState } from 'react'
 import { Copy, DownloadSimple } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfAlert } from '@/lib/console-types'
 import { formatDuration } from '@/lib/fleet'
 import { buildForensicExport, forensicEventLine, type ForensicResult } from '@/lib/forensic'

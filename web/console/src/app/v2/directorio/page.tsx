@@ -4,10 +4,8 @@
 // posture the engine computes on it, with the fleet to compare coverage.
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
-import { I18nProvider, useI18n } from '@/components/console/i18n-provider'
-import { ConsoleUserProvider } from '@/components/console/user-session'
-import { EngineProvider } from '@/components/console/engine-provider'
-import { FleetProvider } from '@/components/console/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { V2Providers } from '@/components/v2/providers'
 import { V2Shell } from '@/components/v2/shell'
 import { DirectoryView } from '@/components/v2/directory/directory-view'
 
@@ -25,14 +23,8 @@ function Directory() {
 
 export default function DirectoryPage() {
   return (
-    <I18nProvider>
-      <ConsoleUserProvider>
-        <EngineProvider>
-          <FleetProvider>
-            <Directory />
-          </FleetProvider>
-        </EngineProvider>
-      </ConsoleUserProvider>
-    </I18nProvider>
+    <V2Providers>
+      <Directory />
+    </V2Providers>
   )
 }

@@ -12,7 +12,7 @@
 import { useEffect, useState } from 'react'
 import { CircleHalf, Moon, Sun } from '@phosphor-icons/react'
 import { applyTheme, resolveTheme, THEME_STORAGE_KEY, type ThemeChoice } from '@/lib/theme'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 const CYCLE: readonly ThemeChoice[] = ['system', 'light', 'dark']
 

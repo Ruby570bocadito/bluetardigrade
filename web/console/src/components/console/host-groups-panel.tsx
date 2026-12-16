@@ -9,8 +9,8 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { PencilSimple, Plus, Trash, UsersFour } from '@phosphor-icons/react'
 import { PanelHeading } from './ui-bits'
-import { useI18n } from './i18n-provider'
-import { useConsoleUser } from './user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import {
   draftOf, fetchHostGroups, groupOf, nameFromLabel, saveHostGroups,
   type GroupDraft, type HostGroup, type HostGroupsPayload,

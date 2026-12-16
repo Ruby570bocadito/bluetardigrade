@@ -7,7 +7,7 @@
 // out one after another. A row opens its alert beside the queue.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { CaretRight } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { alertKey } from '@/lib/engine-client'
 import { SEVERITIES } from '@/lib/soc-metrics'
 import { formatTime, type SfAlert } from '@/lib/console-types'

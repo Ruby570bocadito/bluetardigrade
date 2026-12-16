@@ -8,9 +8,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CaretLeft, CaretRight, Pause, Play, X } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { BrandMark } from './brand-mark'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { ActivityChart, useActivity } from './activity-chart'
 import { AnimatedContent } from '@/components/reactbits/animated-content'
 import { CountUp } from '@/components/reactbits/count-up'

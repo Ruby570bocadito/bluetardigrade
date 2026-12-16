@@ -8,7 +8,7 @@
 // on a strip, with the gaps measured.
 import { useMemo, useState } from 'react'
 import { MagnifyingGlass } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime, type SfAlert, type SfEvent } from '@/lib/console-types'
 import { publicIPv4s } from '@/lib/geo/ip'
 import { networkFlows, type Flow, type QueryToken } from '@/lib/v2/investigate-model'

@@ -9,10 +9,10 @@
 // open rule, rule filters and the draft query live in the URL (vista,
 // regla, q, sev, tactica).
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useConsoleUser } from '@/components/console/user-session'
-import { EXAMPLES } from '@/components/console/rule-tester'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { EXAMPLES } from '@/lib/rule-examples'
 import type { Severity } from '@/lib/console-types'
 import { tacticSlug } from '@/lib/soc-metrics'
 import { currentSearch, replaceOperatorState } from '@/lib/url-state'

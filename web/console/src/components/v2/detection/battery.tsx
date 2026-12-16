@@ -7,7 +7,7 @@
 // short. Without -scenarios the engine says how to arm it.
 import { useCallback, useEffect, useState } from 'react'
 import { Play } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import {
   fetchScenarioRun,
   fetchScenarioRuns,

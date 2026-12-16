@@ -7,8 +7,8 @@
 // ?view=reglas|cadenas|inteligencia|supresiones|probador|ruido|simulacion).
 
 import { BatteryCharging, Flask, FlowArrow, ListMagnifyingGlass, Prohibit, ShieldCheck, SpeakerHigh } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { ConsoleTablist, type ConsoleTab } from './ui-tabs'
 import { RulesView } from './rules-view'
 import { SequencesView } from './sequences-view'

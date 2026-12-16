@@ -3,7 +3,7 @@
 // Health of the hosts that carry risk: the engine's own score (it rises
 // with every alert and cools down over time), as a bar toward the
 // critical band.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { HotHost } from '@/lib/console-types'
 import { riskLevel } from '@/lib/v2/home-model'
 import { v2HostLink } from '@/lib/v2/hosts-model'

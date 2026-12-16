@@ -4,7 +4,7 @@
 // mode, swipe): one engine call per alert through lib/lifecycle, the
 // live ring patched with the engine's own answer, and what each alert
 // was before, so the toast can put it back.
-import { useEngine } from '@/components/console/engine-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { postAlertStatus } from '@/lib/lifecycle'
 import type { SfAlertStatus } from '@/lib/console-types'
 import type { BulkChange } from '@/lib/v2/alerts-model'

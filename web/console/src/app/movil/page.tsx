@@ -5,11 +5,11 @@
 // (app/manifest.ts). Same providers and the same access gate as the
 // full console: a phone without a session is sent to /login first.
 
-import { EngineProvider } from '@/components/console/engine-provider'
-import { IncidentsProvider } from '@/components/console/incidents-provider'
-import { FleetProvider } from '@/components/console/fleet-provider'
-import { ConsoleUserProvider } from '@/components/console/user-session'
-import { I18nProvider } from '@/components/console/i18n-provider'
+import { EngineProvider } from '@/components/providers/engine-provider'
+import { IncidentsProvider } from '@/components/providers/incidents-provider'
+import { FleetProvider } from '@/components/providers/fleet-provider'
+import { ConsoleUserProvider } from '@/components/providers/user-session'
+import { I18nProvider } from '@/components/providers/i18n-provider'
 import { MobileConsole } from '@/components/console/mobile-console'
 
 export default function MobilePage() {

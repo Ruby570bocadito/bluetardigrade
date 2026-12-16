@@ -5,7 +5,7 @@
 // thick as its connections. Lines with alerts draw last, in amber. The
 // drawing takes the real width of its frame.
 import { useEffect, useMemo, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfAlert, SfEvent } from '@/lib/console-types'
 import { relations, type HostRow } from '@/lib/v2/hosts-model'
 import { Empty } from '../home/parts'

@@ -6,8 +6,8 @@
 // lists the rules that would fire and lights up the fields they matched.
 import { useMemo, useState } from 'react'
 import { Play } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { EXAMPLES } from '@/components/console/rule-tester'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { EXAMPLES } from '@/lib/rule-examples'
 import type { SfEvent } from '@/lib/console-types'
 import { testRules, type RuleTestResult } from '@/lib/engine-writes'
 import { matchedLines } from '@/lib/v2/detection-model'

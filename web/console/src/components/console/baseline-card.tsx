@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { MagnifyingGlass, Sparkle, Timer } from '@phosphor-icons/react'
 import { ChartCard } from '@/components/charts/chart-frame'
 import { EmptyState } from './ui-bits'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime, formatTime, type SfAlert } from '@/lib/console-types'
 import { BASELINE_RULE_ID, baselineStatus, fetchBaselineHost, filterProcesses, type BaselineHost } from '@/lib/intel'
 

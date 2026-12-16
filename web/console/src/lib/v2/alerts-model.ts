@@ -2,12 +2,13 @@
 // its severity chips and the links to what the classic console still
 // owns. Same search semantics as the classic queue (lib/alert-search,
 // observationSearch), so a filtered link means the same in both.
-import type { Severity, SfAlert, SfAlertStatus } from '@/lib/console-types'
+import type { Severity, SfAlert, SfAlertLifecycle, SfAlertStatus } from '@/lib/console-types'
 import { alertKey } from '@/lib/engine-client'
-import { matchesAlertState, matchesAssignee, type AlertStateFilter, type AssigneeLens } from '@/lib/alert-search'
+import { alertSearchPath, applyAlertLifecycle, matchesAlertState, matchesAssignee, type AlertStateFilter, type AssigneeLens } from '@/lib/alert-search'
 import { observationSearch } from '@/lib/source-observation'
 import { alertTactic, type TacticSlug } from '@/lib/soc-metrics'
 import type { SeverityFilter } from '@/lib/url-state'
+import { csvCell } from '@/lib/chart-export'
 
 export type QueueLens = { sev: SeverityFilter; state: AlertStateFilter; assignee: AssigneeLens; q: string }
 
@@ -81,6 +82,53 @@ export function alertTacticOf(a: Pick<SfAlert, 'tags'>): TacticSlug | null {
 /** The v2 queue with one alert open (Inicio links here). */
 export function v2AlertLink(key: string): string {
   return `/v2/alertas?alert=${encodeURIComponent(key)}`
+}
+
+/**
+ * The engine search that finds one linked alert by its id (the search text
+ * matches alert ids), or null for a key that is not an engine id (an old
+ * composite key from before ids existed), which no lookup can find.
+ */
+export function linkedAlertQuery(key: string): string | null {
+  return /^[0-9a-f]{8,64}$/i.test(key) ? alertSearchPath({ severity: 'all', state: 'all', q: key }) : null
+}
+
+export type SuppressionPair = { rule_id: string; rule_name: string; host: string }
+
+/** One suppression per rule and host among the alerts, or per rule (host '') when it applies to every host. */
+export function suppressionPairs(alerts: readonly Pick<SfAlert, 'rule_id' | 'rule_name' | 'host'>[], allHosts: boolean): SuppressionPair[] {
+  const seen = new Map<string, SuppressionPair>()
+  for (const a of alerts) {
+    const host = allHosts ? '' : a.host
+    const key = `${a.rule_id}|${host.toLowerCase()}`
+    if (!seen.has(key)) seen.set(key, { rule_id: a.rule_id, rule_name: a.rule_name, host })
+  }
+  return [...seen.values()]
+}
+
+/** An alert with the triage decisions the stream delivered since it was read. */
+export function withLifecycle(alert: SfAlert, entries: readonly SfAlertLifecycle[]): SfAlert {
+  return entries.reduce((a, e) => (e.alert_id === a.id ? applyAlertLifecycle(a, e) : a), alert)
+}
+
+// ---- export of a selection ---------------------------------------------------
+
+const EXPORT_COLUMNS = ['id', 'timestamp', 'severity', 'rule_id', 'rule_name', 'host', 'user', 'event_type', 'status', 'summary'] as const
+
+/** The alerts as CSV, with the classic export's columns; every cell is guarded against spreadsheet formulas. */
+export function alertsCsv(alerts: readonly SfAlert[]): string {
+  const rows = alerts.map((a) => EXPORT_COLUMNS.map((c) => csvCell(c === 'status' ? statusOf(a) : a[c])).join(','))
+  return [EXPORT_COLUMNS.join(','), ...rows].join('\n') + '\n'
+}
+
+/** The alerts as JSON Lines: one alert per line, as the engine sent it. */
+export function alertsJsonl(alerts: readonly SfAlert[]): string {
+  return alerts.map((a) => JSON.stringify(a)).join('\n') + '\n'
+}
+
+/** The stamp in an export's file name: 2026-12-13-14-05-09 (UTC). */
+export function exportStamp(at: Date): string {
+  return at.toISOString().slice(0, 19).replace(/[:T]/g, '-')
 }
 
 // ---- views of the queue ------------------------------------------------------

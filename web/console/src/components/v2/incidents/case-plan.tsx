@@ -6,7 +6,7 @@
 // count. Applying a plan leaves a note in the case timeline, as in the
 // classic console, where the evidence and the chronology stay for now.
 import { useEffect, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { addIncidentNote, type Incident } from '@/lib/engine-writes'
 import {
   PLAYBOOK_TEMPLATES, applyPlaybook, playbookTemplate, progressOf, readPlaybooks, toggleCheck, writePlaybooks,

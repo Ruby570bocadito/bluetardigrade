@@ -5,7 +5,7 @@
 // the three windows. Counts are divided by their days; mean times compare
 // as they are; distinct hosts are shown, never averaged. What is unusual
 // today is said in one line per rule.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { ExecutiveReport, SocActivityReport } from '@/lib/reports'
 import { formatDuration } from '@/lib/fleet'
 import { v2RuleLink } from '@/lib/v2/detection-model'

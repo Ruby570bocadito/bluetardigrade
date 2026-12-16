@@ -6,8 +6,8 @@
 // administrator's read), filtered by account and outcome, exportable.
 import { useEffect, useState } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { formatDateTime } from '@/lib/console-types'
 import { describeAction, fetchAudit, roleText, type ConsoleAuditEntry } from '@/lib/console-user'
 import { auditCounts, auditUsers, filterConsoleAudit, type AuditOutcome } from '@/lib/v2/settings-model'

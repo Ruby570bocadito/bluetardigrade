@@ -2,7 +2,7 @@
 
 // Small pieces shared by the lenses of Investigar.
 import type { ReactNode } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfEvent } from '@/lib/console-types'
 import { tableToCsv } from '@/lib/chart-export'
 import { eventTarget, histogram, kindOf, type EventKind } from '@/lib/v2/investigate-model'

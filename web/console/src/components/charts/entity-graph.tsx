@@ -15,7 +15,7 @@ import { useElementWidth } from './chart-frame'
 import { SEV_COLOR } from './severity'
 import { layoutGraph, type EntityGraph, type GraphNode, type NodeKind, type Point } from '@/lib/entity-graph'
 import { useThrottledValue } from '@/hooks/use-throttled-value'
-import { useI18n } from '../console/i18n-provider'
+import { useI18n } from '../providers/i18n-provider'
 
 // A live graph (host, dashboard) is rebuilt from the event buffer as
 // telemetry flows; it is redrawn at most this often.

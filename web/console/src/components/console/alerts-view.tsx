@@ -29,8 +29,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { useEngine } from './engine-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { EmptyState, LiveAnnouncer, SectionHeader, SeverityBadge, SkeletonRows } from './ui-bits'
 import { TABLIST_CLASS, tabButtonClass } from './ui-tabs'
 import { ExportButtons } from './export-menu'
@@ -69,7 +69,7 @@ import {
   type SfAlertStatus,
 } from '@/lib/console-types'
 import { AlertActionBar, AlertQuickActions, AssignDialog, useAlertSelection } from './alert-actions'
-import { useConsoleUser } from './user-session'
+import { useConsoleUser } from '@/components/providers/user-session'
 
 type Props = {
   compact?: boolean

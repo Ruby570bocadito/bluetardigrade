@@ -24,9 +24,9 @@ import {
   UsersThree,
   Warning,
 } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
-import { useFleet } from './fleet-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { EmptyState, SkeletonRows } from './ui-bits'
 import { ConsoleTablist } from './ui-tabs'
 import { Button } from '@/components/ui/button'

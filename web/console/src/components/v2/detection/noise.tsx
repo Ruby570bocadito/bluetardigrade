@@ -6,7 +6,7 @@
 // domains. Counted by the engine; a loud rule can be silenced from here.
 import { useEffect, useState } from 'react'
 import { SpeakerSlash } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { fetchNoise, NOISE_WINDOWS, type NoiseReport, type NoiseWindow } from '@/lib/noise'
 import { Empty } from '../home/parts'
 

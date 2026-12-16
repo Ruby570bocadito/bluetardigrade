@@ -5,7 +5,7 @@
 // the lens (no counts on a history page: they would only describe it).
 import { useId, type ReactNode } from 'react'
 import { MagnifyingGlass } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { alertStateFromParam, type AlertScope, type AssigneeLens } from '@/lib/alert-search'
 import { SEVERITIES } from '@/lib/soc-metrics'
 import { MAX_QUERY_CHARS, type SeverityFilter } from '@/lib/url-state'

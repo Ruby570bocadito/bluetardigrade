@@ -2355,7 +2355,10 @@
 
 @media (max-width: 720px) {
   .v2-query { grid-template-columns: minmax(0, 1fr); }
-  .v2-query-side { flex-wrap: wrap; }
+  .v2-query-side { position: relative; flex-wrap: wrap; }
+  /* the buttons wrap under the query, at its left edge: the saved queries open from that edge and never leave the screen */
+  .v2-query-side .v2-popover-anchor { position: static; }
+  .v2-query-side .v2-popover { right: auto; left: 0; width: min(340px, 100%); }
   .v2-inv-scope { flex-basis: 100%; margin-left: 0; }
   .v2-sql,
   .v2-nb,
@@ -4478,3 +4481,165 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   .v2-dir-score-arc { transition: none; }
 }
+
+/* ───────────── Alertas · incidentes y supresiones ───────────── */
+
+.v2-casepick { position: relative; display: inline-flex; }
+.v2-alert-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 45;
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--v2-line-strong);
+  border-radius: var(--v2-radius);
+  background: var(--v2-panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  animation: v2-saved-drop 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.v2-alert-pop[data-up="true"] { top: auto; bottom: calc(100% + 6px); }
+.v2-alert-pop > p, .v2-alert-pop .v2-eyebrow { margin: 0; }
+.v2-casepick-list { display: grid; gap: 2px; }
+.v2-casepick-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--v2-radius-sm);
+  background: none;
+  color: var(--v2-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.v2-casepick-item:hover:not(:disabled) { background: var(--v2-inset); }
+.v2-casepick-item:disabled { opacity: 0.55; cursor: progress; }
+.v2-casepick-item > strong { grid-column: 1 / -1; font-weight: 600; }
+.v2-casepick-item > i { width: 8px; height: 8px; border-radius: 50%; }
+.v2-casepick-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-casepick-item > small { grid-column: 2; font-size: 11.5px; }
+.v2-suppress strong { font-size: 13.5px; font-weight: 600; }
+.v2-suppress .v2-input { width: 100%; min-width: 0; }
+.v2-suppress-pairs { display: grid; gap: 4px; max-height: 140px; overflow-y: auto; margin: 0; padding: 8px; border: 1px solid var(--v2-line); border-radius: var(--v2-radius-sm); list-style: none; font-size: 12.5px; }
+.v2-suppress-pairs li { display: flex; justify-content: space-between; gap: 10px; }
+.v2-suppress-pairs li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-detail-links { position: relative; }
+@media (min-width: 641px) {
+  /* in the alert detail the popovers span the whole button row, so they never spill out of a narrow drawer */
+  .v2-detail-links .v2-casepick { position: static; }
+  .v2-detail-links .v2-alert-pop { right: 0; left: 0; width: auto; }
+  /* above the bulk bar they align to the bar's right edge, never past the screen */
+  .v2-bulk .v2-casepick { position: static; }
+  .v2-bulk .v2-alert-pop { right: 12px; left: auto; }
+}
+/* on a phone they rise as a sheet at the bottom of the screen, opening up or down alike */
+@media (max-width: 640px) {
+  .v2-alert-pop,
+  .v2-alert-pop[data-up="true"] { position: fixed; top: auto; right: 16px; bottom: 16px; left: 16px; width: auto; }
+}
+
+/* ───────────── Alertas · nota, asignar, exportar · casos · recuentos del menú ───────────── */
+
+.v2-bulk-note { flex: 1 1 180px; min-width: 140px; max-width: 280px; }
+.v2-assign-other {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--v2-line);
+  border-bottom: 1px solid var(--v2-line);
+}
+.v2-assign-other .v2-input { width: 100%; min-width: 0; }
+.v2-export-menu .v2-casepick-item > small { grid-column: 1 / -1; }
+@media (min-width: 641px) {
+  .v2-export-menu { width: min(300px, calc(100vw - 32px)); }
+}
+
+/* the counts on the rail: open alerts (red with a critical one), open cases, silent sensors */
+.v2-nav-badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  color: var(--tone);
+  font: 600 11px/18px var(--v2-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.v2-nav-badge[data-tone='muted'] { background: var(--v2-panel-2); color: var(--v2-text-2); }
+.v2-nav-item[aria-current='page'] .v2-nav-badge { background: rgba(0, 0, 0, 0.18); color: var(--v2-accent-ink); }
+@media (max-width: 1180px) {
+  .v2-nav-item { position: relative; }
+  .v2-nav-badge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 16px;
+    padding: 0 4px;
+    background: var(--tone);
+    color: var(--v2-bg);
+    font-size: 9.5px;
+    line-height: 15px;
+  }
+  .v2-nav-badge[data-tone='muted'] { background: var(--v2-line-strong); color: var(--v2-text); }
+}
+
+/* the severity of a case, changed where it is shown */
+.v2-sev-pick { position: relative; display: inline-flex; align-items: center; padding: 0; }
+.v2-sev-pick select {
+  appearance: none;
+  padding: 2px 22px 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.v2-sev-pick select:disabled { cursor: progress; }
+.v2-sev-pick select option { color: var(--v2-text); background: var(--v2-panel); }
+.v2-sev-pick::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.v2-owner-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2-owner-form .v2-input { flex: 1 1 120px; min-width: 0; }
+.v2-owner-actions { display: flex; gap: 12px; }
+.v2-case-actions { margin: 4px 0 2px; }
+.v2-new-case-row { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); align-items: end; gap: 12px; }
+.v2-new-case-row p { margin: 0 0 8px; }
+@media (max-width: 640px) {
+  .v2-new-case-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* the analyst asked about what another section sent it */
+.v2-analyst-sent {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--v2-line);
+  border-left: 2px solid var(--v2-accent);
+  border-radius: var(--v2-radius-sm);
+  background: var(--v2-inset);
+}
+.v2-analyst-sent p { margin: 0; }

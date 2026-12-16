@@ -6,7 +6,7 @@
 // the line before the signal), plus the last executed and denied attempts.
 import type { ReactNode } from 'react'
 import { Check, Warning } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfRespondRecord, SfRespondState } from '@/lib/console-types'
 import { latest } from '@/lib/v2/respond-model'
 import { Empty } from '../home/parts'

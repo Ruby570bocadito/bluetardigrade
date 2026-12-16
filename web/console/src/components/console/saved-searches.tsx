@@ -6,7 +6,7 @@ import {
   describeSavedLens, MAX_SEARCH_NAME, readSavedSearches, SAVED_SEARCH_KEY,
   searchName, upsertSavedSearch, writeSavedSearches, type SavedLens, type SavedSearch,
 } from '@/lib/saved-searches'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 type Props = { kind: SavedLens['kind']; getLens: () => SavedLens; onApply: (lens: SavedLens) => void }
 const button = 'rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50'

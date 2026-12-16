@@ -9,9 +9,9 @@
 // console — the probe and the save both need the armed surface.
 import { useEffect, useMemo, useState } from 'react'
 import { PlugsConnected } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { fetchADStatus, type ADStatus } from '@/lib/directory'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useConsoleUser } from '@/components/providers/user-session'
 import {
   adDirtyFields,
   draftFromSettings,

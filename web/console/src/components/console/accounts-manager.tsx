@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { ShieldCheck, ShieldWarning, UserPlus } from '@phosphor-icons/react'
 import { CopyBox } from './enroll-parts'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { fetchAccounts, postAccountAction, type AccountActionName, type AccountRow } from '@/lib/console-accounts'
 import type { ConsoleRole } from '@/lib/console-user'
 import { fetchHostGroups, type HostGroup } from '@/lib/host-groups'

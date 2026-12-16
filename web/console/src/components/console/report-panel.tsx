@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { SfAlert } from '@/lib/console-types'
 import { buildReportExport, DECISION_LABELS, deleteReport, newReport, readReports, REPORT_KEY, REPORT_UPDATED_EVENT, saveReport, type Decision, type ReportFields, type SocReport } from '@/lib/soc-report'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 export function ReportPanel({ alert, initiallyOpen = false }: { alert: SfAlert; initiallyOpen?: boolean }) {
   const { dict } = useI18n()

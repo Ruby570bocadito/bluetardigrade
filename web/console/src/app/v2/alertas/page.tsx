@@ -4,9 +4,8 @@
 // with the same providers and live data as Inicio and the classic console.
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
-import { I18nProvider, useI18n } from '@/components/console/i18n-provider'
-import { ConsoleUserProvider } from '@/components/console/user-session'
-import { EngineProvider } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { V2Providers } from '@/components/v2/providers'
 import { V2Shell } from '@/components/v2/shell'
 import { AlertsView } from '@/components/v2/alerts/alerts-view'
 
@@ -24,12 +23,8 @@ function Alerts() {
 
 export default function AlertsPage() {
   return (
-    <I18nProvider>
-      <ConsoleUserProvider>
-        <EngineProvider>
-          <Alerts />
-        </EngineProvider>
-      </ConsoleUserProvider>
-    </I18nProvider>
+    <V2Providers>
+      <Alerts />
+    </V2Providers>
   )
 }

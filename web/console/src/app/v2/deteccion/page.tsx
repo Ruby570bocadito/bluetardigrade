@@ -6,9 +6,8 @@
 // validation battery are read on demand).
 import '@/components/v2/v2.css'
 import { useEffect } from 'react'
-import { I18nProvider, useI18n } from '@/components/console/i18n-provider'
-import { ConsoleUserProvider } from '@/components/console/user-session'
-import { EngineProvider } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { V2Providers } from '@/components/v2/providers'
 import { V2Shell } from '@/components/v2/shell'
 import { DetectionView } from '@/components/v2/detection/detection-view'
 
@@ -26,12 +25,8 @@ function Detection() {
 
 export default function DetectionPage() {
   return (
-    <I18nProvider>
-      <ConsoleUserProvider>
-        <EngineProvider>
-          <Detection />
-        </EngineProvider>
-      </ConsoleUserProvider>
-    </I18nProvider>
+    <V2Providers>
+      <Detection />
+    </V2Providers>
   )
 }

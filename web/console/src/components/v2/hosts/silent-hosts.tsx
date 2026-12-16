@@ -3,7 +3,7 @@
 // Silent hosts (boceto 8): each sensor's time since its last heartbeat as
 // a bar, against the margin the engine itself applies (three heartbeats,
 // at least its minimum). A bar past the margin is a silent machine.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDuration } from '@/lib/fleet'
 import { heartbeatBars, type HostRow } from '@/lib/v2/hosts-model'
 import { Empty } from '../home/parts'

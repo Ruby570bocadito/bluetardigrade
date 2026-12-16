@@ -12,9 +12,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle, CircleDashed, Info, Key, RocketLaunch, SealCheck, ShieldWarning, UserCirclePlus, WarningCircle, X } from '@phosphor-icons/react'
 import { ConsoleDialog } from './console-dialog'
 import { PendingHosts, TokenEnrollment } from './enroll-parts'
-import { useFleet } from './fleet-provider'
-import { useConsoleUser } from './user-session'
-import { useEngine } from './engine-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { useEngine } from '@/components/providers/engine-provider'
 import { modeText } from '@/lib/console-user'
 import {
   allGatesDone,
@@ -27,7 +27,7 @@ import {
   type StepStatus,
 } from '@/lib/onboarding'
 import { formatDateTime } from '@/lib/console-types'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 const PILL: Record<StepStatus, string> = {
   hecho: 'bg-emerald-400/15 text-emerald-300',

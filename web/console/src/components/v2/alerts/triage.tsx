@@ -7,9 +7,9 @@
 // engine checks the role again on every write; the panel only spares a
 // read-only account buttons it could not use.
 import { useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { postAlertAssign, postAlertStatus } from '@/lib/lifecycle'
 import { formatDateTime, type SfAlert, type SfAlertLifecycle, type SfAlertStatus } from '@/lib/console-types'
 import { statusOf } from '@/lib/v2/alerts-model'

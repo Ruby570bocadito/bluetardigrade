@@ -9,7 +9,7 @@
 // Out of scope on purpose: anything the engine says (rule names, hints,
 // `enroll.hint`, report kinds). Engine data is never translated.
 
-import type { ConsoleView } from '@/components/console/dashboard'
+import type { ConsoleView } from '@/lib/url-state'
 
 export const dictEs = {
   // View titles (the h1 the shell shows per view).
@@ -226,9 +226,9 @@ export const dictEs = {
   // its own plural forms).
   badges: {
     openAlerts: (n: number, critical: boolean): string =>
-      `${n} alertas sin cerrar en la ventana${critical ? ', con críticas' : ''}`,
-    silentHosts: (n: number): string => `${n} equipos sin señal de su sensor`,
-    openIncidents: (n: number): string => `${n} incidentes sin cerrar`,
+      `${n === 1 ? '1 alerta sin cerrar' : `${n} alertas sin cerrar`} en la ventana${critical ? (n === 1 ? ', crítica' : ', con críticas') : ''}`,
+    silentHosts: (n: number): string => (n === 1 ? '1 equipo sin señal de su sensor' : `${n} equipos sin señal de su sensor`),
+    openIncidents: (n: number): string => (n === 1 ? '1 incidente sin cerrar' : `${n} incidentes sin cerrar`),
     atajo: (hint: string): string => `Atajo: ${hint}`,
     webhookOk: (sent: number): string => `Webhook: ${sent} alertas entregadas al conector externo`,
     webhookBad: (failed: number, dropped: number, sent: number): string =>
@@ -494,7 +494,7 @@ export const dictEs = {
     expiry7d: '7 días',
     expiry30d: '30 días',
     expiryNever: 'Sin caducidad',
-    suppressResult: (ok: number, error: string): string => `${ok} supresiones guardadas${error ? `. Error: ${error}` : '. El motor ya las aplica.'}`,
+    suppressResult: (ok: number, error: string): string => `${ok} ${ok === 1 ? 'supresión guardada' : 'supresiones guardadas'}${error ? `. Error: ${error}` : ok === 1 ? '. El motor ya la aplica.' : '. El motor ya las aplica.'}`,
     denials: {
       operator_credential_invalid: 'La credencial de operador no es válida.',
       operator_not_allowed: 'Ese operador no está en la lista autorizada del motor.',
@@ -2947,6 +2947,8 @@ export const dictEs = {
     pageTitle: 'Centro de mando · bluetardigrade',
     skip: 'Saltar al contenido',
     railAria: 'Secciones del centro de mando',
+    carriedSearches: (n: number): string =>
+      n === 1 ? '1 búsqueda guardada traída de la consola clásica' : `${n} búsquedas guardadas traídas de la consola clásica`,
     brandAria: 'bluetardigrade, inicio del centro de mando',
     classicBadge: 'clásica',
     navClassicTitle: (section: string): string => `${section}: todavía en la consola clásica`,
@@ -3127,8 +3129,10 @@ export const dictEs = {
         flow: 'Investigar en el flujo',
         tree: 'Árbol de procesos del equipo',
       },
-      linkedMissing: 'La alerta enlazada no está en la cola en vivo: el anillo guarda solo las últimas.',
-      linkedSearch: 'Buscar en el histórico',
+      linkedLooking: 'La alerta enlazada ya no está en la cola en vivo: buscándola en el histórico…',
+      linkedFromHistory: 'La alerta enlazada ya salió de la cola en vivo: abierta desde el histórico.',
+      linkedGone: 'La alerta enlazada no aparece ni en la cola en vivo ni en el histórico.',
+      linkedError: 'La alerta enlazada no está en la cola en vivo y no se pudo consultar el histórico.',
       historyLoading: 'Buscando en el histórico…',
       showing: (n: number, total: number): string => (n === total ? `${total} en la cola` : `${n} de ${total}`),
       arrivals: (n: number): string => (n === 1 ? '1 alerta nueva' : `${n} alertas nuevas`),
@@ -3146,8 +3150,34 @@ export const dictEs = {
       },
       selectAll: 'Seleccionar todas las alertas visibles',
       selectRow: (rule: string): string => `Seleccionar ${rule}`,
-      createCase: (n: number): string => `Crear incidente (${n})`,
-      assignMineBulk: (n: number): string => `Asignármelas (${n})`,
+      cases: {
+        button: (n: number): string => (n > 1 ? `Añadir a un incidente (${n})` : 'Añadir a un incidente'),
+        menuAria: 'Incidente de destino',
+        newCase: 'Incidente nuevo con estas alertas',
+        open: 'Incidentes abiertos',
+        none: 'No hay incidentes abiertos.',
+        unreadable: 'No se pudo leer la lista de incidentes del motor.',
+        added: (n: number, title: string): string => `${n === 1 ? 'Alerta añadida' : `${n} alertas añadidas`} a «${title}»`,
+        alerts: (n: number): string => `${n} ${n === 1 ? 'alerta' : 'alertas'}`,
+        noIds: 'Estas alertas no tienen identificador del motor: no se pueden añadir a un incidente.',
+      },
+      assign: {
+        button: (n: number): string => (n > 1 ? `Asignar (${n})` : 'Asignar'),
+        menuAria: 'A quién asignar las alertas',
+        toOther: (n: number, who: string): string => `${n === 1 ? '1 alerta asignada' : `${n} alertas asignadas`} a ${who}`,
+        cleared: (n: number): string => (n === 1 ? 'Asignación quitada de 1 alerta' : `Asignación quitada de ${n} alertas`),
+      },
+      export: {
+        button: 'Exportar',
+        menuAria: 'Formato de la exportación',
+        csv: 'CSV',
+        csvHint: 'Para una hoja de cálculo: una fila por alerta.',
+        jsonl: 'JSONL',
+        jsonlHint: 'Cada alerta entera, tal como la envía el motor.',
+        done: (n: number, file: string): string => `${n === 1 ? '1 alerta exportada' : `${n} alertas exportadas`} en ${file}`,
+      },
+      analyze: 'Analizar con IA',
+      analyzeTitle: 'Abre el analista de Investigar con estas alertas como pruebas y una pregunta ya escrita',
       toast: {
         done: {
           new: (n: number): string => (n === 1 ? '1 alerta reabierta' : `${n} alertas reabiertas`),
@@ -4168,6 +4198,17 @@ export const dictEs = {
       anSuggestions: ['¿Qué pasó en este equipo y en qué orden?', '¿Hay señales de movimiento lateral?', '¿Qué haría primero para contenerlo?'],
       anLabel: (n: number) => `${n} ${n === 1 ? 'alerta' : 'alertas'} de Investigar`,
       anLost: 'Se perdió la conexión con el analista antes de terminar',
+      anAskAlert: '¿Qué ha pasado en esta alerta, es grave y qué hago ahora?',
+      anAskSelection: '¿Qué tienen en común estas alertas, cuál es la más grave y por dónde empiezo?',
+      anAskCase: 'Resume el caso: qué ha pasado, qué está confirmado, qué falta por saber y cuáles son los siguientes pasos.',
+      anSentAlerts: (n: number) => (n === 1 ? 'La alerta que pediste analizar.' : `Las ${n} alertas que pediste analizar.`),
+      anSentCase: (title: string) => `El caso «${title}»: sus alertas, su resumen, sus equipos y su actividad.`,
+      anSentCaseLoading: 'Leyendo el caso…',
+      anSentCaseGone: 'Ese caso no está en la lista de incidentes del motor.',
+      anSentMissing: (n: number) => (n === 1 ? '1 alerta ya no está en memoria y no viaja.' : `${n} alertas ya no están en memoria y no viajan.`),
+      anSentClear: 'Preguntar sobre lo que investigas',
+      anSentNone: 'Ninguna de esas alertas sigue en memoria',
+      anSentNoneHint: 'El analista solo trabaja con las alertas que siguen en la ventana en vivo de la consola.',
     },
     incidentsView: {
       entry: {
@@ -4175,7 +4216,7 @@ export const dictEs = {
         severity: (from: string, to: string, byAlerts: boolean) => `Severidad: ${from} → ${to}${byAlerts ? ' por las alertas añadidas' : ''}`,
         owner: (name: string) => `Responsable: ${name}`,
         ownerCleared: 'Responsable retirado',
-        created: (n: number) => `Incidente abierto con ${n} ${n === 1 ? 'alerta' : 'alertas'}`,
+        created: (n: number) => (n === 0 ? 'Incidente abierto sin alertas' : `Incidente abierto con ${n} ${n === 1 ? 'alerta' : 'alertas'}`),
         alertsAdded: (n: number) => `${n} ${n === 1 ? 'alerta añadida' : 'alertas añadidas'}`,
         titleChanged: (title: string) => `Título cambiado a «${title}»`,
       },
@@ -4202,6 +4243,14 @@ export const dictEs = {
       owner: 'Responsable',
       noOwner: 'Sin responsable',
       take: 'Tomar el caso',
+      severityAria: 'Gravedad del caso',
+      ownerAria: 'Responsable del caso',
+      ownerSet: 'Asignar',
+      ownerChange: 'Cambiar',
+      ownerClear: 'Quitar',
+      ownerSave: 'Guardar',
+      analyze: 'Analizar con IA',
+      analyzeTitle: 'Abre el analista con las alertas, el resumen, los equipos y la actividad del caso',
       yours: 'Es tuyo',
       tabsAria: 'Secciones del caso',
       tabs: { actividad: 'Actividad', grafo: 'Grafo', plan: 'Plan de respuesta', alertas: 'Alertas', informe: 'Informe' },
@@ -4232,11 +4281,16 @@ export const dictEs = {
       moreAlerts: (n: number): string => (n === 1 ? 'y 1 más' : `y ${n} más`),
       createTitle: 'Nuevo incidente',
       createTitleLabel: 'Título del caso',
-      createPick: 'Alertas que entran en el caso',
+      createPick: 'Alertas que entran en el caso (opcional)',
       createPickHint: 'Solo las abiertas que todavía no están en ningún caso.',
       createNone: 'No hay alertas libres: todas están cerradas o ya en un caso.',
       createCount: (alerts: number, hosts: number): string =>
         `${alerts === 1 ? '1 alerta' : `${alerts} alertas`} · ${hosts === 1 ? '1 equipo' : `${hosts} equipos`}`,
+      createSeverity: 'Gravedad',
+      createSeverityAuto: 'Sigue a la alerta más grave que elijas; sin alertas, media.',
+      createSeverityHand: 'Elegida a mano.',
+      createSummary: 'Resumen (opcional)',
+      createSummaryPlaceholder: 'Qué se sabe hasta ahora',
       createSubmit: 'Crear incidente',
       created: 'Incidente creado',
       openCase: 'Abrir el caso',

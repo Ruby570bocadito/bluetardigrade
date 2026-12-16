@@ -6,7 +6,7 @@
 // the case it needs, its formats, and where its numbers come from.
 import { useEffect, useState } from 'react'
 import { CaretRight, FileText } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { fetchReportCatalog, type ReportCatalogEntry } from '@/lib/reports'
 import type { ReportsTab } from '@/lib/v2/reports-model'
 import { Empty } from '../home/parts'

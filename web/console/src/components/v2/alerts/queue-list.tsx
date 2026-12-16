@@ -6,8 +6,8 @@
 // decision goes to the engine; short of it, the card springs back. A tap
 // opens the alert, where the same actions are buttons.
 import { useRef, useState, type PointerEvent } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { alertKey } from '@/lib/engine-client'
 import { formatTime, type SfAlert, type SfAlertStatus } from '@/lib/console-types'
 import { statusOf, techniqueIds } from '@/lib/v2/alerts-model'

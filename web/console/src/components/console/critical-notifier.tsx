@@ -8,9 +8,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, BellSlash, SpeakerHigh } from '@phosphor-icons/react'
 import { Switch } from '@/components/ui/switch'
-import { useEngine } from './engine-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { HeaderPopover } from './header-popover'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { alertKey } from '@/lib/engine-client'
 import { currentPermission, newCriticalAlerts, notifyNeedsPermission, notificationText, playNotifyTone, readNotifyPrefs, writeNotifyPrefs, type NotifyPermission, type NotifyPrefs } from '@/lib/alert-notify'
 

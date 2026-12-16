@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ListChecks, Plus, Trash, X } from '@phosphor-icons/react'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import {
   addChronology,
   addEvidence,

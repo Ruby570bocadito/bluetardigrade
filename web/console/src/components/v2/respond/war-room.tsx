@@ -5,7 +5,7 @@
 // notes — with how long it has been open (or how long it took to contain),
 // the machines and accounts it touches, and its state to move forward.
 import { useMemo } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfAlert, SfRespondRecord } from '@/lib/console-types'
 import { formatDuration } from '@/lib/fleet'
 import { updateIncident, type Incident, type IncidentStatus } from '@/lib/engine-writes'

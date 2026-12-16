@@ -9,8 +9,8 @@
 // view only reflects its answers.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Copy } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import { fetchAccounts, postAccountAction, type AccountActionName, type AccountRow } from '@/lib/console-accounts'
 import { roleText, type ConsoleRole } from '@/lib/console-user'
 import { fetchHostGroups, type HostGroupWithMembers } from '@/lib/host-groups'

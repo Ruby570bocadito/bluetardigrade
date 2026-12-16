@@ -9,8 +9,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { BatteryCharging, CheckCircle, Warning, X } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { EmptyState, SkeletonRows, StatTile } from './ui-bits'
 import { LineChart, type LineSlot } from '@/components/charts/line-chart'
 import { Meter } from '@/components/charts/bars'

@@ -7,7 +7,7 @@
 // browser; nothing here writes to the engine except that note.
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Play, Trash, X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { engineCall } from '@/lib/engine-writes'
 import { dbQuery } from '@/lib/db-query'
 import { formatDateTime, formatTime, type SfEvent } from '@/lib/console-types'

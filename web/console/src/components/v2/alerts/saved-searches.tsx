@@ -6,7 +6,7 @@
 // with a way back to the whole queue.
 import { useEffect, useRef, useState } from 'react'
 import { BookmarkSimple, Trash, X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { AlertScope } from '@/lib/alert-search'
 import { DEFAULT_LENS, type QueueLens } from '@/lib/v2/alerts-model'
 import {
@@ -17,6 +17,8 @@ import {
   saveAlertSearch,
   type SavedAlertSearch,
 } from '@/lib/v2/saved-alert-searches'
+import { carryOverClassicSearches } from '@/lib/v2/saved-search-carryover'
+import { useDismiss } from '../use-dismiss'
 
 function newId(): string {
   const bytes = new Uint8Array(16)
@@ -43,29 +45,24 @@ export function SavedSearches({
   const [error, setError] = useState('')
   const box = useRef<HTMLDivElement>(null)
 
+  // the latest notice callback (the parent may pass a new one on every render)
+  const noticeRef = useRef(onNotice)
   useEffect(() => {
-    try {
-      setList(parseAlertSearches(window.localStorage.getItem(ALERT_SEARCHES_KEY)))
-    } catch {
-      setError(t.storageError)
-    }
-  }, [t.storageError])
+    noticeRef.current = onNotice
+  }, [onNotice])
 
   useEffect(() => {
-    if (!open) return undefined
-    const onDown = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
+    try {
+      // the classic console's saved searches come over the first time
+      const carried = carryOverClassicSearches(window.localStorage)
+      setList(parseAlertSearches(window.localStorage.getItem(ALERT_SEARCHES_KEY)))
+      if (carried) noticeRef.current(dict.v2.carriedSearches(carried))
+    } catch {
+      setError(dict.v2.alertsView.saved.storageError)
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  }, [dict])
+
+  useDismiss(open, box, setOpen)
 
   const persist = (next: SavedAlertSearch[]) => {
     setList(next)

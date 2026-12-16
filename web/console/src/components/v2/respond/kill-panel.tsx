@@ -6,8 +6,8 @@
 // denied with a named reason, and either way the attempt is in its log.
 import { useEffect, useState } from 'react'
 import { Lightning } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
 import type { SfAlert } from '@/lib/console-types'
 import { killProcess } from '@/lib/engine-writes'
 import { useDenial } from './parts'

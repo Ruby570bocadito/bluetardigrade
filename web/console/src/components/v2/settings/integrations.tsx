@@ -4,8 +4,8 @@
 // SIEM sinks (Elastic, Splunk) and every notification channel — with the
 // engine's own counters and their health. The sinks are declared when the
 // engine starts (read-only here); the channels are edited in «Avisos».
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 import { outputRows } from '@/lib/v2/settings-model'
 import type { SettingsTab } from '@/lib/v2/settings-model'
 

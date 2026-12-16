@@ -7,7 +7,7 @@
 // own bytes; nothing is rewritten on the way.
 import { useState } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { Severity, SfRespondAudit } from '@/lib/console-types'
 import { REPORT_WINDOWS, type ReportWindowPreset } from '@/lib/reports'
 import { exportHref, type ExportFilter } from '@/lib/v2/reports-model'

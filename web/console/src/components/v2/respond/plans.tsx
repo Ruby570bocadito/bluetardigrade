@@ -6,7 +6,7 @@
 // this browser; one object per case, written by every view that edits it.
 import { useState, type FormEvent } from 'react'
 import { Trash } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { Incident } from '@/lib/engine-writes'
 import { addChronology, addEvidence, playbookTemplate, progressOf, removeChronology, removeEvidence, type EvidenceKind } from '@/lib/incident-playbook'
 import { Empty, SEV_COLOR } from '../home/parts'

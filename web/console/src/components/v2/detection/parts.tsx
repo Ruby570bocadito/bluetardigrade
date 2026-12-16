@@ -1,7 +1,7 @@
 'use client'
 
 // Small pieces shared by the views of Detección.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { RuleMeta, Severity } from '@/lib/console-types'
 import { SEV_COLOR } from '../home/parts'
 

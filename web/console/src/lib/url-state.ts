@@ -36,7 +36,6 @@
 // Unknown params are always preserved verbatim (read-modify-write):
 // this lib owns its keys and touches nothing else.
 
-import type { ConsoleView } from '../components/console/dashboard'
 import type { Severity } from './console-types'
 import { alertStateFromParam, type AlertScope, type AlertStateFilter } from './alert-search'
 
@@ -79,6 +78,7 @@ export const CONSOLE_VIEWS = [
   'analista',
   'ajustes',
 ] as const
+export type ConsoleView = (typeof CONSOLE_VIEWS)[number]
 
 /** Views rendered as tabs of the single Detección section. */
 export const DETECTION_VIEWS = ['reglas', 'cadenas', 'inteligencia', 'supresiones', 'probador', 'ruido', 'simulacion'] as const

@@ -1,7 +1,7 @@
 'use client'
 
 // Small pieces shared by the views of Respuesta.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfRespondRecord } from '@/lib/console-types'
 import { formatDuration } from '@/lib/fleet'
 

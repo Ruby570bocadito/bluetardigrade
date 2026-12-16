@@ -5,17 +5,21 @@
 // the host timeline, rarity and the network — with the open event on the
 // side to pivot from. The SQL console, the hunt notebooks and the analyst
 // sit next to them. Mode, query, source, range, open event, host and
-// process live in the URL (modo, q, fuente, rango, evento, equipo, pid).
+// process live in the URL (modo, q, fuente, rango, evento, equipo, pid), and
+// so do the alerts or the case another section sent the analyst (alertas,
+// caso).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowClockwise, CaretRight } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
 import type { SfEvent } from '@/lib/console-types'
 import { currentSearch, replaceOperatorState } from '@/lib/url-state'
 import { setSearchParam } from '@/lib/v2/alerts-model'
 import { v2DraftLink } from '@/lib/v2/detection-model'
 import {
   addToken,
+  analystFocusFromParams,
   formatQuery,
   HISTORY_RANGES,
   historyRangeFromParam,
@@ -25,6 +29,7 @@ import {
   parseQuery,
   sourceFromParam,
   timeSpan,
+  type AnalystFocus,
   type HistoryRange,
   type InvestigateMode,
   type QueryToken,
@@ -32,7 +37,7 @@ import {
 } from '@/lib/v2/investigate-model'
 import { Toast, type ToastState } from '../alerts/toast'
 import { useMedia } from '../use-media'
-import { AnalystProvider } from '@/components/console/socket-provider'
+import { AnalystProvider } from '@/components/providers/socket-provider'
 import { AssistedAnalyst } from './assisted-analyst'
 import { EventDetail } from './event-detail'
 import { EventStream } from './event-stream'
@@ -54,6 +59,7 @@ export function InvestigateView() {
   const { dict, lang } = useI18n()
   const t = dict.v2.investigateView
   const { events: live, alerts } = useEngine()
+  const cases = useIncidents()
   const drawer = useMedia('(max-width: 1180px)')
 
   const [ready, setReady] = useState(false)
@@ -68,6 +74,7 @@ export function InvestigateView() {
   const [trail, setTrail] = useState<{ label: string; q: string }[]>([])
   const [sqlSeed, setSqlSeed] = useState<string | null>(null)
   const [toast, setToast] = useState<ToastState>(null)
+  const [focus, setFocus] = useState<AnalystFocus | null>(null)
 
   // the URL is read once and on history moves, and kept in step after
   useEffect(() => {
@@ -81,6 +88,7 @@ export function InvestigateView() {
       setHost(p.get('equipo'))
       const n = Number(p.get('pid'))
       setPid(p.get('pid') && Number.isInteger(n) ? n : null)
+      setFocus(analystFocusFromParams(p))
       setReady(true)
     }
     apply()
@@ -97,9 +105,12 @@ export function InvestigateView() {
       s = setSearchParam(s, 'rango', source === 'historico' && range !== '24h' ? range : null)
       s = setSearchParam(s, 'evento', eventId)
       s = setSearchParam(s, 'equipo', HOST_LENSES.includes(mode) ? host : null)
+      // what another section sent the analyst stays in the URL while the analyst is open
+      s = setSearchParam(s, 'caso', mode === 'analista' && focus?.kind === 'case' ? focus.id : null)
+      s = setSearchParam(s, 'alertas', mode === 'analista' && focus?.kind === 'alerts' ? focus.ids.join(',') : null)
       return setSearchParam(s, 'pid', mode === 'arbol' && pid !== null ? String(pid) : null)
     })
-  }, [ready, mode, q, source, range, eventId, host, pid])
+  }, [ready, mode, q, source, range, eventId, host, pid, focus])
 
   const tokens = useMemo(() => parseQuery(q), [q])
   const setTokens = useCallback((next: QueryToken[]) => setQ(formatQuery(next, lang)), [lang])
@@ -167,6 +178,20 @@ export function InvestigateView() {
     const h = tokenHost?.toLowerCase()
     return alerts.filter((a) => ids.has(a.event_id) || (!!h && a.host.toLowerCase() === h))
   }, [alerts, inv.events, tokens, tokenHost])
+
+  // the alerts or the case another section sent the analyst, as far as they are still in memory
+  const focusCase = focus?.kind === 'case' ? (cases.incidents.find((i) => i.id === focus.id) ?? null) : null
+  const focusAlerts = useMemo(() => {
+    if (!focus) return null
+    const ids = new Set(focus.kind === 'alerts' ? focus.ids : (focusCase?.alert_ids ?? []))
+    return alerts.filter((a) => !!a.id && ids.has(a.id))
+  }, [focus, focusCase, alerts])
+  const analystAsk =
+    focus?.kind === 'case'
+      ? { kind: 'case' as const, wanted: focusCase?.alert_ids.length ?? 0, incident: focusCase, loaded: cases.loaded }
+      : focus
+        ? { kind: 'alerts' as const, wanted: focus.ids.length }
+        : null
 
   const span = timeSpan(inv.events)
   const detailMode = DETAIL_LENSES.includes(mode)
@@ -353,7 +378,12 @@ export function InvestigateView() {
           {/* the analyst channel opens only while its mode is on screen */}
           {mode === 'analista' && (
             <AnalystProvider>
-              <AssistedAnalyst alerts={contextAlerts} />
+              <AssistedAnalyst
+                key={focus ? `${focus.kind}:${focus.kind === 'case' ? focus.id : focus.ids.join(',')}` : 'query'}
+                alerts={focusAlerts ?? contextAlerts}
+                ask={analystAsk}
+                onClear={() => setFocus(null)}
+              />
             </AnalystProvider>
           )}
         </section>

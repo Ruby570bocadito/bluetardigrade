@@ -6,7 +6,7 @@
 // already carries and the card of the object picked.
 import { useEffect, useState } from 'react'
 import { MagnifyingGlass, X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { AD_DEFAULT_PAGE_SIZE, AD_KINDS, fetchADObjects, uacFlagLabels, type ADKind, type ADObject, type ADObjectsCounts, type ADObjectsPage } from '@/lib/directory'
 import { Empty } from '../home/parts'
 import { Notice } from '../settings/parts'

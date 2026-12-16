@@ -7,7 +7,7 @@
 // as Markdown or JSON. It changes nothing in the engine.
 import { useEffect, useMemo, useState } from 'react'
 import { DownloadSimple, FloppyDisk, Printer } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime, type SfAlert } from '@/lib/console-types'
 import {
   buildReportExport,

@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle, Megaphone, PaperPlaneTilt, Plus, Trash, WarningCircle } from '@phosphor-icons/react'
 import { PanelHeading } from './ui-bits'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import {
   channelProblems,
   emptyChannel,

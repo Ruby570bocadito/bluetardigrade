@@ -10,7 +10,7 @@ import { activityBuckets, ACTIVITY_BUCKET_MS, ACTIVITY_WINDOW_MS } from '@/lib/a
 import { AreaChart, type AreaPoint, type RailMarker } from '@/components/charts/area-chart'
 import { SEV_COLOR } from '@/components/charts/severity'
 import { formatTime, SEVERITY_STYLE } from '@/lib/console-types'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 const NO_ALERTS: SfAlert[] = []
 

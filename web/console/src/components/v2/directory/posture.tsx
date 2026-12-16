@@ -6,7 +6,7 @@
 // are the engine's; the page only draws them.
 import { useEffect, useState } from 'react'
 import { CaretRight } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { scoreTone, type ADPosture, type ADPosturePoint } from '@/lib/directory'
 import { bySeverity, severityShares, trendDelta, trendDots, type DirectoryTab } from '@/lib/v2/directory-model'
 import type { Severity } from '@/lib/console-types'

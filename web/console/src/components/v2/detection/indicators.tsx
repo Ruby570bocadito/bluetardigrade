@@ -5,7 +5,7 @@
 // what each holds, and the recent matches among the alerts in memory.
 import { useEffect, useMemo, useState } from 'react'
 import { MagnifyingGlass } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfAlert } from '@/lib/console-types'
 import { alertKey } from '@/lib/engine-client'
 import { formatDuration } from '@/lib/fleet'

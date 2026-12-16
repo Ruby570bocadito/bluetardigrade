@@ -3,7 +3,7 @@
 // The last hour of the queue at a glance: one dot per alert on a line
 // that runs from an hour ago to now. As time passes the dots drift left;
 // a new alert appears at the right end. A dot opens its alert.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatTime, type SfAlert } from '@/lib/console-types'
 import { timelineDots } from '@/lib/v2/alerts-model'
 import { SEV_COLOR } from '../home/parts'

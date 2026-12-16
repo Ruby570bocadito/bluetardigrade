@@ -826,3 +826,27 @@ export function v2InvestigateLink(q: string, mode: InvestigateMode = 'flujo'): s
   const s = p.toString()
   return `/v2/investigar${s ? '?' + s : ''}`
 }
+
+// ---------- the analyst asked from another section ----------
+
+/** What another section sends the analyst: some alerts by engine id, or a case. */
+export type AnalystFocus = { kind: 'alerts'; ids: string[] } | { kind: 'case'; id: string }
+export const MAX_FOCUS_ALERTS = 100
+
+/** The focus named in the URL (`caso`, else `alertas`): unusable ids are dropped, never guessed. */
+export function analystFocusFromParams(p: URLSearchParams): AnalystFocus | null {
+  const caso = p.get('caso')
+  if (caso && /^[A-Za-z0-9_-]{1,64}$/.test(caso)) return { kind: 'case', id: caso }
+  const raw = p.get('alertas')
+  if (!raw) return null
+  const ids = [...new Set(raw.split(',').map((s) => s.trim().toLowerCase()))].filter((s) => /^[0-9a-f]{16}$/.test(s)).slice(0, MAX_FOCUS_ALERTS)
+  return ids.length > 0 ? { kind: 'alerts', ids } : null
+}
+
+/** The analyst of v2 Investigar, asked about some alerts or a case. */
+export function v2AnalystLink(focus: AnalystFocus): string {
+  const p = new URLSearchParams({ modo: 'analista' })
+  if (focus.kind === 'case') p.set('caso', focus.id)
+  else p.set('alertas', focus.ids.slice(0, MAX_FOCUS_ALERTS).join(','))
+  return `/v2/investigar?${p}`
+}

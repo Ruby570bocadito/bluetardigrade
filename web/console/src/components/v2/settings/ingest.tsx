@@ -6,10 +6,10 @@
 // claimed a host outside theirs — and the state of the host enrollment.
 // All of it is set with the engine's flags; here it is the real signal.
 import { CaretRight } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { v2HostsLink } from '@/lib/v2/hosts-model'
-import { useEngine, useStatsHistory } from '@/components/console/engine-provider'
-import { useFleet } from '@/components/console/fleet-provider'
+import { useEngine, useStatsHistory } from '@/components/providers/engine-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
 import { Figure } from '../reports/parts'
 import { Group } from './parts'
 

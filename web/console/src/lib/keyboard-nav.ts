@@ -15,7 +15,7 @@
 // from HERE, labels/groups from the shell's NAV — neither side can
 // drift from the resolver.
 
-import type { ConsoleView } from '../components/console/dashboard'
+import type { ConsoleView } from './url-state'
 
 /** The key that arms the shortcut buffer. */
 export const SHORTCUT_PREFIX = 'g'

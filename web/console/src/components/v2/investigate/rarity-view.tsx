@@ -5,7 +5,7 @@
 // how widespread it is. A row opens its latest event; Buscar adds it to
 // the query. The whole database can be counted with the SQL console.
 import { useMemo, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime, type SfEvent } from '@/lib/console-types'
 import { RARITY_FIELDS, rarity, type QueryToken, type RarityField } from '@/lib/v2/investigate-model'
 import { Empty } from '../home/parts'

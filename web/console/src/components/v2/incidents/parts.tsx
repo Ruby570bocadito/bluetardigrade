@@ -5,9 +5,9 @@
 // accounts, 'consola' otherwise) and the step-by-step state of a case.
 import { useState } from 'react'
 import { Check } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
-import { useIncidents } from '@/components/console/incidents-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { useIncidents } from '@/components/providers/incidents-provider'
 import type { Incident, IncidentEntry, IncidentStatus } from '@/lib/engine-writes'
 import { STATUS_FLOW, entryText } from '@/lib/v2/incidents-model'
 

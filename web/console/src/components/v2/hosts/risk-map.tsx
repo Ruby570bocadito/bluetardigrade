@@ -4,7 +4,7 @@
 // shaded by the engine's score next to the hottest machine. Tiles keep
 // their identity, so a machine that heats up glides to its new place.
 import { useLayoutEffect, useRef } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { riskGroups, riskLevel, type HostRow } from '@/lib/v2/hosts-model'
 import { Empty } from '../home/parts'
 import { StatusPill } from './parts'

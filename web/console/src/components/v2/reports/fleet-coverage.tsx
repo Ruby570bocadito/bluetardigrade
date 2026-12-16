@@ -3,7 +3,7 @@
 // Informes · Cobertura de la flota: every machine the engine has seen,
 // with the ones that sent nothing in the window pinned on top — the gap a
 // report has to show first — then by status.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime } from '@/lib/console-types'
 import type { FleetCoverageReport, ReportWindowPreset } from '@/lib/reports'
 import { v2HostLink } from '@/lib/v2/hosts-model'

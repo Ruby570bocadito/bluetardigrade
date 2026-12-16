@@ -6,7 +6,7 @@
 // hidden by the print styles.
 import type { ReactNode } from 'react'
 import { ArrowLeft, Printer } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime } from '@/lib/console-types'
 import type { ReportEnvelope } from '@/lib/reports'
 import { TardigradeMark } from '../logo'

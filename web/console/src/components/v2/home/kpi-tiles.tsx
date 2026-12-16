@@ -4,7 +4,7 @@
 // under it. Nothing is shown as a number until the engine has reported it.
 import type { ComponentType, ReactNode } from 'react'
 import { Broadcast, Crosshair, Desktop, Flame, Siren, type IconProps } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { HomeKpis } from '@/lib/v2/home-model'
 
 type Tone = 'ok' | 'warn' | 'danger' | 'muted'

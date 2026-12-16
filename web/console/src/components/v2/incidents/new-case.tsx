@@ -1,19 +1,23 @@
 'use client'
 
-// A new case from alerts: the open alerts that are in no case yet, a
-// title that follows the pick until it is edited, and the count of alerts
-// and hosts going in. On creating, the picked alerts leave toward the
-// list, where the new case lands.
+// A new case: a title, a severity and an optional summary, with the open
+// alerts that are in no case yet to pick from (or none: a case can start
+// from a phone call or a hunch). The title and the severity follow the pick
+// until they are edited, and the count of alerts and hosts going in shows
+// as they are picked. On creating, the picked alerts leave toward the list,
+// where the new case lands.
 import { useMemo, useState } from 'react'
 import { X } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
-import { useIncidents } from '@/components/console/incidents-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
 import { createIncident } from '@/lib/engine-writes'
-import { formatTime } from '@/lib/console-types'
+import { formatTime, type Severity } from '@/lib/console-types'
 import { candidateAlerts, hostsOf, worstSeverity } from '@/lib/v2/incidents-model'
 import { SEV_COLOR } from '../home/parts'
 import { useCaseWrite } from './parts'
+
+const SEVERITIES: readonly Severity[] = ['critical', 'high', 'medium', 'low', 'info']
 
 export function NewCase({ onCreated, onCancel }: { onCreated: (id: string) => void; onCancel: () => void }) {
   const { dict, lang } = useI18n()
@@ -26,6 +30,8 @@ export function NewCase({ onCreated, onCancel }: { onCreated: (id: string) => vo
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [title, setTitle] = useState('')
   const [edited, setEdited] = useState(false)
+  const [severity, setSeverity] = useState<Severity | null>(null)
+  const [summary, setSummary] = useState('')
   const [leaving, setLeaving] = useState(false)
   const chosen = candidates.filter((a) => a.id && picked.has(a.id))
   const hosts = hostsOf(chosen)
@@ -36,11 +42,20 @@ export function NewCase({ onCreated, onCancel }: { onCreated: (id: string) => vo
         ? w.incidentDefaultOne(chosen[0].rule_name, chosen[0].host)
         : w.incidentDefaultMany(chosen.length, `${hosts.slice(0, 2).join(', ')}${hosts.length > 2 ? '…' : ''}`)
   const shownTitle = edited ? title : suggested
+  // the worst picked alert until the severity is chosen by hand; medium for a case without alerts
+  const shownSeverity: Severity = severity ?? (chosen.length > 0 ? worstSeverity(chosen) : 'medium')
 
   async function submit() {
-    if (!shownTitle.trim() || chosen.length === 0) return
+    if (!shownTitle.trim()) return
     const created = await run((by) =>
-      createIncident({ title: shownTitle.trim(), severity: worstSeverity(chosen), alert_ids: chosen.map((a) => a.id!).slice(0, 500), hosts, by }),
+      createIncident({
+        title: shownTitle.trim(),
+        severity: shownSeverity,
+        summary: summary.trim() || undefined,
+        alert_ids: chosen.map((a) => a.id!).slice(0, 500),
+        hosts,
+        by,
+      }),
     )
     if (!created) return
     setLeaving(true)
@@ -75,6 +90,30 @@ export function NewCase({ onCreated, onCancel }: { onCreated: (id: string) => vo
                 setEdited(true)
                 setTitle(e.target.value)
               }}
+            />
+          </label>
+          <div className="v2-new-case-row">
+            <label className="v2-field">
+              <span>{t.createSeverity}</span>
+              <select className="v2-input" value={shownSeverity} onChange={(e) => setSeverity(e.target.value as Severity)}>
+                {SEVERITIES.map((s) => (
+                  <option key={s} value={s}>
+                    {dict.v2.sev[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="v2-dim v2-small">{severity ? t.createSeverityHand : t.createSeverityAuto}</p>
+          </div>
+          <label className="v2-field">
+            <span>{t.createSummary}</span>
+            <textarea
+              className="v2-input v2-textarea"
+              rows={2}
+              maxLength={4000}
+              value={summary}
+              placeholder={t.createSummaryPlaceholder}
+              onChange={(e) => setSummary(e.target.value)}
             />
           </label>
           <div className="v2-box-head">
@@ -126,7 +165,7 @@ export function NewCase({ onCreated, onCancel }: { onCreated: (id: string) => vo
             </p>
           )}
           <div className="v2-actions">
-            <button type="submit" className="v2-btn v2-btn-primary" disabled={busy || chosen.length === 0 || !shownTitle.trim()}>
+            <button type="submit" className="v2-btn v2-btn-primary" disabled={busy || !shownTitle.trim()}>
               {t.createSubmit}
             </button>
             <button type="button" className="v2-btn" onClick={onCancel}>

@@ -2,7 +2,7 @@
 
 // Sensor state from the engine's fleet inventory: how many hosts send
 // telemetry, how many went silent and how many are idle.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { FleetPayload } from '@/lib/fleet'
 import { Empty, Panel } from './parts'
 

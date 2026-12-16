@@ -4,7 +4,7 @@
 // system, sensor build, last signal, recent activity and risk. A status
 // that changes flashes once; a phone gets one card per machine.
 import { useEffect, useRef, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfEvent } from '@/lib/console-types'
 import { activitySeries, riskLevel, type HostRow } from '@/lib/v2/hosts-model'
 import { Empty } from '../home/parts'

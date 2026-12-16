@@ -8,8 +8,8 @@
 
 import { useEffect, useState } from 'react'
 import { Prohibit, Timer, Warning } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { EmptyState, StatTile } from './ui-bits'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeadRow, TableHeader, TableRow } from '@/components/ui/table'
 import type { SfSuppression } from '@/lib/console-types'

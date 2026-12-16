@@ -10,7 +10,7 @@
 //   bun test            (from web/console/)
 
 import { describe, expect, test } from 'bun:test'
-import type { ConsoleView } from '../components/console/dashboard'
+import type { ConsoleView } from './url-state'
 import { CONSOLE_VIEWS } from './url-state'
 import {
   SHORTCUT_ARM_MS,

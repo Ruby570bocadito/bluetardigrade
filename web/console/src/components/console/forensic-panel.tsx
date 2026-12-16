@@ -23,7 +23,7 @@ import { readForensicBundle, forensicEventLine, buildForensicExport, type Forens
 import { formatTime } from '@/lib/console-types'
 import { buildProcessTree } from '@/lib/entity-graph'
 import { ProcessTree } from '@/components/charts/process-tree'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 type Props = { alertId?: string }
 

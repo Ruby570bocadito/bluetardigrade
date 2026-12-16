@@ -5,13 +5,13 @@
 // stats) comes straight from the Go engine API over SSE via
 // use-engine-stream; the AI analyst rides the console-service socket.
 
-import { EngineProvider } from '@/components/console/engine-provider'
-import { AnalystProvider } from '@/components/console/socket-provider'
+import { EngineProvider } from '@/components/providers/engine-provider'
+import { AnalystProvider } from '@/components/providers/socket-provider'
 import { ConsoleShell } from '@/components/console/shell'
-import { IncidentsProvider } from '@/components/console/incidents-provider'
-import { FleetProvider } from '@/components/console/fleet-provider'
-import { ConsoleUserProvider } from '@/components/console/user-session'
-import { I18nProvider } from '@/components/console/i18n-provider'
+import { IncidentsProvider } from '@/components/providers/incidents-provider'
+import { FleetProvider } from '@/components/providers/fleet-provider'
+import { ConsoleUserProvider } from '@/components/providers/user-session'
+import { I18nProvider } from '@/components/providers/i18n-provider'
 
 export default function ConsolePage() {
   return (

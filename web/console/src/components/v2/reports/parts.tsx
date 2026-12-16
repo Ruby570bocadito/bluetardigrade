@@ -5,7 +5,7 @@
 // downloads of the engine's own bytes and the small charts.
 import { useEffect, useState, type ReactNode } from 'react'
 import { DownloadSimple, Printer } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDateTime } from '@/lib/console-types'
 import { downloadReport, fetchReport, REPORT_WINDOWS, type ReportData, type ReportEnvelope, type ReportQuery, type ReportWindowPreset } from '@/lib/reports'
 import { sourceOf } from '@/lib/v2/reports-model'

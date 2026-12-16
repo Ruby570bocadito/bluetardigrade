@@ -8,7 +8,7 @@
 
 import { GearSix, Warning } from '@phosphor-icons/react'
 import { AnimatedItem } from '@/components/reactbits/animated-list'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { ProcessNode } from '@/lib/entity-graph'
 import { formatTime } from '@/lib/console-types'
 

@@ -4,7 +4,7 @@
 // first, each opening on the engine's own description and remediation
 // and the objects it names. The engine's prose travels verbatim; the
 // count is the real total even when the list of objects is cut.
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { ADFinding } from '@/lib/directory'
 import type { Severity } from '@/lib/console-types'
 import { bySeverity } from '@/lib/v2/directory-model'

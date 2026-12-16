@@ -5,8 +5,8 @@
 // notification per batch of new open critical alerts and the optional
 // tone. No interface here; a reconnection never replays old alerts.
 import { useEffect, useRef, useState } from 'react'
-import { useEngine } from '@/components/console/engine-provider'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { currentPermission, newCriticalAlerts, notificationText, NOTIFY_KEY, playNotifyTone, readNotifyPrefs, type NotifyPrefs } from '@/lib/alert-notify'
 import { alertKey } from '@/lib/engine-client'
 

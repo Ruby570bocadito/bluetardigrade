@@ -4,7 +4,7 @@ import { useId, type ReactNode } from 'react'
 import { Keyboard, X } from '@phosphor-icons/react'
 import { SHORTCUT_PREFIX } from '@/lib/keyboard-nav'
 import { ConsoleDialog } from './console-dialog'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 export type ShortcutHelpRow = { key: string; label: string; group: string }
 

@@ -3,8 +3,8 @@
 // "Añadir a un caso": a note on one of the open cases, signed like every
 // other case write. Hidden without the incidents API or triage rights.
 import { useMemo, useState } from 'react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useIncidents } from '@/components/console/incidents-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
 import { addIncidentNote } from '@/lib/engine-writes'
 import { useCaseWrite } from '../incidents/parts'
 

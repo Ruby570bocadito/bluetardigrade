@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DECISION_LABELS, readReports, REPORT_KEY, REPORT_UPDATED_EVENT, type SocReport } from '@/lib/soc-report'
 import { ReportPanel } from './report-panel'
-import { useI18n } from './i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 
 // Saved snapshots remain reachable after an alert leaves engine retention.
 export function ReportLibrary() {

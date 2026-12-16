@@ -5,7 +5,7 @@
 // An entry that just arrived slides in at the top.
 import { useState } from 'react'
 import { ClockCounterClockwise, Lightning, NotePencil, Plus, ShieldWarning, UserCircle, type Icon } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { addIncidentNote, updateIncident, type Incident, type IncidentEntry } from '@/lib/engine-writes'
 import { formatDateTime } from '@/lib/console-types'
 import { activity } from '@/lib/v2/incidents-model'

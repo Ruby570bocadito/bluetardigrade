@@ -6,7 +6,7 @@
 // and what the engine froze on that host when it fired.
 import { useState } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfAlert, SfEvent, SfRespondRecord } from '@/lib/console-types'
 import { readForensicBundle } from '@/lib/forensic'
 import { v2AlertLink } from '@/lib/v2/alerts-model'

@@ -6,7 +6,7 @@
 // completed among the alerts in memory.
 import { Fragment } from 'react'
 import { ArrowRight } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDuration } from '@/lib/fleet'
 import type { ChainRow } from '@/lib/v2/detection-model'
 import { Empty } from '../home/parts'

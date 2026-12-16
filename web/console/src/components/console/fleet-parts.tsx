@@ -11,13 +11,13 @@ import { Broadcast, CheckCircle, Copy, Cpu, Desktop, Files, Fingerprint, HardDri
 import { ConsoleDialog } from './console-dialog'
 import { StatTile } from './ui-bits'
 import { TABLIST_CLASS, tabButtonClass } from './ui-tabs'
-import { useFleet } from './fleet-provider'
-import { useI18n } from './i18n-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { EnrollmentRow, TokenEnrollment } from './enroll-parts'
 import { enrolledFor } from '@/lib/enroll'
 import { enrollmentPlan, fetchYaraStatus, formatDuration, isValidHostName, outdatedCount, outdatedSensor, runModeText, secondsSince, yaraSkew, type FleetHost, type FleetStatus, type YaraStatus } from '@/lib/fleet'
 import { formatDateTime } from '@/lib/console-types'
-import { useEngine } from './engine-provider'
+import { useEngine } from '@/components/providers/engine-provider'
 
 const STATUS_STYLE: Record<FleetStatus, { dot: string; text: string; ring: string }> = {
   online: { dot: 'bg-emerald-500', text: 'text-emerald-300', ring: 'border-emerald-400/30 bg-emerald-400/10' },

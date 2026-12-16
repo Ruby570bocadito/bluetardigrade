@@ -25,9 +25,9 @@ import {
   UserCircle,
   Warning,
 } from '@phosphor-icons/react'
-import { useEngine } from './engine-provider'
-import { useIncidents } from './incidents-provider'
-import { useI18n } from './i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import { IncidentPlaybook } from './incident-playbook'
 import { EmptyState, SeverityBadge, StatTile } from './ui-bits'
 import { Button } from '@/components/ui/button'

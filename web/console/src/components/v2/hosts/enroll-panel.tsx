@@ -7,9 +7,9 @@
 // enforce it too, and the console never contacts a machine.
 import { useEffect, useState } from 'react'
 import { Copy } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useConsoleUser } from '@/components/console/user-session'
-import { useFleet } from '@/components/console/fleet-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { useFleet } from '@/components/providers/fleet-provider'
 import { formatDateTime } from '@/lib/console-types'
 import {
   createEnrollToken,

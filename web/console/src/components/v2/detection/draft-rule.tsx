@@ -7,7 +7,7 @@
 // copy into rules/*.yaml — nothing is written from here.
 import { useMemo, useState } from 'react'
 import { Check, Copy } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
 import type { Severity, SfEvent } from '@/lib/console-types'
 import { ATTACK_TACTICS, type TacticSlug } from '@/lib/soc-metrics'
 import { draftFromTokens, draftYaml, parseTechniques, ruleIdFrom } from '@/lib/v2/detection-model'

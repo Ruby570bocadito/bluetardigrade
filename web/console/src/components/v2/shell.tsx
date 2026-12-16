@@ -1,9 +1,9 @@
 'use client'
 
-// v2 shell: the section rail, the top bar (command palette, live state,
-// clock, language, way back to the classic console), the keyboard layer
-// and the content area. Sections that are not rebuilt yet open their
-// classic view, so the new console is usable end to end while it grows.
+// v2 shell: the section rail with its counts (open alerts, open cases,
+// silent sensors), the top bar (command palette, live state, clock,
+// language, way back to the classic console), the keyboard layer and the
+// content area.
 import type { ComponentType, ReactNode } from 'react'
 import { MotionConfig } from 'motion/react'
 import {
@@ -22,10 +22,13 @@ import {
   TreeStructure,
   type IconProps,
 } from '@phosphor-icons/react'
-import { useI18n } from '@/components/console/i18n-provider'
-import { useEngine } from '@/components/console/engine-provider'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useEngine } from '@/components/providers/engine-provider'
+import { useFleet } from '@/components/providers/fleet-provider'
+import { useIncidents } from '@/components/providers/incidents-provider'
 import type { Dict } from '@/lib/i18n'
 import { V2_SECTIONS } from '@/lib/v2/palette-model'
+import { railCounts } from '@/lib/v2/rail-model'
 import { CommandLayer, PaletteButton } from './command-layer'
 import { CriticalAlerts } from './critical-alerts'
 import { TardigradeMark } from './logo'
@@ -52,9 +55,26 @@ const ICONS: Record<SectionId, ComponentType<IconProps>> = {
 // one list of sections for the rail, the palette and the keyboard chords
 const SECTIONS: readonly Section[] = V2_SECTIONS.map((s) => ({ id: s.id, href: s.href, icon: ICONS[s.id], ready: true }))
 
+type Badge = { n: number; tone: 'danger' | 'warn' | 'muted'; label: string }
+
 function Rail({ current }: { current: SectionId }) {
   const { dict } = useI18n()
   const t = dict.v2
+  const { alerts, status } = useEngine()
+  const fleet = useFleet()
+  const cases = useIncidents()
+  const counts = railCounts({
+    alerts,
+    engineDown: status === 'down',
+    cases: cases.available ? cases.incidents : null,
+    silent: fleet.available && fleet.fleet ? fleet.fleet.silent : null,
+  })
+  const badgeOf = (id: SectionId): Badge | null => {
+    if (id === 'alertas' && counts.alerts > 0) return { n: counts.alerts, tone: counts.critical ? 'danger' : 'muted', label: dict.badges.openAlerts(counts.alerts, counts.critical) }
+    if (id === 'incidentes' && counts.cases) return { n: counts.cases, tone: 'warn', label: dict.badges.openIncidents(counts.cases) }
+    if (id === 'equipos' && counts.silent) return { n: counts.silent, tone: 'danger', label: dict.badges.silentHosts(counts.silent) }
+    return null
+  }
   return (
     <nav className="v2-rail" aria-label={t.railAria}>
       <a className="v2-brand" href="/v2" aria-label={t.brandAria}>
@@ -64,16 +84,23 @@ function Rail({ current }: { current: SectionId }) {
       <div className="v2-nav">
         {SECTIONS.map(({ id, href, icon: Icon, ready }) => {
           const label = t.nav[id]
+          const badge = badgeOf(id)
           return (
             <a
               key={id}
               href={href}
               className="v2-nav-item"
               aria-current={id === current ? 'page' : undefined}
-              title={ready ? label : t.navClassicTitle(label)}
+              title={badge ? `${label} · ${badge.label}` : ready ? label : t.navClassicTitle(label)}
             >
               <Icon weight={id === current ? 'fill' : 'regular'} aria-hidden="true" />
               <span className="v2-nav-label">{label}</span>
+              {badge && (
+                <span className="v2-nav-badge" data-tone={badge.tone}>
+                  <span aria-hidden="true">{badge.n > 99 ? '99+' : badge.n}</span>
+                  <span className="v2-sr-only">{badge.label}</span>
+                </span>
+              )}
               {!ready && (
                 <>
                   <ArrowUpRight className="v2-nav-classic" aria-hidden="true" />

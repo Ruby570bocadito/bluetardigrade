@@ -8,7 +8,7 @@
 // keep the severity scale. Cool hues for the areas that inform, one warm
 // hue (coral) for the area that asks the operator to act.
 
-import type { ConsoleView } from '@/components/console/dashboard'
+import type { ConsoleView } from '@/lib/url-state'
 
 export type Area = 'core' | 'telemetry' | 'alerts' | 'fleet' | 'detection' | 'connect'
 
