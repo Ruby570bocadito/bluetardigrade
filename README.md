@@ -326,8 +326,21 @@ within seconds.
 <details>
 <summary><b>Pin a release, installer switches, Windows Server</b></summary>
 
-The one-liner and `sf-update` track `main`. For a reproducible install, pin a
-release tag in both the URL and `-Branch`:
+The one-liner and `sf-update` track `main`. From the next release on, each
+release attaches its own `install.ps1` with its tag, its commit and the
+SHA-256 of its source archive stamped in: it installs exactly that release,
+refuses a git checkout on any other commit and an archive with any other
+checksum.
+
+```powershell
+irm https://github.com/Ruby570bocadito/bluetardigrade/releases/latest/download/install.ps1 | iex
+# or one release in particular
+$tag = 'vX.Y.Z'   # a published release you reviewed
+irm "https://github.com/Ruby570bocadito/bluetardigrade/releases/download/$tag/install.ps1" | iex
+```
+
+Releases published before that (such as `v1.0.0-rc1`) carry no installer of
+their own: pin them with the tag in both the URL and `-Branch`:
 
 ```powershell
 $tag = 'v1.0.0-rc1'   # a published release tag you reviewed

@@ -2,10 +2,18 @@
 # bluetardigrade - one-command installer for Windows PowerShell 5.1+
 # (also works in PowerShell 7). No admin account required.
 #
+#   irm https://github.com/Ruby570bocadito/bluetardigrade/releases/latest/download/install.ps1 | iex
+#
+# That copy is the one attached to the latest release: the release
+# workflow stamps its tag, commit and source checksum into it, so it
+# installs exactly that release and checks what it downloads (a git
+# clone must land on the stamped commit; the source archive must match
+# the stamped SHA-256). The copy in the repository follows -Branch, main
+# by default, and has nothing to check against:
 #   irm https://raw.githubusercontent.com/Ruby570bocadito/bluetardigrade/main/install.ps1 | iex
 #
 # With parameters:
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Ruby570bocadito/bluetardigrade/main/install.ps1))) -WithSensor -AutoStart
+#   & ([scriptblock]::Create((irm https://github.com/Ruby570bocadito/bluetardigrade/releases/latest/download/install.ps1))) -WithSensor -AutoStart
 #
 # What it does:
 #   1. Downloads the repository (git if available, GitHub zip otherwise)
@@ -84,6 +92,16 @@ $BUN_VERSION  = 'v1.4.2'
 $ENGINE_PORT  = 7777
 $CONSOLE_PORT = 3000
 $SERVICE_PORT = 3003
+
+# Release pin. .github/workflows/release.yml stamps these into the copy of
+# this script attached to each release (they stay empty here): that copy
+# installs its own tag unless -Repo or -Branch says otherwise, refuses a
+# git checkout that is not on the stamped commit, and downloads the
+# release's source archive against the stamped checksum instead of an
+# unverifiable GitHub zipball.
+$SF_RELEASE_TAG = ''
+$SF_RELEASE_COMMIT = ''
+$SF_RELEASE_SOURCE_SHA256 = ''
 
 # Snapshot of the running installer, taken BEFORE Get-SourceTree can
 # replace scripts\install.ps1 mid-run. Runtime data survives source updates.
@@ -505,7 +523,9 @@ function Move-StaleGoSources {
 }
 
 function Get-SourceTree {
-    param([string]$Root, [string]$RepoId, [string]$Br, [bool]$IsUpdate)
+    # -PinnedCommit / -PinnedSourceSha256: what a release-stamped installer
+    # expects $Br to be (see $SF_RELEASE_TAG); empty for the repository copy
+    param([string]$Root, [string]$RepoId, [string]$Br, [bool]$IsUpdate, [string]$PinnedCommit = '', [string]$PinnedSourceSha256 = '')
     $Root = Resolve-InstallRoot $Root
     $git = Get-Command git -ErrorAction SilentlyContinue
     if ((Test-Path (Join-Path $Root '.git')) -and $git) {
@@ -515,6 +535,10 @@ function Get-SourceTree {
             $changes = ((Invoke-Native -Command { & git status --porcelain --untracked-files=no } -Quiet -Activity 'git status') -join "`n").Trim()
             if ($changes) { throw 'Tracked source files have local changes. Commit or back them up before updating; no reset was performed.' }
             $null = Invoke-Native -Command { & git fetch origin $Br } -Quiet -Utf8 -Activity 'git fetch'
+            if ($PinnedCommit) {
+                $fetched = ((Invoke-Native -Command { & git rev-parse FETCH_HEAD } -Quiet -Activity 'git rev-parse') -join '').Trim()
+                if ($fetched -ne $PinnedCommit) { throw "$Br points at $fetched, not at the commit this installer was released with ($PinnedCommit): nothing was changed." }
+            }
             # Confirm fast-forward before stopping services or modifying files.
             $null = Invoke-Native -Command { & git merge-base --is-ancestor HEAD FETCH_HEAD } -Quiet -Activity 'update fast-forward preflight'
             Stop-SfProcesses -Root $Root
@@ -542,13 +566,23 @@ function Get-SourceTree {
         if ($git) {
             Write-Step "Cloning $RepoId ($Br) into staging"
             $null = Invoke-Native -Command { & git clone --depth 1 --branch $Br "https://github.com/$RepoId.git" $tmp } -Quiet -Utf8 -Activity 'git clone'
+            if ($PinnedCommit) {
+                $cloned = ((Invoke-Native -Command { & git -C $tmp rev-parse HEAD } -Quiet -Activity 'git rev-parse') -join '').Trim()
+                if ($cloned -ne $PinnedCommit) { throw "$Br points at $cloned, not at the commit this installer was released with ($PinnedCommit): nothing was installed." }
+            }
             $source = $tmp
         } else {
             Write-Step "Downloading source zip ($RepoId@$Br)"
-            # Source refs may be branches or tags; the GitHub zipball API
-            # resolves both, unlike /zip/refs/heads/<tag>.
             $ref = [Uri]::EscapeDataString($Br)
-            Invoke-Download -Url "https://api.github.com/repos/$RepoId/zipball/$ref" -OutFile $zip -UnverifiedOk
+            if ($PinnedSourceSha256) {
+                # the release's own archive, checked against the checksum
+                # stamped into this installer: fail closed
+                Invoke-Download -Url "https://github.com/$RepoId/releases/download/$ref/bluetardigrade-$ref-source.zip" -OutFile $zip -ExpectedSha256 $PinnedSourceSha256
+            } else {
+                # Source refs may be branches or tags; the GitHub zipball API
+                # resolves both, unlike /zip/refs/heads/<tag>.
+                Invoke-Download -Url "https://api.github.com/repos/$RepoId/zipball/$ref" -OutFile $zip -UnverifiedOk
+            }
             Expand-Archive -Path $zip -DestinationPath $tmp -Force
             $inner = @(Get-ChildItem $tmp -Directory)
             if ($inner.Count -ne 1) { throw 'Source archive must contain exactly one repository directory.' }
@@ -1106,6 +1140,15 @@ if ($MyInvocation.InvocationName -ne '.') {
 
     Assert-SfInstallEnvironment
     if ($Server -and -not $InstallDir) { $InstallDir = Join-Path $env:ProgramData 'bluetardigrade' }
+    # A release-stamped installer installs its own tag unless -Repo or
+    # -Branch asks for something else (sf-update always passes both).
+    $pinnedCommit = ''
+    $pinnedSourceSha256 = ''
+    if ($SF_RELEASE_TAG -and -not $PSBoundParameters.ContainsKey('Branch') -and -not $PSBoundParameters.ContainsKey('Repo')) {
+        $Branch = $SF_RELEASE_TAG
+        $pinnedCommit = $SF_RELEASE_COMMIT
+        $pinnedSourceSha256 = $SF_RELEASE_SOURCE_SHA256
+    }
     if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $Branch -notmatch '^[A-Za-z0-9._/+-]+$' -or $Branch.StartsWith('-')) { throw 'Invalid repository or source ref.' }
     $root = Resolve-InstallRoot $InstallDir
     $serverConfigFile = Join-Path $root 'tools\config\server.json'
@@ -1186,7 +1229,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ($SourceReady) {
         Write-Ok "source already refreshed by the previous installer pass"
     } else {
-        Get-SourceTree -Root $root -RepoId $Repo -Br $Branch -IsUpdate:([bool]$Update)
+        Get-SourceTree -Root $root -RepoId $Repo -Br $Branch -IsUpdate:([bool]$Update) -PinnedCommit $pinnedCommit -PinnedSourceSha256 $pinnedSourceSha256
     }
 
     # self-replacement: if the update fetched a NEWER installer than the

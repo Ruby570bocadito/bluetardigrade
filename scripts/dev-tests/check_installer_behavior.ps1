@@ -107,6 +107,12 @@ try {
     Put (Join-Path $checkout 'reports\keep.md') 'case evidence'
     Put (Join-Path $seed 'source.txt') 'v2'
     Invoke-Native { & git -C $seed commit -am next } -Quiet | Out-Null
+    Check 'a release-pinned update refuses a ref that is not on the stamped commit, before stopping' {
+        $before = $script:stops
+        Throws { Get-SourceTree $checkout 'unused/unused' main $true -PinnedCommit ('0' * 40) }
+        Assert ($script:stops -eq $before) 'Services stopped for a refused pinned update.'
+        Assert ((Get-Content (Join-Path $checkout 'source.txt')) -eq 'v1') 'A refused pinned update changed the source.'
+    }
     Check 'shallow git install updates by fast-forward and preserves reports' {
         Get-SourceTree $checkout 'unused/unused' main $true | Out-Null
         Assert ((Get-Content (Join-Path $checkout 'source.txt')) -eq 'v2') 'Git update did not advance.'
@@ -145,6 +151,8 @@ try {
     function Invoke-Download { param($Url, $OutFile, $ExpectedSha256, [switch]$UnverifiedOk)
         if ($script:downloadFails) { throw 'test download unavailable' }
         $script:downloadURL = $Url
+        $script:downloadSha = $ExpectedSha256
+        $script:downloadUnverified = [bool]$UnverifiedOk
         Copy-Item $script:archiveToDeliver $OutFile -Force
     }
     $zipInstall = Join-Path $work 'zip install'
@@ -153,10 +161,16 @@ try {
     Check 'ZIP update preserves runtime evidence, secrets, reports and custom files' {
         Get-SourceTree $zipInstall 'test/source' 'release/v1' $true | Out-Null
         Assert ($script:downloadURL -match '/zipball/release%2Fv1$') 'Ref was not safely encoded for branch/tag ZIP fallback.'
+        Assert ($script:downloadUnverified -and -not $script:downloadSha) 'The repository installer claimed a checksum it does not have.'
         Assert (Test-Path (Join-Path $zipInstall 'cmd\engine\main.go')) 'Nested source was not copied correctly.'
         foreach ($file in @('tools\config\ingest.token', 'sf-store.db', 'alert-lifecycle.json', 'respond-audit.jsonl', 'suppressions.yaml', 'forensics\keep.json', 'reports\case.md', 'custom.txt')) {
             Assert ((Get-Content (Join-Path $zipInstall $file)) -eq 'keep') "Runtime file lost: $file"
         }
+    }
+    Check 'a release-pinned installer downloads the release archive against the stamped checksum' {
+        Get-SourceTree $zipInstall 'test/source' 'v1.2.3' $true -PinnedSourceSha256 ('b' * 64) | Out-Null
+        Assert ($script:downloadURL -eq 'https://github.com/test/source/releases/download/v1.2.3/bluetardigrade-v1.2.3-source.zip') "Pinned install fetched $($script:downloadURL)"
+        Assert ($script:downloadSha -eq ('b' * 64) -and -not $script:downloadUnverified) 'The pinned archive was not checked against the stamped checksum.'
     }
     Check 'a generated ingest token is long, random and accepted by the validator' {
         $a = New-IngestToken

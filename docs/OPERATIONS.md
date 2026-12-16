@@ -86,6 +86,12 @@ From any PowerShell window, no admin account and no prior download required:
 irm https://raw.githubusercontent.com/Ruby570bocadito/bluetardigrade/main/install.ps1 | iex
 ```
 
+That copy follows `main`. From the next release on, each release also
+attaches a pinned `install.ps1` (`releases/latest/download/install.ps1`, or
+`releases/download/<tag>/install.ps1`): the release workflow stamps the tag,
+the commit and the SHA-256 of the release's source archive into it, and it
+refuses a git checkout on another commit or an archive with another checksum.
+
 The installer downloads the repository, provisions portable Go, Node and Bun under your user profile, builds the engine and the web console, and puts its commands on your PATH (the everyday ones below):
 
 | Command         | What it does                                   |

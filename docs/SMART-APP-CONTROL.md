@@ -23,7 +23,17 @@ Si PowerShell muestra `ConstrainedLanguage`, el script no tiene la autorización
 
 El editor debe compilar en un entorno autorizado, firmar sus EXE y PS1 y publicar esos mismos bytes junto con sus hashes. Usa [scripts/release/sign-windows.ps1](../scripts/release/sign-windows.ps1) con un certificado real disponible en el almacén Windows. No inventa una identidad ni obtiene un certificado por sí mismo. Cualquier modificación posterior exige volver a firmar y recalcular los hashes.
 
-Prepara un directorio de entrega con los binarios finales y todos los scripts
+La publicación en GitHub (`.github/workflows/release.yml`) ya lo hace por sí
+sola cuando el repositorio tiene dos secretos: `WINDOWS_SIGNING_PFX`, el
+certificado con su clave en un PFX codificado en base64, y
+`WINDOWS_SIGNING_PFX_PASSWORD`, su contraseña. Entonces firma con este mismo
+script los EXE de Windows y el `install.ps1` sellado de la versión, comprueba
+cada firma y solo después calcula `checksums.txt` y la atestación de
+procedencia. El certificado vive únicamente en ese paso: se importa al
+almacén del usuario del runner y se borra con su clave al terminar. Sin los
+secretos, la versión sale sin firmar, como hasta ahora.
+
+Para firmar a mano, prepara un directorio de entrega con los binarios finales y todos los scripts
 que se ejecutarán (incluidas las copias de `runtime.ps1` y `server-runner.ps1`).
 No vuelvas a compilar los EXE después de firmarlos. En el equipo de publicación:
 
