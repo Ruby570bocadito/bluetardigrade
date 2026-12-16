@@ -305,6 +305,21 @@ try {
     await page.reload()
     await page.waitForFunction(() => [...document.querySelectorAll('form.v2-wu-form textarea')].some((t) => t.value === 'Human fixture investigation'))
   })
+  await check('a report prints on white paper with its colors, even without background graphics', async () => {
+    await page.goto(base + '/informes?vista=analista&alerta=0123456789abcdef&imprimir=1')
+    await page.locator('.v2-sheet').waitFor()
+    await page.emulateMedia({ media: 'print' })
+    const look = await page.evaluate(() => {
+      const sheet = getComputedStyle(document.querySelector('.v2-sheet'))
+      return {
+        adjust: sheet.getPropertyValue('print-color-adjust') || sheet.getPropertyValue('-webkit-print-color-adjust'),
+        paper: getComputedStyle(document.body).backgroundColor,
+        rail: getComputedStyle(document.querySelector('.v2-rail')).visibility,
+      }
+    })
+    await page.emulateMedia({ media: null })
+    assert.deepEqual(look, { adjust: 'exact', paper: 'rgb(255, 255, 255)', rail: 'hidden' })
+  })
   await check('Analítica draws its charts and exports a table as CSV', async () => {
     await page.goto(base + '/analitica')
     const panel = page.locator('section', { has: page.getByRole('heading', { name: 'Alertas por severidad' }) })

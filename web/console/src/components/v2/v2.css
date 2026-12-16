@@ -3924,10 +3924,22 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
   margin: 12mm;
 }
 @media print {
+  /* print styles apply at once: no transition (the reduced-motion gate gives
+     every element a tiny one) or animation stands between screen and paper */
+  *,
+  *::before,
+  *::after { animation: none !important; transition: none !important; }
+  /* white paper around the sheet, also with the browser's background graphics on */
+  html,
+  body { background: #ffffff !important; }
   body * { visibility: hidden !important; }
   .v2-sheet,
   .v2-sheet * { visibility: visible !important; }
   .v2-sheet {
+    /* the report's bars and swatches are backgrounds: print them even when
+       the browser leaves background graphics out, as it does by default */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     position: absolute;
     top: 0;
     left: 0;
@@ -3937,7 +3949,6 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
     box-shadow: none;
     animation: none;
   }
-  .v2-sheet * { animation: none !important; }
 }
 
 @media (max-width: 1000px) {
