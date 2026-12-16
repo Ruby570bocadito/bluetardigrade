@@ -15,7 +15,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { alertKey } from '@/lib/engine-client'
 import { v2AlertLink } from '@/lib/v2/alerts-model'
 import { v2HostLink } from '@/lib/v2/hosts-model'
-import { chordTarget, isTypingTarget, PALETTE_GROUPS, searchPalette, V2_SECTIONS, type PaletteItem } from '@/lib/v2/palette-model'
+import { chordHref, isTypingTarget, NOC_CHORD, NOC_HREF, PALETTE_GROUPS, searchPalette, V2_SECTIONS, type PaletteItem } from '@/lib/v2/palette-model'
 import { SEV_COLOR } from './home/parts'
 import type { Severity } from '@/lib/console-types'
 
@@ -73,6 +73,7 @@ function Palette({ open, onClose, onShortcuts }: { open: boolean; onClose: () =>
       { id: 'x:refresh', group: 'actions' as const, label: t.actions.refresh, action: 'refresh' as const },
       { id: 'x:language', group: 'actions' as const, label: lang === 'es' ? dict.lang.toEn : dict.lang.toEs, action: 'language' as const },
       { id: 'x:shortcuts', group: 'actions' as const, label: t.actions.shortcuts, detail: '?', action: 'shortcuts' as const },
+      { id: 'x:noc', group: 'actions' as const, label: t.actions.noc, detail: `g ${NOC_CHORD}`, keywords: dict.commands.noc.keywords, href: NOC_HREF },
       { id: 'x:classic', group: 'actions' as const, label: t.actions.classic, href: '/clasica' },
     ]
   }, [alerts, fleet, dict, lang, t])
@@ -224,6 +225,12 @@ function ShortcutsHelp({ open, onClose }: { open: boolean; onClose: () => void }
               )}
               {row(<Kbd>/</Kbd>, t.general.search)}
               {row(<Kbd>?</Kbd>, t.general.help)}
+              {row(
+                <>
+                  <Kbd>g</Kbd> <Kbd>{NOC_CHORD}</Kbd>
+                </>,
+                t.general.noc,
+              )}
               {row(<Kbd>Esc</Kbd>, t.general.close)}
             </ul>
           </section>
@@ -297,12 +304,12 @@ export function CommandLayer() {
       }
       if (overlayOpen || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return
       if (chord) {
-        const target = chordTarget(e.key)
+        const href = chordHref(e.key)
         endChord()
-        if (target) {
+        if (href) {
           e.preventDefault()
           e.stopPropagation()
-          window.location.assign(target.href)
+          window.location.assign(href)
         }
         return
       }
