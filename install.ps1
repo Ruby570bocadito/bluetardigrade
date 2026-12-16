@@ -31,8 +31,14 @@
 #   -NoConsole           skip the web console (engine + rules only)
 #   -WithSensor          also build the Rust ETW sensor (needs Rust + MSVC)
 #   -Firewall            open TCP 7777 for remote sensors, domain and
-#                        private profiles only (asks via UAC); pair it
-#                        with:  sf-engine -addr 0.0.0.0:7777
+#                        private profiles only (asks via UAC). The launcher
+#                        binds 0.0.0.0 on its own with ingest identities or
+#                        an ingest certificate; to run the engine by hand
+#                        with the shared token instead, give it the token
+#                        (the engine refuses to listen beyond loopback
+#                        without authentication):
+#                          $env:SF_INGEST_TOKEN = Get-Content <InstallDir>\tools\config\ingest.token
+#                          sf-engine -addr 0.0.0.0:7777
 #   -AutoStart           start engine + console at logon (HKCU Run, no admin)
 #   -Server              boot tasks without an interactive session; requires
 #                        admin and a dedicated directory below ProgramData
@@ -911,9 +917,11 @@ function Add-ToUserPath {
 }
 
 function Add-FirewallRule {
-    # Scope note: this rule only makes sense when the engine is
-    # explicitly started with -addr 0.0.0.0:7777 (the default bind is
-    # loopback). Restricted to the domain/private profiles: an
+    # Scope note: this rule only makes sense when the engine listens
+    # beyond loopback: the launcher with ingest identities or an ingest
+    # certificate, or sf-engine -addr 0.0.0.0:7777 with the token in
+    # SF_INGEST_TOKEN (the engine refuses that bind without
+    # authentication). Restricted to the domain/private profiles: an
     # unauthenticated NDJSON ingest must never be reachable from
     # public networks (cafes, airports, hotspots).
     #

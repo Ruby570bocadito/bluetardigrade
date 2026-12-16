@@ -128,7 +128,7 @@ Optional switches (parameterized form):
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Ruby570bocadito/bluetardigrade/main/install.ps1))) -WithSensor -AutoStart -Firewall
 ```
 
-`-WithSensor` also builds the Rust ETW sensor (needs Rust + MSVC Build Tools), `-AutoStart` registers engine and console as logon entries (HKCU Run, no admin required), `-Firewall` opens inbound TCP 7777 for remote sensors (domain and private network profiles only) and asks for elevation via UAC when needed; it only matters when the engine is explicitly started with `-addr 0.0.0.0:7777`, since the default bind is loopback. `-WebhookUrl http://siem.internal:8080/ingest` persists the alert webhook so the engine autostart POSTs every alert there as JSON (re-run with `-WebhookUrl ''` to clear it). Install location defaults to `%LOCALAPPDATA%\bluetardigrade` and can be changed with `-InstallDir <path>`.
+`-WithSensor` also builds the Rust ETW sensor (needs Rust + MSVC Build Tools), `-AutoStart` registers engine and console as logon entries (HKCU Run, no admin required), `-Firewall` opens inbound TCP 7777 for remote sensors (domain and private network profiles only) and asks for elevation via UAC when needed; it only matters when the engine listens beyond loopback, which the launcher does on its own with ingest identities or an ingest certificate. To start it by hand with the shared token, hand it the token first, since the engine refuses to listen beyond loopback without authentication: `$env:SF_INGEST_TOKEN = Get-Content <InstallDir>\tools\config\ingest.token`, then `sf-engine -addr 0.0.0.0:7777`. `-WebhookUrl http://siem.internal:8080/ingest` persists the alert webhook so the engine autostart POSTs every alert there as JSON (re-run with `-WebhookUrl ''` to clear it). Install location defaults to `%LOCALAPPDATA%\bluetardigrade` and can be changed with `-InstallDir <path>`.
 
 To uninstall:
 
@@ -643,7 +643,7 @@ The scripted path covering all of the above lives in `scripts/dev-tests/smoke_in
 The engine can push every raised alert as JSON to an external HTTP collector — a SIEM, a SOAR playbook, a chat-ops relay:
 
 ```bash
-bin/engine -addr :7777 -webhook http://siem.internal:8080/ingest
+bin/engine -webhook http://siem.internal:8080/ingest
 ```
 
 Delivery is asynchronous and bounded: alerts queue up to 512 frames, a single worker POSTs them with up to three attempts (transport errors, 429 and 5xx retry; other 4xx fail fast) and a slow or down receiver never blocks detection — saturated deliveries are counted as dropped instead. The payload is the same structured alert the console and the JSON log line carry, so receivers speak one format. When the connector is active, the console header shows a delivery chip (`webhook N / err / desc`) fed by the same counters `/api/stats` exposes, so a silently down SIEM is visible at a glance.
@@ -1917,7 +1917,7 @@ Invoking the binary without a subcommand keeps the historical behavior:
 the single-dash flags above apply directly, exactly as in `engine run`:
 
 ```bash
-bin/engine -addr :7777 -v    # same as: bin/engine run -addr :7777 -v
+bin/engine -addr 127.0.0.1:7777 -v    # same as: bin/engine run -addr 127.0.0.1:7777 -v
 bin/engine run -i            # interactive TUI
 ```
 
