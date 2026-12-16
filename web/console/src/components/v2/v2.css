@@ -543,7 +543,7 @@
   /* more sections than fit: the bar scrolls, and each icon is an exact
      fraction of its width with snapping, so at rest no icon is cut in
      half at the edge (it read as a broken layout) */
-  .v2-nav { flex-direction: row; overflow-x: auto; width: 100%; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .v2-nav { flex-direction: row; gap: 0; overflow-x: auto; width: 100%; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .v2-nav::-webkit-scrollbar { display: none; }
   .v2-nav-item { flex: 0 0 calc(100% / 9); width: auto; min-width: 44px; height: 44px; scroll-snap-align: start; }
   .v2-main { padding-bottom: 64px; }
