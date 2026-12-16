@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { pbkdf2Sync } from 'node:crypto'
 import { NextRequest } from 'next/server'
 import { principalFor } from '@/lib/access'
+import { resetTokenAttempts } from '@/lib/attempts'
 import { safeNext } from '@/lib/login'
 import { resetSessions } from '@/lib/sessions'
 import { resetUsersCache } from '@/lib/users'
@@ -25,12 +26,16 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'sf-login-'))
   resetUsersCache()
   resetSessions()
+  resetTokenAttempts()
 })
 afterEach(() => {
   for (const k of KEYS) {
     if (saved[k] === undefined) delete process.env[k]
     else process.env[k] = saved[k]
   }
+  // the attempt limits these tests exhaust are shared with every other
+  // test file of the run (globalThis)
+  resetTokenAttempts()
 })
 
 const SALT = Buffer.from('0123456789abcdef')

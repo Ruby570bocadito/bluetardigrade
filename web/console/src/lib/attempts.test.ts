@@ -1,11 +1,14 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { principalFor } from './access'
 import {
   DIRECT_CLIENT, TOKEN_FAIL_LIMIT, TOKEN_FAIL_WINDOW_MS, TOKEN_GLOBAL_FAIL_LIMIT, clientAddress, resetTokenAttempts, tokenAttemptAllowed, tokenAttemptFailed,
   tokenAttemptSucceeded, trustedProxyHops,
 } from './attempts'
 
+// The counters live on globalThis, which every test file in the run
+// shares: leave them empty for the next file, not only for the next test.
 beforeEach(() => resetTokenAttempts())
+afterEach(() => resetTokenAttempts())
 
 const from = (xff?: string) => new Request('http://127.0.0.1:3000/', { headers: xff === undefined ? {} : { 'x-forwarded-for': xff } })
 
