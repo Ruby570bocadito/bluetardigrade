@@ -17,29 +17,25 @@ Named after the most resilient animal on Earth.
 [![Next.js](https://img.shields.io/badge/console-Next.js-000000?logo=nextdotjs&logoColor=white)](web/console/)
 [![ATT&CK](https://img.shields.io/badge/rules-125%20·%20MITRE%20ATT%26CK-d03b3b)](rules/)
 
-[**Watch the demo**](#see-it-in-action) · [**Quickstart**](#quickstart) · [Features](#what-you-get) · [Console tour](#console-tour) · [**On your phone**](#on-your-phone) · [Notifications](#notifications) · [Security](#security-model) · [Architecture](#architecture) · [Docs](#documentation) · [**Guía en español**](docs/GUIA-INICIO.md)
+[**See it**](#see-it-in-action) · [**Quickstart**](#quickstart) · [Features](#what-you-get) · [Console tour](#console-tour) · [**On your phone**](#on-your-phone) · [Notifications](#notifications) · [Security](#security-model) · [Architecture](#architecture) · [Docs](#documentation) · [**Guía en español**](docs/GUIA-INICIO.md)
 
 </div>
 
 <p align="center">
-  <img src="docs/assets/showcase/hero.webp" alt="The bluetardigrade SOC console: operations panel in the dark theme, with the light theme laid over it" width="100%" />
-</p>
-
-<p align="center">
-  <a href="docs/assets/demo/bluetardigrade-demo.mp4"><b>▶&nbsp; Full tour in video (MP4, 2 min 12 s)</b></a>
+  <img src="docs/assets/showcase/hero.webp" alt="The bluetardigrade command center: Inicio, with Analítica laid over it" width="100%" />
 </p>
 
 A sensor on each Windows machine streams process, network, DNS, registry and
 file telemetry to a **single static Go engine**. The engine matches it against
 readable YAML rules mapped to **MITRE ATT&CK**, correlates kill chains, scores
 host risk and freezes a forensic bundle for every alert. Analysts triage,
-investigate and respond from a **live web console**, in Spanish or English,
-dark or light.
+investigate and respond from a **live web console**, the command center, in
+Spanish or English.
 
 > [!NOTE]
 > **Pre-1.0 (`v1.0.0-rc1`): built for labs, research and small SOC teams.**
 > Product builds contain no demo telemetry generator: an empty or disconnected
-> console stays empty. The clips and screenshots below use the repository's
+> console stays empty. The screenshots below use the repository's
 > contract-true fixtures (LAB-* hosts), and the console labels that window as
 > demo data.
 
@@ -47,106 +43,120 @@ dark or light.
 
 ## See it in action
 
-Every clip is a real run of the console, driven by a script you can replay
-([`record_demo.mjs`](docs/assets/src/record_demo.mjs)). The interface shown is
-the Spanish one; a toggle in the header switches it to English.
+Every image is the console itself, captured by a script you can replay
+([`capture_console.mjs`](docs/assets/src/capture_console.mjs)). The interface
+shown is the Spanish one; **EN** in the top bar switches it to English.
 
 ### 1 · Sign in
 
-<img src="docs/assets/demo/login.webp" alt="Signing in to the console with a local account; the domain account switch next to it" width="100%" />
+<img src="docs/assets/showcase/login.webp" alt="The sign-in page of a console with personal accounts" width="100%" />
 
 Local accounts with roles (viewer, analyst, administrator), **Active Directory
 accounts** whose groups grant the role, optional or per-role **two-step
 sign-in** (TOTP + recovery codes) and secure sessions. Every attempt lands in
 the audit trail.
 
-### 2 · Triage the alert queue
+### 2 · Start from Inicio
 
-<img src="docs/assets/demo/triage.webp" alt="From the operations panel to the alert queue: opening an alert's detail and selecting several alerts for a bulk action" width="100%" />
+<img src="docs/assets/showcase/inicio.webp" alt="Inicio: the world map of destinations, the state of the SOC, the five numbers, the ATT&CK matrix, live alerts and host health" width="100%" />
 
-The panel says what needs attention now. The queue filters by severity,
-lifecycle and owner; each alert opens its detail, entity graph and forensic
-bundle; several alerts can be **acknowledged, closed, assigned, suppressed or
-added to an incident** in one go.
+One line says what needs attention now and why; the five numbers, the
+**ATT&CK matrix** (a square opens its alerts), live alerts and the hosts at
+risk sit below it, and the section rail counts open alerts, open cases and
+silent sensors on every page.
 
-### 3 · Work an incident
+### 3 · Triage the alert queue
 
-<img src="docs/assets/demo/incidents.webp" alt="An incident with its status, owner, affected hosts, alerts, graph and timeline" width="100%" />
+<img src="docs/assets/showcase/alertas.webp" alt="The alert queue with an alert open: its detail, ATT&CK, neighbourhood graph and triage" width="100%" />
 
-Incidents group alerts across machines, with status, severity, owner, summary,
-an **incident graph** and a timeline of every change and note — exportable as
-Markdown or a printable report.
+The queue filters by severity, lifecycle and owner, live or across the
+stored history, and saves its searches. Each alert opens its detail, its
+**neighbourhood graph**, triage and owner, and the way on to the analyst,
+the case, the write-up and the response.
 
-### 4 · Know every host
+<img src="docs/assets/showcase/seleccion.webp" alt="Several alerts selected with the bulk bar" width="100%" />
 
-<img src="docs/assets/demo/hosts.webp" alt="The fleet view and one host's page: sensor and connection, process tree, graph and timeline" width="100%" />
+Several alerts can be **acknowledged, closed, assigned, suppressed, exported
+or added to a case** in one go, with one shared note.
+
+### 4 · Work a case
+
+<img src="docs/assets/showcase/incidentes.webp" alt="A case with its status, severity, owner, alerts and activity" width="100%" />
+
+Cases group alerts across machines, with status, severity, owner, summary,
+a graph and the activity of every change and note — exportable as Markdown
+or a printable report.
+
+### 5 · Know every host
+
+<img src="docs/assets/showcase/equipos.webp" alt="A host page on its entity graph tab" width="100%" />
 
 The fleet at a glance (online, silent, idle) from sensor heartbeats, guided
-**enrollment** of new machines, and a page per host: risk, sensor health, the
-**live process tree**, entity graph, timeline and network destinations.
+**enrollment** of new machines (by code or by hand), and a page per host:
+risk, sensor health, the **process tree**, network, baseline, timeline and
+the host's **entity graph**.
 
-### 5 · Engineer detections
+### 6 · Engineer detections
 
-<img src="docs/assets/demo/detection.webp" alt="Rule coverage by ATT&CK tactic, kill chains drawn step by step, suppressions and the rule tester" width="100%" />
+<img src="docs/assets/showcase/cobertura.webp" alt="ATT&CK coverage of the loaded rules" width="100%" />
 
-Rule coverage by **ATT&CK tactic**, severity and event type; **kill chains**
-drawn as flows with per-step alerts; suppressions with a reason and an expiry;
-and a **rule tester** that dry-runs an event against the live rules.
+Rules, **ATT&CK coverage**, **kill chains** step by step (with a warning when
+a step has no loaded rule), suppressions with a reason and an expiry, a
+**rule tester** that dry-runs an event against the live rules, threat-intel
+indicators and the **validation battery**, run whole, per tactic or on a
+selection.
 
-### 6 · Watch telemetry and platform health
+### 7 · Investigate and watch the platform
 
-<img src="docs/assets/demo/telemetry.webp" alt="The live telemetry feed and the platform health view" width="100%" />
+<img src="docs/assets/showcase/investigar.webp" alt="Investigar: the live event feed with its query bar" width="100%" />
 
-The live feed with pause, search, type filters and JSONL/CSV export, and the
-health of every stage: engine, ingest, queues, store and external delivery.
-Metrics the engine does not publish show `—`, never a fake zero.
+Investigar queries the live telemetry, draws process trees and network
+views, runs read-only **SQL** over the evidence store (administrators) and
+hands an alert, a selection or a case to the optional **AI analyst**.
+Plataforma shows the health of every stage — engine, ingest, queues, store
+and external delivery; a metric the engine does not publish shows `—`,
+never a fake zero.
 
-### 7 · Respond, on your terms
+### 8 · Read the trends in Analítica
 
-<img src="docs/assets/demo/respond.webp" alt="The active response view: arming state and the audit of executed and denied attempts" width="100%" />
+<img src="docs/assets/showcase/analitica.webp" alt="Analítica: the ATT&CK matrix with validation, the last hour by severity, lifecycle per tactic and the busiest rules" width="100%" />
+
+The charts of the SOC — the last hour by severity, lifecycle per tactic,
+the triage flow, the busiest rules, risk over time, hosts × tactic and the
+week × hour load — each with its table and an export to CSV, SVG or PNG.
+
+### 9 · Respond, on your terms
+
+<img src="docs/assets/showcase/respuesta.webp" alt="Respuesta: what can be acted on and the audit of executed and denied attempts" width="100%" />
 
 Active response is **off until you arm it**, needs per-operator credentials,
 refuses protected processes, and every attempt — executed or denied — is
-audited.
+audited. The frozen forensic bundle of an alert exports as JSON or JSONL.
 
-### 8 · Move fast: keyboard, themes and NOC mode
+### 10 · Move fast: keyboard and the NOC wall
 
-<img src="docs/assets/demo/navigation.webp" alt="The command palette jumping to a view, the light theme and the NOC wall mode" width="100%" />
+<img src="docs/assets/showcase/noc.webp" alt="The NOC wall on its investigation graph screen" width="100%" />
 
-`Ctrl+K` reaches any view or action, `g` + a letter jumps between views, deep
-links survive a refresh, and **NOC mode** turns a wall monitor into a rotating
-situation board.
+`Ctrl+K` reaches any section, host, alert or action, `g` + a letter jumps
+between sections (`?` lists them), deep links survive a refresh, and
+**`/noc`** turns a wall monitor into a rotating situation board.
 
-### 9 · Get alerts by mail, chat and on your phone
+### 11 · Get alerts by mail, chat and on your phone
 
-<img src="docs/assets/demo/notify.webp" alt="Ajustes, Avisos externos: notification channels with their minimum severity, a test message delivered and a new channel added" width="100%" />
+<img src="docs/assets/showcase/avisos.webp" alt="Ajustes, Avisos externos: the notification channels with their counters" width="100%" />
 
 Email, Telegram, Slack and **ntfy** push channels, each with its minimum
 severity, edited in **Ajustes → Avisos externos** and applied without
 restarting the engine. **Enviar prueba** asks each channel to answer, and
 every message links to its alert. [More below](#notifications).
 
-### 10 · On call from your phone
+### 12 · On call from your phone
 
-<table>
-<tr>
-<td width="34%" valign="top"><img src="docs/assets/demo/mobile.webp" alt="The phone view: filtering critical alerts, closing one from its card, then the open incidents and the hosts" width="100%" /></td>
-<td valign="top">
+<img src="docs/assets/showcase/movil.webp" alt="The console on three phones: the hosts, the alert queue and Inicio" width="100%" />
 
-`/movil` is the console built for a phone, and it **installs as an app**:
-
-- the open alerts at or above a severity, with **Reconocer** and
-  **Cerrar** on each card;
-- the open incidents, most severe first;
-- the machines, the silent ones first;
-- one tap opens the same record in the full console.
-
-Same sign-in, same roles, same audit trail as the desktop.
-[How to connect it](#on-your-phone).
-
-</td>
-</tr>
-</table>
+The same console fits a phone — the rail becomes a bottom bar — and it
+**installs as an app** that opens on Inicio. Same sign-in, same roles, same
+audit trail as the desktop. [How to connect it](#on-your-phone).
 
 ---
 
@@ -210,14 +220,15 @@ access and active response that stays off until you arm it.
 <td width="50%" valign="top">
 
 ### 🔎 Investigate
-- Live console with **13 views**, command palette, deep links and **ES/EN**.
+- The **command center**: 12 sections plus **Analítica** and the **NOC wall**,
+  command palette, keyboard chords, deep links and **ES/EN**.
 - **Forensic bundles** with JSON/JSONL export.
 - Paged **history** backed by SQLite, plus a read-only **SQL view** for
   administrators.
 - Alert lifecycle, **assignment**, notes and saved searches.
 - **Incidents** with graph, timeline and Markdown or printable reports.
 - **Active Directory** directory and posture, read-only.
-- A **phone view** that installs as an app (`/movil`).
+- Works on a **phone** and installs as an app.
 - Optional **AI analyst** with your own model.
 
 </td>
@@ -380,70 +391,73 @@ docker run --rm -p 127.0.0.1:7777:7777 -p 127.0.0.1:7778:7778 \
 
 ## Console tour
 
-A Next.js console. Everything reaches the engine through its same-origin
-proxy, so the API token never reaches the browser.
+A Next.js console, the command center. Everything reaches the engine
+through its same-origin proxy, so the API token never reaches the browser.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/showcase/alertas.webp" alt="Alert queue with the severity strip and a selected alert's detail" /></td>
-<td width="50%"><img src="docs/assets/showcase/seleccion.webp" alt="Several alerts selected with the bulk action bar" /></td>
+<td width="50%"><img src="docs/assets/showcase/alertas.webp" alt="The alert queue with an alert open" /></td>
+<td width="50%"><img src="docs/assets/showcase/seleccion.webp" alt="Several alerts selected with the bulk bar" /></td>
 </tr>
 <tr>
-<td><b>Alertas</b> · live queue or paged history; detail with graph, forensic bundle, reputation and reports</td>
-<td><b>Bulk actions</b> · triage, assign, suppress or open an incident for a whole selection</td>
+<td><b>Alertas</b> · live queue or stored history; detail with graph, triage, owner and the way to the case, analyst and response</td>
+<td><b>Bulk actions</b> · triage, assign, suppress, export or open a case for a whole selection</td>
 </tr>
 <tr>
-<td><img src="docs/assets/showcase/incidentes.webp" alt="Incident detail with alerts, graph and timeline" /></td>
-<td><img src="docs/assets/showcase/equipos.webp" alt="Host page with sensor health, process tree and graph" /></td>
+<td><img src="docs/assets/showcase/incidentes.webp" alt="A case with alerts and activity" /></td>
+<td><img src="docs/assets/showcase/equipos.webp" alt="A host page on its entity graph tab" /></td>
 </tr>
 <tr>
-<td><b>Incidentes</b> · cases with owner, affected hosts, graph and timeline</td>
+<td><b>Incidentes</b> · cases with owner, affected hosts, graph and activity</td>
 <td><b>Equipos</b> · fleet status, enrollment and a page per host</td>
 </tr>
 <tr>
-<td><img src="docs/assets/showcase/reglas.webp" alt="Rule coverage by ATT&CK tactic, severity and event type" /></td>
-<td><img src="docs/assets/showcase/cadenas.webp" alt="Kill chains drawn as flows with per-step alerts" /></td>
+<td><img src="docs/assets/showcase/deteccion.webp" alt="The rule catalogue" /></td>
+<td><img src="docs/assets/showcase/cadenas.webp" alt="Kill chains step by step" /></td>
 </tr>
 <tr>
-<td><b>Detección</b> · ATT&CK, severity and event-type coverage of the loaded rules</td>
-<td><b>Cadenas</b> · kill chains step by step, with completed campaigns</td>
+<td><b>Detección</b> · the loaded rules, coverage, chains, tester, suppressions and validation</td>
+<td><b>Cadenas</b> · kill chains step by step, with their last completion</td>
 </tr>
 <tr>
-<td><img src="docs/assets/showcase/flujo.webp" alt="Live telemetry feed" /></td>
-<td><img src="docs/assets/showcase/estado.webp" alt="Platform health: engine, ingest, queues, store and delivery" /></td>
+<td><img src="docs/assets/showcase/investigar.webp" alt="Investigar: the live feed" /></td>
+<td><img src="docs/assets/showcase/plataforma.webp" alt="Plataforma: runtime counters per stage" /></td>
 </tr>
 <tr>
-<td><b>Flujo en vivo</b> · the raw telemetry, filterable and exportable</td>
-<td><b>Estado</b> · runtime counters of every stage of the pipeline</td>
+<td><b>Investigar</b> · feed, process trees, network, SQL and the AI analyst</td>
+<td><b>Plataforma</b> · runtime counters of every stage of the pipeline</td>
 </tr>
 <tr>
-<td><img src="docs/assets/showcase/respuesta.webp" alt="Active response: armed surface and audit" /></td>
-<td><img src="docs/assets/showcase/reglas-light.webp" alt="The detection tabs in the light theme" /></td>
+<td><img src="docs/assets/showcase/respuesta.webp" alt="Respuesta" /></td>
+<td><img src="docs/assets/showcase/analitica.webp" alt="Analítica" /></td>
 </tr>
 <tr>
-<td><b>Respuesta activa</b> · arming state, decisions and denial codes</td>
-<td><b>Light theme</b> · every view, validated for contrast in both themes</td>
+<td><b>Respuesta</b> · arming state, decisions, denial codes and forensic evidence</td>
+<td><b>Analítica</b> · the SOC's charts, each with its table and export</td>
 </tr>
 </table>
 
 <details>
-<summary><b>Every view</b></summary>
+<summary><b>Every section</b></summary>
 
-| View | What the analyst does there |
+| Section | What the analyst does there |
 |---|---|
-| **Panel** | Triage backlog, KPIs, activity and severity trends, investigation graph, MITRE coverage and a host × tactic heatmap |
-| **Estado** | Platform health: engine runtime counters, ingest, queues, store and external delivery |
-| **Flujo en vivo** | Live telemetry with pause, search, type filters and JSONL/CSV export |
-| **Alertas** | Live queue or paged history; bulk triage, assignment, incidents, suppressions and exports; per-alert graph, forensic bundle, reputation, containment and reports |
-| **Incidentes** | Cases that group alerts: status, severity, owner, hosts, graph and timeline |
-| **Equipos** | Fleet status from heartbeats, enrollment and approval of new machines, host groups, and a page per host |
-| **Directorio** | Read-only Active Directory snapshot and domain posture: findings, sensor coverage and objects |
-| **Informes** | The engine's report catalogue with CSV/JSON download and a printable view |
-| **Consulta BD** | Read-only SQL over the evidence store, administrators only, every query audited |
-| **Detección** | Rules, kill chains, threat intel, suppressions, rule tester, noise report and detection validation |
-| **Respuesta activa** | Arming state and the forensic response audit |
-| **Analista IA** | Optional triage assistant with your own model |
-| **Ajustes** | Language, accounts, host groups, the AD connector, notification channels and integrations |
+| **Inicio** | The state of the SOC in one line, the five numbers, ATT&CK matrix, live alerts, host health, sensors, event log and telemetry |
+| **Alertas** | Live queue or stored history; saved searches; bulk triage, assignment, cases, suppressions and exports; per-alert detail and graph |
+| **Incidentes** | Cases that group alerts: status, severity, owner, hosts, graph and activity |
+| **Investigar** | The live feed with queries, process trees, network views, read-only SQL (administrators, audited) and the optional AI analyst |
+| **Equipos** | Fleet status from heartbeats, risk map, silent hosts, groups, relations, enrollment and a page per host |
+| **Directorio** | Read-only Active Directory snapshot and domain posture: findings, objects and sensor coverage |
+| **Detección** | Rules, ATT&CK coverage, kill chains, tester, noise, suppressions, validation battery, indicators and rule drafts |
+| **Respuesta** | What can be acted on, the response audit, denials, containment plans and forensic evidence |
+| **Informes** | The engine's report catalogue, the analyst write-up and the library, with downloads and a printable view |
+| **Analítica** | The SOC's charts, each with its table and its CSV/SVG/PNG export |
+| **Plataforma** | Engine health: runtime counters per stage |
+| **Ajustes** | Accounts, my account, notification channels, the AD connector, host groups, ingest, integrations, the console audit and first run |
+| **NOC** (`/noc`) | A read-only rotation for a wall monitor: situation, investigation graph, coverage and hosts |
+
+The classic console's old links (`/?view=…`, `/v2/…`, `/movil`, `/clasica`)
+redirect to the same place in the command center.
 
 </details>
 
@@ -516,22 +530,14 @@ Details: [External notifications](docs/OPERATIONS.md#external-notifications-slac
 ## On your phone
 
 <p align="center">
-  <img src="docs/assets/showcase/movil.webp" alt="Three phones with the phone view: the hosts, the alert queue and the light theme" width="100%" />
+  <img src="docs/assets/showcase/movil.webp" alt="The console on three phones: the hosts, the alert queue and Inicio" width="100%" />
 </p>
 
-`https://<your console>/movil` is the console for whoever is on call, and it
-**installs as an app** (home-screen icon, full screen, opens straight on the
-alerts).
-
-| Tab | What you do there |
-|---|---|
-| **Alertas** | Open alerts filtered to *Críticas*, *Altas y críticas* or *Todas*; **Reconocer** or **Cerrar** from the card; ↗ opens the alert in the full console |
-| **Incidentes** | Open incidents, most severe and most recently touched first, with their alerts, hosts and owner |
-| **Equipos** | Every machine, the ones that stopped sending heartbeats first |
-
-The badges on the tabs count critical alerts, open incidents and silent
-machines. A viewer sees the cards without the buttons; every decision is
-signed with the session's account, exactly as on the desktop.
+The command center fits a phone: the section rail becomes a bottom bar, the
+alert queue turns into cards you can swipe to acknowledge or close, and the
+console **installs as an app** (home-screen icon, full screen) that opens on
+Inicio. A viewer sees the cards without the actions; every decision is signed
+with the session's account, exactly as on the desktop.
 
 ### Connecting a phone
 
@@ -571,7 +577,7 @@ the internet**:
    cookie `Secure` and sends HSTS. IIS with URL Rewrite or nginx work the same
    way.
 
-4. **On the phone** (connected to the VPN), open `https://soc.acme.local/movil`
+4. **On the phone** (connected to the VPN), open `https://soc.acme.local/`
    and sign in. Then:
    - **Android (Chrome):** menu ⋮ → **Instalar aplicación**.
    - **iPhone (Safari):** Share → **Añadir a pantalla de inicio**.
@@ -686,7 +692,7 @@ make ci          # everything CI runs (prerequisites in the Makefile)
 
 cd web/console && bun test && bun run typecheck && bun run build
 make console-browser   # Chromium checks of the built console, desktop + mobile
-make console-a11y      # axe (WCAG 2.1 AA) over every view, both themes
+make console-a11y      # axe (WCAG 2.1 AA) over every section and tab
 ```
 
 CI runs Go formatting, vet, staticcheck and race tests; console and hub tests,
@@ -698,15 +704,12 @@ minimal permissions. Releases are gated on SemVer and the changelog.
 <details>
 <summary><b>Regenerating the README media</b></summary>
 
-Screenshots, framed images and demo clips are all scripted from the console
-build and the repository's fixtures (details in
-[docs/assets/README.md](docs/assets/README.md)):
+Screenshots and framed images are scripted from the console build and the
+repository's fixtures (details in [docs/assets/README.md](docs/assets/README.md)):
 
 ```bash
-node docs/assets/src/capture_console.mjs   # console-*.png
-node docs/assets/src/frame_shots.mjs       # showcase/*.webp
-node docs/assets/src/record_demo.mjs       # demo/raw/*.webm
-docs/assets/src/make_media.sh              # demo/*.webp + the MP4 tour
+CONSOLE_CAPTURE_FIXTURES=1 node docs/assets/src/capture_console.mjs   # console-*.png
+node docs/assets/src/frame_shots.mjs                                  # showcase/*.webp
 ```
 
 </details>

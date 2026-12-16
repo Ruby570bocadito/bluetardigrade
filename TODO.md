@@ -92,7 +92,7 @@ y cuentas: [OPERATIONS](docs/OPERATIONS.md#console-accounts-roles-and-audit).
   ntfy y el enlace a la alerta en cada aviso.)* Falta: enrutado y silencios
   en IDEA-1 (Plataforma).
 - [ ] **Móvil:** administración reducida desde el teléfono. *(Entregado: la
-  consola como app instalable (PWA) que abre en `/movil`, con alertas por
+  consola como app instalable (PWA) que abre en Inicio, con alertas por
   gravedad para reconocer o cerrar, incidentes abiertos y equipos; y la guía
   para publicarla por HTTPS en la VPN, en OPERATIONS.)* Falta:
   - Emparejar el móvil escaneando un QR que muestra la consola (Ajustes →
@@ -224,7 +224,7 @@ Detalle en [docs/PRUEBAS-PENDIENTES.md](docs/PRUEBAS-PENDIENTES.md).
   la empresa, Telegram y ntfy en un móvil (prioridad y toque que abre la
   alerta).
 - [ ] La consola en un móvil real por HTTPS en la VPN: instalarla como app
-  (Android e iPhone), reconocer y cerrar una alerta desde `/movil`.
+  (Android e iPhone), reconocer y cerrar una alerta desde el móvil.
 - [ ] Suspensión del portátil: cerrar y abrir la tapa sin falsos «sin señal».
 - [ ] Spool con caídas largas del motor (horas) y reinicios del equipo a mitad.
 - [ ] CPU y memoria durante una semana, también con compilaciones y

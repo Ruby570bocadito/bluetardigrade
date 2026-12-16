@@ -279,15 +279,16 @@ sesión y queda registrado quién hace cada cosa.
   (administradores 1, analistas 0, lectores 1)».
 - [ ] El navegador abre la página «Iniciar sesión», no el diálogo gris del navegador.
   - Con una contraseña mala vuelve al formulario con «Usuario o contraseña incorrectos».
-  - Antes de entrar, abre `http://localhost:3000/?view=equipos`: pide iniciar sesión y, al
-    entrar, abre Equipos.
+  - Antes de entrar, abre `http://localhost:3000/equipos`: pide iniciar sesión y, al
+    entrar, abre Equipos. Un enlace antiguo (`http://localhost:3000/?view=equipos`)
+    hace lo mismo.
 - [ ] Entra como `luis`:
-  - La cabecera dice «luis · Lector» y debajo sale «Modo lectura…».
-  - Al intentar reconocer una alerta sale «Tu cuenta (luis, lector) no puede hacer esto…».
+  - En Ajustes › Mi cuenta sale `luis` con el rol «Lector».
+  - En el detalle de una alerta, en lugar de los botones de triaje sale «Tu rol es de
+    solo lectura: puedes consultar las alertas, pero no cambiarlas.».
 - [ ] Entra como el administrador (ventana de incógnito):
   - Reconoce una alerta. En su detalle, en «Ciclo de vida», junto al id sale tu cuenta, no `· consola`.
-  - En el chip de sesión, la auditoría muestra «Inicio de sesión», el intento denegado de `luis`
-    y tu acción.
+  - En Ajustes › Auditoría salen los inicios de sesión de `luis` y el tuyo, y tu acción.
   - En ese mismo panel, «Cerrar sesión» vuelve al formulario. Recargar no entra sin contraseña.
 - [ ] **[normal]** Con `luis` dentro en una ventana, cambia su contraseña:
   `sf-console -AddUser luis -Role viewer`. En unos segundos su ventana vuelve al formulario con

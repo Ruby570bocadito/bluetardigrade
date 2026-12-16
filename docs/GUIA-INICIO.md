@@ -65,33 +65,33 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Abre [localhost:3000](http://localhost:3000). El panel reúne críticas sin
-cerrar, estado operativo, indicadores, hosts con riesgo y actividad.
-Puedes actualizar manualmente y saltar a alertas o telemetría. **Ver críticas
-sin cerrar** y los contadores de nuevas, reconocidas y cerradas abren su cola
-filtrada. Limpian búsquedas antiguas de alertas, mantienen el contexto de las
-otras vistas y permiten volver con **Atrás**. Se deshabilitan sin conexión a
-la API. [Detalle de los accesos](INVESTIGACION-CLI-Y-TRIAJE.md).
-Los recuentos de triaje y el gráfico son muestras del búfer; los totales
-del motor se muestran por separado. `—` indica que falta una lectura.
+Abre [localhost:3000](http://localhost:3000): es el centro de mando. **Inicio**
+dice en una línea qué necesita atención y por qué, con los cinco números
+(eventos por minuto, alertas abiertas, equipos en línea, riesgo máximo y
+reglas activas), la matriz ATT&CK, las alertas en directo y la salud de los
+equipos. El menú lateral cuenta en cada página las alertas abiertas, los casos
+abiertos y los sensores sin señal. Los recuentos son muestras del búfer de la
+consola; los totales del motor se muestran aparte, y `—` indica que falta una
+lectura. [Detalle de los accesos](INVESTIGACION-CLI-Y-TRIAJE.md).
 
-En **Alertas**, alterna **En vivo** e **Histórico**. En vivo filtra lo que
-ha recibido la consola; el histórico busca en el motor y ofrece páginas de
-25 entradas con Anterior/Siguiente. Filtra por severidad y estado: nuevas,
-reconocidas, cerradas o todas sin cerrar. La URL conserva los filtros y
-el modo; al recargar comienza por la primera página.
+En **Alertas**, alterna **En vivo** e **Histórico**. En vivo filtra lo que ha
+recibido la consola; el histórico busca en el motor y pagina hacia atrás y
+hacia delante. Filtra por severidad, estado (nuevas, reconocidas, cerradas o
+todas sin cerrar) y asignación, y guarda las búsquedas que repitas. La URL
+conserva los filtros, el modo y la alerta abierta: un enlace de un aviso abre
+su alerta aunque ya no esté en la ventana en vivo.
 
 Con `-store ./sf-store.db` se consulta SQLite. Sin ese flag solo están las
-últimas 256 alertas en memoria, y la interfaz lo indica. **Actualizar
-histórico** incorpora nuevas llegadas. Una búsqueda poco frecuente puede
-necesitar **Seguir buscando** aunque la página actual esté vacía.
+últimas 256 alertas en memoria, y la interfaz lo indica.
 Los límites exactos del escaneo (cursores, retención, presupuesto de 5 000 candidatos y 4 s) están en [OPERATIONS.md](OPERATIONS.md).
 
-La cabecera incluye **Comandos**, disponible también en móvil. Con teclado,
-**Ctrl+K / ⌘K** abre la paleta: busca una vista, actualiza datos del motor o
-consulta la ayuda. Usa ↑/↓, Enter y Esc. Las búsquedas no distinguen mayúsculas
-ni tildes. Los atajos de navegación respetan campos de texto y ventanas
-abiertas; al cerrar una ventana se recupera el foco anterior.
+La barra superior incluye **Buscar**, disponible también en móvil. Con teclado,
+**Ctrl+K / ⌘K** abre la paleta: busca una sección, un equipo, una alerta o una
+acción (actualizar los datos, cambiar de idioma, el modo NOC). Usa ↑/↓, Enter y
+Esc. Las búsquedas no distinguen mayúsculas ni tildes. **g** y una letra abren
+una sección (**g a** Alertas, **g n** Incidentes, **g l** Analítica, **g m** el
+modo NOC…) y **?** las lista todas. Los atajos respetan los campos de texto y
+las ventanas abiertas; al cerrar una ventana se recupera el foco anterior.
 
 El analista IA es opcional. En otra terminal, desde la raíz:
 

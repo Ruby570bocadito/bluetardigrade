@@ -6,6 +6,17 @@ analista describa el trabajo que realmente ejecuta.
 
 ## Guardar y recuperar una investigación
 
+> Nota (diciembre de 2026): esta entrega se hizo en la consola clásica, ya
+> retirada. En el centro de mando, las búsquedas de la cola viven en
+> **Alertas › Búsquedas guardadas** (clave `bluetardigrade.v2.alert-searches.v1`,
+> hasta 20, con severidad, estado, asignación, texto y ámbito) y las del flujo
+> de eventos en **Investigar › Guardadas**. Las búsquedas de la clave antigua
+> se traen una vez por navegador: las de alertas a Alertas y las del flujo a
+> Investigar. Un almacén que no se puede leer se avisa y no se sobrescribe, y
+> los cambios de otras pestañas llegan solos. El analista se abre desde
+> **Investigar › Analista** o con «Analizar con IA» en una alerta, una
+> selección o un caso.
+
 En **Alertas** o **Flujo en vivo**, ajusta los filtros, abre **Búsquedas
 guardadas**, escribe un nombre y pulsa **Guardar filtros actuales**.
 Se guarda el texto que acabas de escribir aunque todavía no haya llegado

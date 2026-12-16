@@ -96,7 +96,7 @@ func parseRecordFilter(w http.ResponseWriter, r *http.Request) (*recordFilter, b
 		return nil, false
 	}
 	// severity filters the ALERT endpoints; sev is its console deep-link
-	// spelling (README deep links are /?...&sev=critical) and used to be
+	// spelling (console deep links are /alertas?sev=critical) and used to be
 	// silently ignored on the API: a consumer filtering ?sev=banana got
 	// the FULL list and believed the filter applied (H-006, TEST ronda
 	// 1). sev is now a validated alias of severity — same enum, same
