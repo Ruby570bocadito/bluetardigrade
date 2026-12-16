@@ -1,11 +1,13 @@
-// Hands the browser the analyst hub credential (HUB_ACCESS_TOKEN).
+// Hands the browser a short-lived ticket for the analyst hub.
 //
-// The hub (web/console-service) authenticates every socket with this
-// token when it is configured. The browser cannot hold it in the bundle
-// (NEXT_PUBLIC_* values are public by definition), so it asks this
-// same-origin route for it: the request crossed the console's own gate
-// first (src/proxy.ts with CONSOLE_ACCESS_TOKEN), and the route applies
-// the same credential and host-pinning checks as the engine proxy.
+// The hub (web/console-service) authenticates every socket with
+// HUB_ACCESS_TOKEN when it is configured. The secret itself never reaches
+// the browser: this same-origin route answers a ticket signed with it
+// that opens a socket for two minutes (lib/hub-ticket.ts), and the
+// browser asks again on every connection attempt. The request crossed the
+// console's own gate first (src/proxy.ts), and the route applies the same
+// credential and host-pinning checks as the engine proxy. A loopback hub
+// without a token gets an empty string, as before.
 //
 // The hub reads the engine with the console's own token and answers
 // about every machine, so an account limited to host groups
@@ -15,6 +17,7 @@
 import { principalFor, unauthorizedResponse } from '@/lib/access'
 import { readRefused } from '@/lib/request-guard'
 import { scopeOf } from '@/lib/users'
+import { mintHubTicket } from '@/lib/hub-ticket'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,8 +32,9 @@ export async function GET(request: Request): Promise<Response> {
       { status: 403, headers: { 'cache-control': 'no-store' } },
     )
   }
+  const secret = process.env.HUB_ACCESS_TOKEN || ''
   return Response.json(
-    { token: process.env.HUB_ACCESS_TOKEN || '' },
+    { token: secret ? mintHubTicket(secret) : '' },
     { headers: { 'cache-control': 'no-store' } },
   )
 }

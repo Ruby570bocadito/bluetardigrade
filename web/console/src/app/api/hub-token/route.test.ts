@@ -1,4 +1,12 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { createHmac } from 'node:crypto'
+
+// a ticket signed with the hub secret that has not expired: never the secret itself
+const isTicket = (body: unknown) => {
+  const token = (body as { token?: string }).token ?? ''
+  const [v, exp, nonce, mac] = token.split('.')
+  return v === 't1' && Number(exp) > Date.now() / 1000 && mac === createHmac('sha256', 'hub-secret').update(`t1.${exp}.${nonce}`).digest('base64url') && !token.includes('hub-secret')
+}
 import { GET } from './route'
 
 const KEYS = ['HUB_ACCESS_TOKEN', 'CONSOLE_ACCESS_TOKEN', 'CONSOLE_ALLOWED_HOSTS'] as const
@@ -16,12 +24,12 @@ afterEach(() => {
   }
 })
 
-test('loopback console hands out the hub token, uncached', async () => {
+test('loopback console hands out a hub ticket, never the secret, uncached', async () => {
   process.env.HUB_ACCESS_TOKEN = 'hub-secret'
   const res = await GET(new Request('http://127.0.0.1:3000/api/hub-token'))
   expect(res.status).toBe(200)
   expect(res.headers.get('cache-control')).toBe('no-store')
-  expect(await res.json()).toEqual({ token: 'hub-secret' })
+  expect(isTicket(await res.json())).toBe(true)
 })
 
 test('the token never leaves through a foreign Host or a cross-site fetch', async () => {
@@ -39,7 +47,7 @@ test('a gated console demands its own credential first', async () => {
   const denied = await GET(new Request('http://127.0.0.1:3000/api/hub-token'))
   expect(denied.status).toBe(401)
   const ok = await GET(new Request('http://127.0.0.1:3000/api/hub-token', { headers: { authorization: 'Basic ' + btoa('ana:console-secret') } }))
-  expect(await ok.json()).toEqual({ token: 'hub-secret' })
+  expect(isTicket(await ok.json())).toBe(true)
 })
 
 test('an account limited to host groups gets no hub token', async () => {
@@ -66,7 +74,7 @@ test('an account limited to host groups gets no hub token', async () => {
     const scoped = await GET(new Request('http://127.0.0.1:3000/api/hub-token', as('ana')))
     expect(scoped.status).toBe(403)
     expect(await scoped.json()).toMatchObject({ error: 'scoped_account' })
-    expect(await (await GET(new Request('http://127.0.0.1:3000/api/hub-token', as('luis')))).json()).toEqual({ token: 'hub-secret' })
+    expect(isTicket(await (await GET(new Request('http://127.0.0.1:3000/api/hub-token', as('luis')))).json())).toBe(true)
   } finally {
     if (before === undefined) delete process.env.CONSOLE_USERS_FILE
     else process.env.CONSOLE_USERS_FILE = before

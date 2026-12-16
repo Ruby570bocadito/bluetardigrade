@@ -227,9 +227,10 @@ NOC rotation bar to animate without it — a positive control.
   client address and overall (ten per address, two hundred in total,
   per five minutes), at the sign-in form and for HTTP Basic. The analyst
   hub accepts sockets only with `HUB_ACCESS_TOKEN` when
-  it is set (mandatory when the hub binds beyond loopback); the browser
-  obtains it from the authenticated `/api/hub-token` route, never from
-  the bundle. With the token set, the hub's status page and the detail
+  it is set (mandatory when the hub binds beyond loopback). The browser
+  never holds that secret: the authenticated `/api/hub-token` route hands
+  it a ticket signed with it that opens a socket for two minutes, fetched
+  again on every reconnection. With the token set, the hub's status page and the detail
   of `GET /health` need it too (`Authorization: Bearer`); without it
   `/health` answers `{service, status}` only.
 - Analyst triage (console-service): `ANALYST_BASE_URL`,

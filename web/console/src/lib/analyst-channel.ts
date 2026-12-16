@@ -12,7 +12,8 @@ import type { AnalystMessage, AnalystStep, SfAlert } from './console-types'
 // its own): the client keeps trying for as long as the tab is open, with
 // a capped delay, instead of giving up after a fixed number of attempts
 // and leaving the analyst offline until a reload.
-export function analystSocketOptions(token: string): Partial<ManagerOptions & SocketOptions> {
+/** auth runs before every connection attempt, reconnections included: the hub ticket it hands over expires in minutes. */
+export function analystSocketOptions(auth: (cb: (data: object) => void) => void): Partial<ManagerOptions & SocketOptions> {
   return {
     // keep in sync with the socket.io server path (console-service)
     path: '/',
@@ -23,7 +24,7 @@ export function analystSocketOptions(token: string): Partial<ManagerOptions & So
     reconnectionDelay: 1500,
     reconnectionDelayMax: 15_000,
     timeout: 8000,
-    auth: token ? { token } : {},
+    auth,
   }
 }
 

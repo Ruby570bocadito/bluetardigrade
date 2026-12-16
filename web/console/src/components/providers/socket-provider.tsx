@@ -49,22 +49,37 @@ export function AnalystProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false
     let socket: Socket | null = null
     const connect = async () => {
-      // HUB_ACCESS_TOKEN (when the hub demands one) comes from the
-      // console's own authenticated route, never from the bundle. A
-      // loopback hub without a token answers with an empty string.
-      let token = ''
-      try {
-        const res = await fetch('/api/hub-token', { cache: 'no-store' })
-        if (res.ok) token = ((await res.json()) as { token?: string }).token ?? ''
-        else if (res.status === 403 && ((await res.json()) as { error?: string }).error === 'scoped_account') {
-          if (!cancelled) setStatus('scoped')
-          return
+      // The hub credential (when the hub demands one) is a short-lived
+      // ticket from the console's own authenticated route, never the
+      // hub's secret and never in the bundle. It is fetched again on
+      // every connection attempt, so a reconnection after the ticket
+      // expired still gets in. A loopback hub without a token answers
+      // with an empty string.
+      const ticket = async (): Promise<string | 'scoped'> => {
+        try {
+          const res = await fetch('/api/hub-token', { cache: 'no-store' })
+          if (res.ok) return ((await res.json()) as { token?: string }).token ?? ''
+          if (res.status === 403 && ((await res.json()) as { error?: string }).error === 'scoped_account') return 'scoped'
+        } catch {
+          // offline console or older server: connect without credentials
         }
-      } catch {
-        // offline console or older server: connect without credentials
+        return ''
+      }
+      let first: string | null = await ticket()
+      if (first === 'scoped') {
+        if (!cancelled) setStatus('scoped')
+        return
       }
       if (cancelled) return
-      socket = io(consoleServiceUrl(), analystSocketOptions(token))
+      socket = io(
+        consoleServiceUrl(),
+        analystSocketOptions((cb) => {
+          // the first attempt uses the ticket just fetched, later ones a new one
+          const next = first !== null ? Promise.resolve(first) : ticket()
+          first = null
+          void next.then((t) => cb(t && t !== 'scoped' ? { token: t } : {}))
+        }),
+      )
       socketRef.current = socket
       setLiveSocket(socket)
       socket.on('connect', () => setStatus('live'))

@@ -26,13 +26,14 @@ const answer = (requestId: string): AnalystMessage => ({ id: `a-${requestId}`, r
 
 describe('analyst socket options', () => {
   test('the client never gives up reconnecting and caps the delay', () => {
-    const opts = analystSocketOptions('')
+    const auth = (cb: (data: object) => void) => cb({ token: 't1.fresh' })
+    const opts = analystSocketOptions(auth)
     expect(opts.reconnection).toBe(true)
     expect(opts.reconnectionAttempts).toBe(Infinity)
     expect(opts.reconnectionDelayMax).toBeGreaterThanOrEqual(opts.reconnectionDelay as number)
     expect(opts.reconnectionDelayMax).toBeLessThanOrEqual(30_000)
-    expect(opts.auth).toEqual({})
-    expect(analystSocketOptions('hub-secret').auth).toEqual({ token: 'hub-secret' })
+    // a function, so every attempt (reconnections included) asks for a fresh ticket
+    expect(opts.auth).toBe(auth)
   })
 })
 
