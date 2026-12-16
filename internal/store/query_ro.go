@@ -130,6 +130,20 @@ func (s *Store) QueryRO(ctx context.Context, statement string, maxRows int) (col
 	if _, err := sqlite.Limit(conn, sqlite3.SQLITE_LIMIT_LENGTH, roMaxValueBytes); err != nil {
 		return nil, nil, false, fmt.Errorf("store: read-only length limit: %w", err)
 	}
+	// mode=ro covers the evidence database, not a file a statement names:
+	// ATTACH creates one and VACUUM INTO (which attaches its target)
+	// writes a whole copy of the evidence there. No attached database at
+	// all stops both.
+	if _, err := sqlite.Limit(conn, sqlite3.SQLITE_LIMIT_ATTACHED, 0); err != nil {
+		return nil, nil, false, fmt.Errorf("store: read-only attach limit: %w", err)
+	}
+	// query_only again on every query: a statement that switched it off
+	// on this pooled connection must not carry over to the next one,
+	// where the temp database (which mode=ro does not cover) would take
+	// writes.
+	if _, err := conn.ExecContext(ctx, "PRAGMA query_only = 1"); err != nil {
+		return nil, nil, false, fmt.Errorf("store: read-only query_only: %w", err)
+	}
 	rs, err := conn.QueryContext(ctx, statement)
 	if err != nil {
 		return nil, nil, false, err
