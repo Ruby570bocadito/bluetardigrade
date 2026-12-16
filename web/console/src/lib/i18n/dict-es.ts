@@ -1392,6 +1392,8 @@ export const dictEs = {
     lifecycleLower: { nuevas: 'nuevas', reconocidas: 'reconocidas', cerradas: 'cerradas' },
     sinTactica: 'Sin táctica',
     sinFuente: 'Sin fuente',
+    otherSources: 'Otras fuentes',
+    otherTactics: 'Otras tácticas',
     unitAlerts: 'alertas',
     unitHosts: 'equipos',
     unitTotal: 'alertas en total',
@@ -3714,6 +3716,8 @@ export const dictEs = {
       sqlRunning: 'Ejecutando…',
       sqlSchema: 'Esquema',
       sqlSchemaNote: 'Los campos de cada evento o alerta están en la columna json: json_extract(json, \'$.process.name\').',
+      sqlTimeHostNote:
+        'Las horas que calcula SQLite (datetime, strftime) van en UTC; añade \'localtime\' para la hora del equipo del motor. La columna host guarda el nombre en minúsculas para buscar; tal como llegó está en json_extract(json, \'$.host\').',
       sqlExamples: 'Ejemplos',
       sqlExampleNames: { byType: 'Eventos por tipo', byHost: 'Eventos por equipo', rareProcs: 'Procesos raros', alertsByRule: 'Alertas por regla' },
       sqlHistory: 'Historial',

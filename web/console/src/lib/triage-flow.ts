@@ -53,6 +53,32 @@ export const NO_TACTIC_LABEL = 'Sin táctica'
 const TACTIC_LABEL = new Map<string, string>(ATTACK_TACTICS.map((t) => [t.slug, t.short]))
 const TACTIC_FULL = new Map<string, string>(ATTACK_TACTICS.map((t) => [t.slug, t.label]))
 
+/**
+ * The words the flow writes, in the console's language. The defaults are
+ * the Spanish ones the model always had; the view passes the dictionary's,
+ * so an English console no longer shows «Nuevas» or «Otras tácticas».
+ */
+export type TriageFlowLabels = {
+  state: Record<TriageStateKey, string>
+  /** short tactic name for a node; full name for the table */
+  tacticShort: (slug: string) => string | undefined
+  tacticFull: (slug: string) => string | undefined
+  noSource: string
+  noTactic: string
+  otherSources: string
+  otherTactics: string
+}
+
+const DEFAULT_LABELS: TriageFlowLabels = {
+  state: { nuevas: 'Nuevas', reconocidas: 'Reconocidas', cerradas: 'Cerradas' },
+  tacticShort: (slug) => TACTIC_LABEL.get(slug),
+  tacticFull: (slug) => TACTIC_FULL.get(slug),
+  noSource: NO_SOURCE_LABEL,
+  noTactic: NO_TACTIC_LABEL,
+  otherSources: OTHER_SOURCE_LABEL,
+  otherTactics: OTHER_TACTIC_LABEL,
+}
+
 /** Full (non-shortened) tactic label of a node key, for tables and hints. */
 export function triageTacticFullLabel(node: Pick<TriageFlowNode, 'key' | 'label'>): string {
   return TACTIC_FULL.get(node.key) ?? node.label
@@ -73,8 +99,9 @@ export function triageStateOf(alert: Pick<SfAlert, 'status'>): TriageStateKey {
  */
 export function buildTriageFlow(
   alerts: readonly Pick<SfAlert, 'source' | 'tags' | 'status'>[],
-  options?: { maxSources?: number; maxTactics?: number },
+  options?: { maxSources?: number; maxTactics?: number; labels?: TriageFlowLabels },
 ): TriageFlowModel {
+  const L = options?.labels ?? DEFAULT_LABELS
   const maxSources = Math.max(1, Math.floor(options?.maxSources ?? 6))
   const maxTactics = Math.max(1, Math.floor(options?.maxTactics ?? 6))
 
@@ -102,9 +129,9 @@ export function buildTriageFlow(
     .map(([key, value]) => ({ key, value }))
     .sort((a, b) => b.value - a.value || labelOf(a.key).localeCompare(labelOf(b.key), 'es'))
   const labelOf = (key: string) => (
-    key === NO_SOURCE_KEY ? NO_SOURCE_LABEL
-      : key === NO_TACTIC_KEY ? NO_TACTIC_LABEL
-        : TACTIC_LABEL.get(key) ?? key
+    key === NO_SOURCE_KEY ? L.noSource
+      : key === NO_TACTIC_KEY ? L.noTactic
+        : L.tacticShort(key) ?? key
   )
 
   const keepSources = rank(bySource)
@@ -125,7 +152,7 @@ export function buildTriageFlow(
   if (foldedSources > 0) {
     sources.push({
       key: OTHER_SOURCE_KEY,
-      label: OTHER_SOURCE_LABEL,
+      label: L.otherSources,
       value: foldedSourceList.reduce((sum, k) => sum + k.value, 0),
     })
   }
@@ -133,13 +160,13 @@ export function buildTriageFlow(
   if (foldedTactics > 0) {
     tactics.push({
       key: OTHER_TACTIC_KEY,
-      label: OTHER_TACTIC_LABEL,
+      label: L.otherTactics,
       value: foldedTacticList.reduce((sum, k) => sum + k.value, 0),
     })
   }
   const states: TriageFlowNode[] = TRIAGE_STATES.map((s) => ({
     key: s.key,
-    label: s.label,
+    label: L.state[s.key],
     value: [...triplesMap.values()].filter((t) => t.state === s.key).reduce((sum, t) => sum + t.value, 0),
   }))
 
@@ -162,11 +189,11 @@ export function buildTriageFlow(
     .filter((l) => l.value > 0)
     .sort((a, b) => b.value - a.value || a.source.localeCompare(b.source, 'es') || a.target.localeCompare(b.target, 'es'))
 
-  const stateLabel = new Map(TRIAGE_STATES.map((s) => [s.key, s.label]))
+  const stateLabel = new Map(TRIAGE_STATES.map((s) => [s.key, L.state[s.key]]))
   const triples: TriageFlowTriple[] = [...triplesMap.entries()]
     .map(([, t]) => ({
       source: labelOf(t.source),
-      tactic: TACTIC_FULL.get(t.tactic) ?? labelOf(t.tactic),
+      tactic: L.tacticFull(t.tactic) ?? labelOf(t.tactic),
       state: stateLabel.get(t.state) ?? t.state,
       value: t.value,
     }))

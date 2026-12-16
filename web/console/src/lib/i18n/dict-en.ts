@@ -1351,6 +1351,8 @@ export const dictEn: Dict = {
     lifecycleLower: { nuevas: 'new', reconocidas: 'acknowledged', cerradas: 'closed' },
     sinTactica: 'No tactic',
     sinFuente: 'No source',
+    otherSources: 'Other sources',
+    otherTactics: 'Other tactics',
     unitAlerts: 'alerts',
     unitHosts: 'hosts',
     unitTotal: 'alerts in total',
@@ -3661,6 +3663,8 @@ export const dictEn: Dict = {
       sqlRunning: 'Running…',
       sqlSchema: 'Schema',
       sqlSchemaNote: 'The fields of each event or alert live in the json column: json_extract(json, \'$.process.name\').',
+      sqlTimeHostNote:
+        'Times SQLite computes (datetime, strftime) are in UTC; add \'localtime\' for the engine host\'s time. The host column keeps the name lower-cased for search; as it arrived it is in json_extract(json, \'$.host\').',
       sqlExamples: 'Examples',
       sqlExampleNames: { byType: 'Events by type', byHost: 'Events by host', rareProcs: 'Rare processes', alertsByRule: 'Alerts by rule' },
       sqlHistory: 'History',

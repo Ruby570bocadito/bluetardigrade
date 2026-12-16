@@ -23,7 +23,9 @@ const SCHEMA: { table: string; columns: string[] }[] = [
 
 export const SQL_EXAMPLES: Record<'byType' | 'byHost' | 'rareProcs' | 'alertsByRule', string> = {
   byType: 'SELECT type, COUNT(*) AS eventos\nFROM events\nGROUP BY type\nORDER BY eventos DESC',
-  byHost: "SELECT host, COUNT(*) AS eventos,\n       datetime(MAX(ts) / 1000000000, 'unixepoch') AS ultimo\nFROM events\nGROUP BY host\nORDER BY eventos DESC",
+  // the host as it arrived (the host column is lower-cased for search),
+  // and the time named as the UTC SQLite gives it
+  byHost: "SELECT json_extract(json, '$.host') AS equipo, COUNT(*) AS eventos,\n       datetime(MAX(ts) / 1000000000, 'unixepoch') AS ultimo_utc\nFROM events\nGROUP BY host\nORDER BY eventos DESC",
   rareProcs:
     "SELECT json_extract(json, '$.process.name') AS proceso,\n       COUNT(DISTINCT host) AS equipos, COUNT(*) AS veces\nFROM events\nWHERE type = 'process.create'\nGROUP BY proceso\nORDER BY equipos ASC, veces ASC\nLIMIT 50",
   alertsByRule: 'SELECT rule_id, severity, COUNT(*) AS alertas\nFROM alerts\nGROUP BY rule_id, severity\nORDER BY alertas DESC',
@@ -137,6 +139,7 @@ export function SqlConsole({ initial }: { initial: string | null }) {
             </div>
           ))}
           <p className="v2-dim v2-small">{t.sqlSchemaNote}</p>
+          <p className="v2-dim v2-small">{t.sqlTimeHostNote}</p>
         </section>
         <section>
           <h3>{t.sqlExamples}</h3>
