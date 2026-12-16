@@ -31,7 +31,10 @@
     hecha por una cuenta de usuario: la replicacion legitima entre
     controladores la realizan cuentas maquina (terminadas en $), que
     la regla excluye. Una cuenta de usuario pidiendo Get-Changes-All
-    es la firma de DCSync (T1003.006).
+    es la firma de DCSync (T1003.006). La exclusion no depende solo del
+    indicador del transportista: una cuenta sujeto terminada en $ queda
+    fuera aunque falte win_subject_is_machine, y una sin nombre sigue
+    disparando.
   severity: critical
   event_type: windows.event
   conditions:
@@ -39,6 +42,9 @@
     - {field: attributes.win_object_server, operator: ieq, value: "DS"}
     - {field: attributes.win_property, operator: icontains_any, value: ["1131f6ad", "1131f6aa", "89e95b76"]}
     - {field: attributes.win_subject_is_machine, operator: ineq, value: "true"}
+    # the subject itself, for a transport that does not derive the flag:
+    # empty (unknown) or not ending in $
+    - {field: user, operator: regex, value: '^$|[^$]$'}
   actions:
     - type: alert
       config:
@@ -53,14 +59,18 @@
     Detecta la concesion de un ticket de servicio Kerberos cifrado con
     RC4 (evento 4769, TicketEncryptionType 0x17): el tipo que piden las
     herramientas de Kerberoasting (T1558.003) porque su hash se
-    crackea offline. Servicios legados que aun negocian RC4 disparan
-    la regla tambien: el mensaje pide revisar el servicio pedido, no
-    pagarlo a ciegas.
+    crackea offline. Quedan fuera los servicios de cuentas maquina o
+    gMSA (terminados en $, con contrasenas aleatorias de 120 caracteres
+    que no se crackean) y krbtgt. Servicios de usuario legados que aun
+    negocian RC4 disparan la regla tambien: el mensaje pide revisar el
+    servicio pedido, no pagarlo a ciegas.
   severity: high
   event_type: windows.event
   conditions:
     - {field: attributes.win_event_id, operator: ieq, value: "4769"}
     - {field: attributes.win_ticket_encryption, operator: ieq, value: "0x17"}
+    - {field: attributes.win_service, operator: regex, value: '^$|[^$]$'}
+    - {field: attributes.win_service, operator: inot_in, value: ["krbtgt"]}
   actions:
     - type: alert
       config:

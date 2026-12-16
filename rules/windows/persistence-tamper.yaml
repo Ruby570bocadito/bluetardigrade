@@ -71,7 +71,7 @@
       value: "Set-MpPreference"
     - field: process.command_line
       operator: icontains_any
-      value: ["-DisableRealtimeMonitoring", "-DisableBehaviorMonitoring", "-ExclusionPath"]
+      value: ["-DisableRealtimeMonitoring", "-DisableBehaviorMonitoring", "-ExclusionPath", "-ExclusionProcess", "-ExclusionExtension", "-ExclusionIpAddress"]
   actions:
     - type: alert
       config:
@@ -103,4 +103,32 @@
         message: "Borrado de instantaneas VSS en {host} - contencion urgente, posible ransomware"
         notify: "true"
   tags: ["attack.t1490", "attack.impact"]
+  enabled: true
+
+# T1562.001 - Defender exclusions added with Add-MpPreference, the
+# cmdlet most droppers use (Set-MpPreference is the rule above): every
+# excluded path, process or extension is a blind spot for the scanner.
+- name: "Exclusion de Defender anadida con Add-MpPreference"
+  id: "bfd8eacc-4502-420f-bde3-aa6e00455896"
+  description: >
+    Detecta Add-MpPreference anadiendo una exclusion a Windows Defender
+    (ruta, proceso, extension o IP). Es el paso tipico de un dropper
+    antes de soltar la carga: lo que se excluye deja de escanearse.
+    Una exclusion legitima la pone una directiva de grupo o un
+    administrador conocido, no una linea de PowerShell en un puesto.
+  severity: high
+  event_type: process.create
+  conditions:
+    - field: process.name
+      operator: iin
+      value: ["powershell.exe", "pwsh.exe"]
+    - field: process.command_line
+      operator: regex
+      value: '(?i)add-mppreference\b.*-exclusion(path|process|extension|ipaddress)\b'
+  actions:
+    - type: alert
+      config:
+        message: "Exclusion de Defender anadida con Add-MpPreference en {host} por {user}"
+        notify: "true"
+  tags: ["attack.t1562.001", "attack.defense-evasion"]
   enabled: true

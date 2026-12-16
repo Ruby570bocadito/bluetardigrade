@@ -8,8 +8,6 @@
 # instead of shelling out to reg.exe / certutil, which the process rules
 # already cover. Path conditions use (?i) regex: Windows path casing
 # varies between writers on real telemetry.
-#
-# Pack: rules 15 -> 21.
 # T1547.001 - Run/RunOnce persistence key written via the registry
 # Source TTP: any process (not just reg.exe) registering itself for
 # autostart through HKCU/HKLM ...\CurrentVersion\Run. Validated in lab:
@@ -105,7 +103,9 @@
     Detecta la creacion de un archivo ejecutable o script en la carpeta
     de Inicio del menu, mecanismo de persistencia basado en ficheros
     que se ejecuta con la sesion de cualquier usuario. Se detecta el
-    artefacto (escritura del fichero), no el comando que lo solto.
+    artefacto (escritura del fichero), no el comando que lo solto. Los
+    accesos directos (.lnk), que tambien crean los instaladores
+    legitimos, van a una regla aparte de severidad baja.
   severity: high
   event_type: file.write
   conditions:
@@ -114,7 +114,7 @@
       value: '(?i)\\Start Menu\\Programs\\Startup\\'
     - field: file.path
       operator: regex
-      value: '(?i)\.(exe|dll|bat|cmd|ps1|vbs|vbe|js|jse|wsf|wsh|scr|hta|lnk)$'
+      value: '(?i)\.(exe|dll|bat|cmd|ps1|vbs|vbe|js|jse|wsf|wsh|scr|hta)$'
   actions:
     - type: alert
       config:
@@ -126,6 +126,31 @@
 # Source TTP: double extensions (.pdf.exe) exploit the default Windows
 # setting of hiding known extensions. Caught on the dropped artifact.
 # Validated in lab: fires on file.write of *.pdf.exe-style names.
+
+# T1547.001 - a shortcut in the Startup folder: installers (Dropbox,
+# Teams) create one legitimately, malware points one at its payload. Low
+# and without a notification: context for the analyst, not a page.
+- name: "Acceso directo nuevo en la carpeta de Inicio"
+  id: "a057b170-fb4d-4c61-9c79-87e5bd820257"
+  description: >
+    Detecta la creacion de un acceso directo (.lnk) en la carpeta de
+    Inicio del menu, que se abrira con la sesion del usuario. Muchos
+    instaladores legitimos lo hacen: la regla es contexto de baja
+    severidad para revisar el destino del acceso directo, no una
+    alarma.
+  severity: low
+  event_type: file.write
+  conditions:
+    - field: file.path
+      operator: regex
+      value: '(?i)\\Start Menu\\Programs\\Startup\\[^\\]+\.lnk$'
+  actions:
+    - type: alert
+      config:
+        message: "Acceso directo nuevo en la carpeta de Inicio de {host}: revisar a que apunta"
+  tags: ["attack.t1547.001", "attack.persistence", "sensor:file"]
+  enabled: true
+
 - name: "Ejecutable disfrazado de documento"
   id: "b15c6d84-9eaf-40b1-d2c3-4e5f6a7b8c90"
   description: >
@@ -249,4 +274,95 @@
         message: "DLL cargada desde ruta escribible por el usuario en {host} - posible secuestro de busqueda de librerias"
         notify: "false"
   tags: ["attack.t1574.001", "attack.t1574.002", "attack.privilege-escalation", "sensor:image"]
+  enabled: true
+
+# T1547.004 - Winlogon helper: Shell and Userinit run at every logon;
+# changing them from their defaults is a classic persistence.
+- name: "Persistencia en Winlogon (Shell o Userinit)"
+  id: "e2847976-7dcf-417d-8ed5-bcf9240ff1c0"
+  description: >
+    Detecta un cambio de los valores Shell o Userinit de la clave
+    Winlogon a algo distinto de sus valores por defecto (explorer.exe y
+    C:\Windows\system32\userinit.exe,). Lo que se anada ahi se ejecuta
+    en cada inicio de sesion, con o sin el Explorador.
+  severity: high
+  event_type: registry.set
+  conditions:
+    - field: registry.operation
+      operator: ieq
+      value: "SetValue"
+    - field: registry.key
+      operator: regex
+      value: '(?i)\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon$'
+    - field: registry.value_name
+      operator: iin
+      value: ["Shell", "Userinit"]
+    - field: registry.value
+      operator: inot_in
+      value: ["explorer.exe", "C:\\Windows\\system32\\userinit.exe,", "C:\\Windows\\system32\\userinit.exe"]
+  actions:
+    - type: alert
+      config:
+        message: "Winlogon modificado en {host}: Shell o Userinit ya no son los de Windows"
+        notify: "true"
+  tags: ["attack.t1547.004", "attack.persistence"]
+  enabled: true
+
+# T1547.001 - the policy Run key (...\Policies\Explorer\Run): the same
+# autostart as Run, set through a policy path the Run rule does not see.
+- name: "Persistencia en la clave Run de directivas del Explorador"
+  id: "6b96909b-2a8c-4d12-b21a-8a0e42901cd9"
+  description: >
+    Detecta la escritura de un valor en ...\Policies\Explorer\Run, una
+    clave de inicio automatico menos vigilada que Run y RunOnce: lo que
+    se registra ahi se ejecuta en cada inicio de sesion.
+  severity: high
+  event_type: registry.set
+  conditions:
+    - field: registry.operation
+      operator: ieq
+      value: "SetValue"
+    - field: registry.key
+      operator: regex
+      value: '(?i)\\Policies\\Explorer\\Run$'
+  actions:
+    - type: alert
+      config:
+        message: "Persistencia en la clave Run de directivas en {host} por {user}"
+        notify: "true"
+  tags: ["attack.t1547.001", "attack.persistence"]
+  enabled: true
+
+# T1055 - process injection: a program from a user-writable folder
+# opening a system process with the rights to write its memory and start
+# a thread in it (PROCESS_VM_OPERATION 0x8, PROCESS_VM_WRITE 0x20,
+# PROCESS_CREATE_THREAD 0x2). Like the LSASS rule, the mask is tested
+# bit by bit, not against a list.
+- name: "Inyeccion en un proceso del sistema desde una carpeta de usuario"
+  id: "426d0110-cf4e-4a04-b3fc-b8db4315d25c"
+  description: >
+    Detecta un proceso que se ejecuta desde una carpeta escribible por
+    el usuario (Users, ProgramData, Temp) abriendo un proceso del
+    sistema o un anfitrion habitual de inyeccion (explorer, svchost,
+    winlogon, rundll32, notepad...) con permisos para escribir su
+    memoria y crear un hilo: el patron de la inyeccion de codigo.
+  severity: high
+  event_type: process.access
+  conditions:
+    - field: access.granted_access
+      operator: regex
+      # bits 0x2 and 0x8 in the last hex digit, 0x20 in the one before
+      value: '(?i)^0x[0-9a-f]*[2367abef][abef]$'
+    - field: process.image
+      operator: regex
+      value: '(?i)\\(users|programdata|perflogs|windows\\temp)\\'
+    - field: target.name
+      operator: iin
+      value: ["explorer.exe", "svchost.exe", "winlogon.exe", "services.exe", "spoolsv.exe", "notepad.exe", "rundll32.exe", "dllhost.exe", "regsvr32.exe", "werfault.exe", "searchindexer.exe"]
+  actions:
+    - type: alert
+      config:
+        message: "Posible inyeccion en {host}: un proceso de una carpeta de usuario abrio un proceso del sistema para escribir en el"
+        notify: "true"
+  tags: ["attack.t1055", "attack.defense-evasion", "attack.privilege-escalation"]
   enabled: true
