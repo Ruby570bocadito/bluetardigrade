@@ -224,5 +224,4 @@ cuando el esqueleto se redacte en firme):
 - [Use Windows Event Forwarding to assist in intrusion detection](https://learn.microsoft.com/windows/security/threat-protection/use-windows-event-forwarding-to-assist-in-intrusion-detection)
 - [Ejemplo de referencia por evento: auditoría 4769](https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4769)
 - Contexto del repo: [FLOTA-REMOTA.md](FLOTA-REMOTA.md), [OPERATIONS.md](OPERATIONS.md),
-  [PRUEBAS-PENDIENTES.md](PRUEBAS-PENDIENTES.md), [../TODO.md](../TODO.md) (F3),
-  [../TASKS.md](../TASKS.md) (M-7, O-2).
+  [PRUEBAS-PENDIENTES.md](PRUEBAS-PENDIENTES.md), [../TODO.md](../TODO.md) (F3).

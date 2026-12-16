@@ -72,7 +72,7 @@ reglas activas), la matriz ATT&CK, las alertas en directo y la salud de los
 equipos. El menú lateral cuenta en cada página las alertas abiertas, los casos
 abiertos y los sensores sin señal. Los recuentos son muestras del búfer de la
 consola; los totales del motor se muestran aparte, y `—` indica que falta una
-lectura. [Detalle de los accesos](INVESTIGACION-CLI-Y-TRIAJE.md).
+lectura.
 
 En **Alertas**, alterna **En vivo** e **Histórico**. En vivo filtra lo que ha
 recibido la consola; el histórico busca en el motor y pagina hacia atrás y
