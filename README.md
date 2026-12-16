@@ -338,7 +338,8 @@ $tag = 'v1.0.0-rc1'   # a published release tag you reviewed
 |---|---|
 | `-WithSensor` | Also builds the Rust ETW sensor |
 | `-AutoStart` | Starts the engine at logon |
-| `-IngestToken <t>` | Sets the ingest authentication token |
+| `-Firewall` | Opens TCP 7777 to remote sensors, generating an ingest token when none is set |
+| `-IngestToken <t>` | Sets the ingest authentication token; prefer `$env:SF_INGEST_TOKEN`, since a typed value stays in the PowerShell history |
 | `-Server` | Installs boot tasks under ProgramData (admin) |
 
 - The installer verifies every toolchain download by SHA-256.

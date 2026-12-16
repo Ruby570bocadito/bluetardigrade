@@ -503,7 +503,7 @@ sf-engine -token 'the-new-secret'
 
 During the window the startup banner says `rotation window OPEN` so an operator can see at a glance when a migration is still in progress. Both comparisons are constant-time and combined without branching on the content, so the window does not leak which token matched.
 
-On Windows the installer can persist the token for you (`install.ps1 -IngestToken '...'`, stored under `tools\config\ingest.token`, cleared with an empty value): the autostart entry, `sf-console` and `sf-sensor` then all start the engine with that token enforced. The installer's `-Firewall` switch **requires** a configured token — it refuses to open TCP 7777 otherwise (and removes a rule left behind by a pre-gate install), because a reachable ingest without a token is an open event-injection channel for the whole network segment.
+On Windows the installer persists the token for you, stored under `tools\config\ingest.token`: from `$env:SF_INGEST_TOKEN` when it is set before the installer runs (the way that keeps the value out of the PowerShell history), or from `-IngestToken '...'` (an empty value clears it). The autostart entry, `sf-console` and `sf-sensor` then all start the engine with that token enforced. The installer's `-Firewall` switch never opens TCP 7777 without a token, because a reachable ingest without one is an open event-injection channel for the whole network segment: when none is configured it generates a random one and says where it is stored, without printing it (`Get-Content` on that file reads it for the sensors).
 
 ### Machine inventory and sensor heartbeats
 

@@ -158,6 +158,12 @@ try {
             Assert ((Get-Content (Join-Path $zipInstall $file)) -eq 'keep') "Runtime file lost: $file"
         }
     }
+    Check 'a generated ingest token is long, random and accepted by the validator' {
+        $a = New-IngestToken
+        $b = New-IngestToken
+        Assert ($a -cmatch '^[A-Za-z0-9_-]{43}$' -and $a -ne $b) 'Generated ingest token is malformed or repeats.'
+        Assert ((Set-IngestTokenConfig -File (Join-Path $work 'token test\ingest.token') -Token $a) -eq $a) 'The validator refused a generated token.'
+    }
     Check 'failed source download leaves an existing installation running and intact' {
         $script:downloadFails = $true
         $before = $script:stops

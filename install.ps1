@@ -35,9 +35,13 @@
 #                        'Authorization: Bearer' (env SF_WEBHOOK_TOKEN also
 #                        works at runtime; empty disables)
 #   -IngestToken <t>     shared secret sensors must send ('AUTH <token>');
-#                        persisted, engine autostart enforces it. -Firewall
-#                        REQUIRES it: an open 7777 without a token lets any
-#                        LAN host inject events (empty clears)
+#                        persisted, engine autostart enforces it (empty
+#                        clears). A value typed here stays in the PowerShell
+#                        history: set $env:SF_INGEST_TOKEN before running
+#                        the installer instead, or let -Firewall generate
+#                        one (an open 7777 without a token would let any
+#                        LAN host inject events, so -Firewall never opens
+#                        it without one)
 #   -Update              refresh an existing install and rebuild
 #   -SkipBuild           fetch sources + tools but skip compiling (debug)
 #   -SourceReady         internal: source already fetched (the updater
@@ -887,7 +891,7 @@ function Add-FirewallRule {
     param([bool]$HasToken = $false)
     if (-not $HasToken) {
         Write-Warn2 "-Firewall refused: no ingest token configured. Opening TCP $ENGINE_PORT without one would let any host on the network inject events (NDJSON, no auth)."
-        Write-Info "configure a token and re-run:  .\install.ps1 -Firewall -IngestToken 'a-long-random-secret'"
+        Write-Info "re-run with -Firewall alone (it generates a token), or set `$env:SF_INGEST_TOKEN first"
         $chk = Invoke-Native -Command { & netsh advfirewall firewall show rule "name=security-framework engine" } -Quiet -AllowFailure
         if ("$chk" -match 'security-framework engine') {
             # deleting needs elevation: say "removed" only when netsh did
@@ -957,6 +961,15 @@ function Set-WebhookConfig {
     return $u
 }
 
+function New-IngestToken {
+    # 32 random bytes as base64url: inside the alphabet Set-IngestTokenConfig
+    # accepts, and long enough that guessing it is moot
+    $bytes = New-Object byte[] 32
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    return [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
 function Set-IngestTokenConfig {
     # Persists the shared ingest token under tools\config\ (tools\ is
     # the one folder non-git source refreshes keep, so the setting
@@ -976,7 +989,7 @@ function Set-IngestTokenConfig {
     # the token ends up on the autostart command line and inside the
     # sensor handshake: no whitespace, no quotes, sane length
     if ($t -notmatch '^[A-Za-z0-9._~+/=-]{8,128}$') {
-        throw "invalid -IngestToken: use 8-128 characters from letters/digits/._~+/=- (no spaces or quotes)"
+        throw "invalid ingest token (-IngestToken or SF_INGEST_TOKEN): use 8-128 characters from letters/digits/._~+/=- (no spaces or quotes)"
     }
     New-Item -ItemType Directory -Path (Split-Path $File -Parent) -Force | Out-Null
     Set-Content -Path $File -Value $t -Encoding ascii
@@ -1230,10 +1243,20 @@ if ($MyInvocation.InvocationName -ne '.') {
     $ingestToken = ''
     $tokFile = Join-Path $tools 'config\ingest.token'
     if ($PSBoundParameters.ContainsKey('IngestToken')) {
+        if ($IngestToken.Trim()) { Write-Warn2 '-IngestToken on the command line stays in the PowerShell history; next time set $env:SF_INGEST_TOKEN before running the installer, or let -Firewall generate one' }
         $ingestToken = Set-IngestTokenConfig -File $tokFile -Token $IngestToken
+    } elseif ($env:SF_INGEST_TOKEN) {
+        $ingestToken = Set-IngestTokenConfig -File $tokFile -Token $env:SF_INGEST_TOKEN
     } elseif (Test-Path $tokFile) {
         $raw = Get-Content $tokFile -First 1 -ErrorAction SilentlyContinue
         if ($null -ne $raw) { $ingestToken = $raw.Trim() }
+    }
+    # -Firewall opens 7777 to remote sensors, which is only safe with a
+    # token: generate one rather than refuse, and say where it lives
+    # instead of printing it
+    if ($Firewall -and -not $ingestToken) {
+        $ingestToken = Set-IngestTokenConfig -File $tokFile -Token (New-IngestToken)
+        Write-Info "a random ingest token was generated for the remote sensors; read it with:  Get-Content '$tokFile'"
     }
 
     if ($Firewall)   { Add-FirewallRule -HasToken:([bool]$ingestToken) }
