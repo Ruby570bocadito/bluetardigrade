@@ -990,7 +990,7 @@ gets in acts as administrator. That stays unchanged unless
 
 ### The console on a phone
 
-The console fits a phone: the section rail becomes a bottom bar, the alert queue turns into cards that swipe to acknowledge or close (with **Reconocer** and **Cerrar** on each), and every section keeps working at 390 px. The old phone view's address, `/movil`, redirects to Inicio.
+The console fits a phone: the section rail becomes a bottom bar, the alert queue turns into cards that swipe right to acknowledge or left to close (a tap opens the alert, with **Reconocer** and **Cerrar** as buttons), and every section keeps working at 390 px. The old phone view's address, `/movil`, redirects to Inicio.
 
 The console also installs as an app (web app manifest, `/manifest.webmanifest`, opening on Inicio; its id stays `/movil`, so apps installed from the old phone view keep working): in the browser menu, **Instalar aplicación** or **Añadir a pantalla de inicio**. The manifest and its icons are the only new paths reachable without a session; `/movil` itself sits behind the same sign-in as everything else.
 

@@ -220,8 +220,8 @@ access and active response that stays off until you arm it.
 <td width="50%" valign="top">
 
 ### 🔎 Investigate
-- The **command center**: 12 sections plus **Analítica** and the **NOC wall**,
-  command palette, keyboard chords, deep links and **ES/EN**.
+- The **command center**: 12 sections, **Analítica** among them, plus the
+  **NOC wall**, command palette, keyboard chords, deep links and **ES/EN**.
 - **Forensic bundles** with JSON/JSONL export.
 - Paged **history** backed by SQLite, plus a read-only **SQL view** for
   administrators.
