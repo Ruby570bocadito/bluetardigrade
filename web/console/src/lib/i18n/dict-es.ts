@@ -1405,8 +1405,8 @@ export const dictEs = {
       colInterval: 'Intervalo',
       colEvents: 'Eventos',
       colAlerts: 'Alertas',
-      bufferA: 'Muestra del búfer del cliente (últimos ',
-      bufferB: ' eventos recibidos)',
+      bufferA: 'Ventana: los últimos ',
+      bufferB: ' eventos que guarda la consola',
       peakA: 'pico ',
       peakB: ' por intervalo',
       totalA: 'total ',
@@ -1494,12 +1494,12 @@ export const dictEs = {
       colTactic: 'Táctica',
       colState: 'Estado',
       colAlerts: 'Alertas',
-      bufferA: 'Muestra del búfer del cliente (',
-      received: (n: number): string => `${n} alertas recibidas`,
+      bufferA: 'Ventana: ',
+      received: (n: number): string => `las últimas ${n} alertas que guarda la consola`,
       foldSources: (n: number): string => ` · ${n} fuentes en «Otras fuentes»`,
       foldTactics: (n: number): string => ` · ${n} tácticas en «Otras tácticas»`,
-      bufferB: ')',
-      statesNote: 'El motor solo publica tres estados (nueva, reconocida, cerrada); el falso positivo llegará cuando la API exponga la decisión de triaje.',
+      bufferB: '',
+      statesNote: 'El motor distingue tres estados: nueva, reconocida y cerrada.',
       emptyTitle: 'Sin alertas en la ventana',
       emptyHint: 'El flujo se dibuja en cuanto la consola recibe detecciones.',
       singleTitle: (total: number, state: string): string => `Las ${total} alertas están en «${state}»`,
@@ -2539,7 +2539,18 @@ export const dictEs = {
       events: 'Eventos por minuto',
       eventsSub: (total: string): string => `${total} desde el arranque`,
       open: 'Alertas abiertas',
-      openCritical: (n: number): string => (n === 1 ? '1 crítica' : `${n} críticas`),
+      // open = new + acknowledged; unreviewed = still new (the status line counts those)
+      openCritical: (n: number, unreviewed: number): string =>
+        `${n === 1 ? '1 crítica' : `${n} críticas`}${unreviewed === n ? ' sin revisar' : unreviewed > 0 ? ` · ${unreviewed} sin revisar` : ', todas revisadas'}`,
+      // the alerts every counter of the page is computed on
+      window: (held: number, total: number, stored: boolean): string =>
+        held >= total
+          ? stored
+            ? `Cifras sobre las ${total} alertas del almacén del motor.`
+            : `Cifras sobre las ${total} alertas que ha generado el motor desde que arrancó.`
+          : stored
+            ? `Cifras sobre las ${held} alertas más recientes de las ${total} del almacén; las anteriores están en Alertas › Histórico.`
+            : `Cifras sobre las ${held} alertas más recientes de las ${total} que ha generado el motor desde que arrancó.`,
       openNone: 'Ninguna crítica',
       hosts: 'Equipos en línea',
       // silent: the sensor promised heartbeats and stopped; idle: no sensor
@@ -2683,7 +2694,7 @@ export const dictEs = {
       linkedGone: 'La alerta enlazada no aparece ni en la cola en vivo ni en el histórico.',
       linkedError: 'La alerta enlazada no está en la cola en vivo y no se pudo consultar el histórico.',
       historyLoading: 'Buscando en el histórico…',
-      showing: (n: number, total: number): string => (n === total ? `${total} en la cola` : `${n} de ${total}`),
+      showing: (n: number, total: number, open: number): string => `${n === total ? `${total} en la cola` : `${n} de ${total}`} · ${open} abiertas`,
       arrivals: (n: number): string => (n === 1 ? '1 alerta nueva' : `${n} alertas nuevas`),
       views: { lista: 'Lista', tablero: 'Tablero', foco: 'Foco' },
       viewAria: 'Vista de la cola',
@@ -2919,7 +2930,7 @@ export const dictEs = {
       offHint: 'Esta página enseña los contadores que publica el motor (/api/stats); sin conexión no hay cifras.',
       healthy: 'El motor funciona con normalidad',
       failing: 'Hay una parte del motor fallando',
-      review: (n: number): string => (n === 1 ? 'Una parte del motor necesita atención' : `${n} partes del motor necesitan atención`),
+      review: (parts: string[]): string => `${parts.length === 1 ? 'Necesita atención' : 'Necesitan atención'}: ${parts.join(', ')}`,
       read: (t: string): string => `Última lectura: ${t}`,
       pipeTitle: 'Recorrido de un evento',
       pipeHint: 'Las etapas por las que pasa cada evento, con la cifra que publica el motor en cada una.',
@@ -2929,7 +2940,6 @@ export const dictEs = {
       notPublished: 'No publicado por el motor: ',
       refresh: 'Actualizar',
       refreshing: 'Actualizando…',
-      unavailable: 'El motor todavía no publica: ',
       health: { ok: 'En orden', warn: 'Revisar', bad: 'Fallo', off: 'Sin datos' },
     },
     palette: {

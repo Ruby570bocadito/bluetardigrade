@@ -1364,8 +1364,8 @@ export const dictEn: Dict = {
       colInterval: 'Interval',
       colEvents: 'Events',
       colAlerts: 'Alerts',
-      bufferA: 'Client buffer sample (last ',
-      bufferB: ' events received)',
+      bufferA: 'Window: the last ',
+      bufferB: ' events the console holds',
       peakA: 'peak ',
       peakB: ' per interval',
       totalA: 'total ',
@@ -1453,12 +1453,12 @@ export const dictEn: Dict = {
       colTactic: 'Tactic',
       colState: 'State',
       colAlerts: 'Alerts',
-      bufferA: 'Client buffer sample (',
-      received: (n: number): string => `${n} alerts received`,
+      bufferA: 'Window: ',
+      received: (n: number): string => `the last ${n} alerts the console holds`,
       foldSources: (n: number): string => ` · ${n} sources in “Other sources”`,
       foldTactics: (n: number): string => ` · ${n} tactics in “Other tactics”`,
-      bufferB: ')',
-      statesNote: 'The engine only publishes three states (new, acknowledged, closed); the false positive will arrive when the API exposes the triage decision.',
+      bufferB: '',
+      statesNote: 'The engine tracks three states: new, acknowledged and closed.',
       emptyTitle: 'No alerts in the window',
       emptyHint: 'The flow is drawn as soon as the console receives detections.',
       singleTitle: (total: number, state: string): string => `The ${total} alerts are in “${state}”`,
@@ -2491,7 +2491,16 @@ export const dictEn: Dict = {
       events: 'Events per minute',
       eventsSub: (total: string): string => `${total} since start`,
       open: 'Open alerts',
-      openCritical: (n: number): string => (n === 1 ? '1 critical' : `${n} critical`),
+      openCritical: (n: number, unreviewed: number): string =>
+        `${n} critical${unreviewed === n ? ' unreviewed' : unreviewed > 0 ? ` · ${unreviewed} unreviewed` : ', all reviewed'}`,
+      window: (held: number, total: number, stored: boolean): string =>
+        held >= total
+          ? stored
+            ? `Figures over the ${total} alerts in the engine store.`
+            : `Figures over the ${total} alerts the engine raised since it started.`
+          : stored
+            ? `Figures over the ${held} most recent of the ${total} alerts in the store; older ones are in Alerts › History.`
+            : `Figures over the ${held} most recent of the ${total} alerts the engine raised since it started.`,
       openNone: 'None critical',
       hosts: 'Hosts online',
       hostsSub: (k: { online: number; silent: number; idle: number; total: number }): string =>
@@ -2633,7 +2642,7 @@ export const dictEn: Dict = {
       linkedGone: 'The linked alert is neither in the live queue nor in the history.',
       linkedError: 'The linked alert is not in the live queue and the history could not be read.',
       historyLoading: 'Searching the history…',
-      showing: (n: number, total: number): string => (n === total ? `${total} in the queue` : `${n} of ${total}`),
+      showing: (n: number, total: number, open: number): string => `${n === total ? `${total} in the queue` : `${n} of ${total}`} · ${open} open`,
       arrivals: (n: number): string => (n === 1 ? '1 new alert' : `${n} new alerts`),
       views: { lista: 'List', tablero: 'Board', foco: 'Focus' },
       viewAria: 'Queue view',
@@ -2869,7 +2878,7 @@ export const dictEn: Dict = {
       offHint: 'This page shows the counters the engine publishes (/api/stats); without a connection there are no figures.',
       healthy: 'The engine is running normally',
       failing: 'A part of the engine is failing',
-      review: (n: number): string => (n === 1 ? 'One part of the engine needs attention' : `${n} parts of the engine need attention`),
+      review: (parts: string[]): string => `${parts.length === 1 ? 'Needs attention' : 'Need attention'}: ${parts.join(', ')}`,
       read: (t: string): string => `Last read: ${t}`,
       pipeTitle: 'Path of an event',
       pipeHint: 'The stages every event goes through, with the figure the engine publishes for each.',
@@ -2879,7 +2888,6 @@ export const dictEn: Dict = {
       notPublished: 'Not published by the engine: ',
       refresh: 'Refresh',
       refreshing: 'Refreshing…',
-      unavailable: 'The engine does not publish yet: ',
       health: { ok: 'In order', warn: 'Review', bad: 'Failing', off: 'No data' },
     },
     palette: {

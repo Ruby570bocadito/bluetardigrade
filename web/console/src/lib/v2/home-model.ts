@@ -60,6 +60,10 @@ export type HomeKpis = {
   eventsTotal: number | null
   open: number
   openBySeverity: Record<Severity, number>
+  /** open and still new (never acknowledged): what the status line counts */
+  unreviewedBySeverity: Record<Severity, number>
+  /** the alerts every counter is computed on: held by the console, raised by the engine since it started */
+  alertWindow: { held: number; total: number | null; stored: boolean }
   hostsOnline: number | null
   hostsTotal: number | null
   hostsSilent: number | null
@@ -84,6 +88,14 @@ export function homeKpis(
     eventsTotal: stats ? stats.events_total : null,
     open: open.length,
     openBySeverity: severityTally(open),
+    unreviewedBySeverity: severityTally(open.filter(unreviewed)),
+    // with a store the engine serves the newest alerts of all it kept;
+    // without one, its ring of what it raised since it started
+    alertWindow: {
+      held: alerts.length,
+      total: stats ? Math.max(alerts.length, stats.store_enabled && typeof stats.store_alerts === 'number' ? stats.store_alerts : stats.alerts_total) : null,
+      stored: !!stats?.store_enabled,
+    },
     hostsOnline: fleet?.enabled ? fleet.online : null,
     hostsTotal: fleet?.enabled ? fleet.hosts.length : null,
     hostsSilent: fleet?.enabled ? fleet.silent : null,

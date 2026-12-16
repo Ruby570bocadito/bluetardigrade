@@ -296,6 +296,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
+.v2-kpi-window { margin: -6px 0 0; }
 .v2-kpi { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
 .v2-kpi-label {
   display: inline-flex;

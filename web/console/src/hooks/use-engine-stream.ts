@@ -43,7 +43,9 @@ const REBOOT_DELAY_MS = 3000
 const STREAM_RETRY_MIN_MS = 1000
 const STREAM_RETRY_MAX_MS = 15000
 const MAX_EVENTS = 300
-const MAX_ALERTS = 128
+// the engine keeps its last 256 alerts in memory (internal/api, maxAlerts):
+// holding the same window keeps every counter of the console on it
+const MAX_ALERTS = 256
 // Event frames are applied in batches: a sensor draining its backlog
 // after an engine outage (in-memory queue + disk spool) delivers
 // hundreds of events per second, and one React update per frame
