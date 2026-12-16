@@ -27,7 +27,7 @@ import {
 import { currentSearch, readLensState, replaceOperatorState, writeScenarioLensToSearch } from '@/lib/url-state'
 import { Empty } from '../home/parts'
 
-const STATUS_ORDER: Record<ScenarioResultStatus, number> = { missing: 0, error: 1, catalog: 2, detected: 3 }
+const STATUS_ORDER: Record<ScenarioResultStatus, number> = { missing: 0, noisy: 1, error: 2, catalog: 3, detected: 4, quiet: 5 }
 const RUN_HISTORY_LIMIT = 20
 
 export function Battery({ canRun, onNotice }: { canRun: boolean; onNotice: (message: string) => void }) {
@@ -209,7 +209,7 @@ export function Battery({ canRun, onNotice }: { canRun: boolean; onNotice: (mess
                 <span className="v2-eyebrow">{current.run_id === latest ? t.valPassRate : t.valShowing(fmt.format(new Date(current.started_at)))}</span>
                 <b className="v2-mono">{current.status === 'running' ? '—' : passRatePercent(current.pass_rate)}</b>
                 <span className="v2-small v2-dim">
-                  {current.detected}/{current.total} · {fmt.format(new Date(current.started_at))}
+                  {current.detected + (current.quiet ?? 0)}/{current.total} · {fmt.format(new Date(current.started_at))}
                 </span>
               </div>
             )}
@@ -237,6 +237,11 @@ export function Battery({ canRun, onNotice }: { canRun: boolean; onNotice: (mess
                     {r.missing?.map((m) => (
                       <p key={m.rule} className="v2-small">
                         {t.valMissing(m.rule, m.expected, m.fired)}
+                      </p>
+                    ))}
+                    {r.unexpected?.map((u) => (
+                      <p key={u.rule} className="v2-small">
+                        {t.valUnexpected(u.rule, u.fired)}
                       </p>
                     ))}
                     {r.detail && <p className="v2-small v2-dim">{r.detail}</p>}
@@ -268,6 +273,7 @@ export function Battery({ canRun, onNotice }: { canRun: boolean; onNotice: (mess
                   <th scope="col">{v.history.cols.state}</th>
                   <th scope="col">{v.history.cols.detected}</th>
                   <th scope="col">{v.history.cols.missing}</th>
+                  <th scope="col">{v.history.cols.noisy}</th>
                   <th scope="col">{v.history.cols.errors}</th>
                   <th scope="col">{v.history.cols.duration}</th>
                   <th scope="col">{v.history.cols.rate}</th>
@@ -284,6 +290,7 @@ export function Battery({ canRun, onNotice }: { canRun: boolean; onNotice: (mess
                     <td>{run.status === 'running' ? v.history.running : v.history.completed}</td>
                     <td className="v2-mono">{run.detected}</td>
                     <td className="v2-mono">{run.missing}</td>
+                    <td className="v2-mono">{run.noisy ?? 0}</td>
                     <td className="v2-mono">{run.errors + run.catalog_errors}</td>
                     <td className="v2-mono">{run.status === 'running' ? '—' : `${(run.duration_ms / 1000).toFixed(1)} s`}</td>
                     <td className="v2-mono">{run.status === 'running' ? '—' : passRatePercent(run.pass_rate)}</td>

@@ -20,6 +20,8 @@ export type ScenarioView = {
   host: string
   events: number
   expected: ScenarioExpected[]
+  /** rules that must NOT fire on the scenario's telemetry (benign scenarios); absent when none */
+  silent?: string[]
   origin: string
 }
 
@@ -31,9 +33,11 @@ export type ScenarioLibrary = {
 }
 
 export type ScenarioRunStatus = 'running' | 'completed'
-export type ScenarioResultStatus = 'detected' | 'missing' | 'catalog' | 'error'
+/** quiet: a benign scenario held silent; noisy: a rule that must stay quiet fired (a false positive) */
+export type ScenarioResultStatus = 'detected' | 'quiet' | 'noisy' | 'missing' | 'catalog' | 'error'
 
 export type ScenarioMissingExpectation = { rule: string; expected: number; fired: number }
+export type ScenarioUnexpectedAlert = { rule: string; fired: number }
 
 export type ScenarioResult = {
   scenario_id: string
@@ -45,6 +49,8 @@ export type ScenarioResult = {
   duration_ms: number
   /** expectations that did not reach their minimum (status missing) */
   missing?: ScenarioMissingExpectation[]
+  /** silent rules that fired on benign telemetry (status noisy) */
+  unexpected?: ScenarioUnexpectedAlert[]
   /** alerts raised without the simulation tag: always 0 in a healthy pipeline */
   untagged?: number
   /** human-readable reason for catalog/error outcomes */
@@ -59,10 +65,14 @@ export type ScenarioRun = {
   total: number
   detected: number
   missing: number
+  /** benign scenarios that held silent; absent from engines that predate benign scenarios */
+  quiet?: number
+  /** scenarios where a silent rule fired (false positives) */
+  noisy?: number
   catalog_errors: number
   errors: number
   duration_ms: number
-  /** detected / total in 0..1 — the trend-graph series */
+  /** (detected + quiet) / total in 0..1 — the trend-graph series */
   pass_rate: number
   /** per-scenario outcomes: the detail endpoint serves them, the history list omits them */
   results?: ScenarioResult[]
@@ -185,6 +195,8 @@ export function scenariosForTactic(
 
 export const RESULT_STATUS_LABEL: Record<ScenarioResultStatus, string> = {
   detected: 'detectado',
+  quiet: 'en silencio',
+  noisy: 'falso positivo',
   missing: 'sin detección',
   catalog: 'catálogo',
   error: 'error',
@@ -196,7 +208,7 @@ export function passRatePercent(passRate: number): string {
 
 /** Percent of the battery that finished with a real detection decision —
  * the honest denominator excludes catalog authoring errors. */
-export function detectedShare(run: Pick<ScenarioRun, 'detected' | 'total' | 'catalog_errors'>): string {
+export function detectedShare(run: Pick<ScenarioRun, 'detected' | 'quiet' | 'total' | 'catalog_errors'>): string {
   const denominator = run.total - run.catalog_errors
-  return denominator > 0 ? passRatePercent(run.detected / denominator) : '—'
+  return denominator > 0 ? passRatePercent((run.detected + (run.quiet ?? 0)) / denominator) : '—'
 }

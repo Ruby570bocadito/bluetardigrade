@@ -1126,13 +1126,30 @@ rules. The console exposes it in **Detección -> Probador**.
 
 ### Detection validation (synthetic scenarios)
 
-The `scenarios/` directory ships a detection-validation library (one
-inert, synthetic scenario per shipped rule and per kill-chain, 127
-total). A scenario is a YAML file listing events in the exact schema
-the sensors send (the same JSON field names), the ATT&CK techniques it
-exercises and the alerts the engine MUST raise. Nothing in a scenario
-can execute anywhere: it is pure data, replayed over the wire into a
-LABORATORY engine.
+The `scenarios/` directory ships a detection-validation library: at
+least one inert, synthetic scenario per shipped rule and per
+kill-chain, plus benign scenarios in `scenarios/benign/`. A scenario is
+a YAML file listing events in the exact schema the sensors send (the
+same JSON field names), the ATT&CK techniques it exercises, the alerts
+the engine MUST raise (`expected`) and the rules that must NOT fire on
+that telemetry (`silent`). A benign scenario has only `silent` rules:
+administration that looks like an attack (a `forfiles` cleanup, an
+installer's Startup shortcut, a domain controller replicating), the
+check against false positives. Nothing in a scenario can execute
+anywhere: it is pure data, replayed over the wire into a LABORATORY
+engine.
+
+```yaml
+- name: Limpieza programada con forfiles (benigno)
+  id: sim-benign-forfiles-cleanup
+  description: ...
+  host: LAB-SIM-BENIGN-FORFILES
+  silent:
+  - b2c3d4e5-0004-4b04-9e04-040404040404   # forfiles as an indirect launcher
+  events:
+  - type: process.create
+    process: {pid: 6101, name: forfiles.exe, command_line: 'forfiles /p C:\Logs /m *.log /d -30 /c "cmd /c del @path"'}
+```
 
 Every scenario event is tagged `simulation` by the loader and pinned to
 a `LAB-SIM-*` host, and the engine propagates the tag to every alert
@@ -1166,13 +1183,20 @@ Replay behavior and guardrails:
   clear of the engine's 60 s alert dedup (`-host-suffix none` keeps the
   exact YAML host for single replays);
 - the report prints one line per scenario and exits non-zero when any
-  expectation does not fire (`[FALTA]`) or the engine did not tag its
-  alerts (`[AVISO]`).
+  expectation does not fire (`[FALTA]`), a silent rule fires
+  (`[RUIDO]`, a false positive; scenarios with silent rules are watched
+  two more seconds after their expectations are met, so late alerts
+  count) or the engine did not tag its alerts (`[AVISO]`).
+
+In the console battery (Detección -> Validación) a benign scenario that
+held silent reads **En silencio** and one where a silent rule fired
+reads **Falso positivo**, with the rule and how often it fired; the
+pass rate counts both detections and silences.
 
 CI runs the same battery in-process (`go test ./internal/scenario/`):
-every expectation must fire against the shipped pack, every shipped
-rule and chain must keep its scenario, and every raised alert must
-carry the `simulation` tag. A scenario that stops detecting breaks the
+every expectation must fire against the shipped pack, no silent rule
+may fire, every shipped rule and chain must keep its scenario, and
+every raised alert must carry the `simulation` tag. A scenario that stops detecting breaks the
 build, so detection regressions cannot land silently.
 
 ### Active Directory connector (read-only)

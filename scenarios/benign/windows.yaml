@@ -1,0 +1,195 @@
+# Escenarios benignos: administracion normal que se parece a un ataque.
+# Cada uno lista en silent las reglas que NO deben saltar con esa
+# telemetria; la bateria y el CI fallan si alguna salta (un falso
+# positivo). Salen de lo que vio la evaluacion de deteccion de diciembre
+# de 2026. Telemetria sintetica e inerte: nada se ejecuta en ningun
+# equipo.
+
+- name: Limpieza programada con forfiles (benigno)
+  id: sim-benign-forfiles-cleanup
+  description: 'Tarea de limpieza que borra logs de mas de 30 dias con forfiles y cmd /c del. No es ejecucion
+    indirecta. Telemetria inerte; nada se ejecuta en ningun equipo.'
+  host: LAB-SIM-BENIGN-FORFILES
+  user: CORP\svc-backup
+  silent:
+  - b2c3d4e5-0004-4b04-9e04-040404040404
+  events:
+  - type: process.create
+    process:
+      pid: 6101
+      name: forfiles.exe
+      command_line: forfiles /p C:\Logs /m *.log /d -30 /c "cmd /c del @path"
+- name: Desinstalacion de un servicio .NET con InstallUtil (benigno)
+  id: sim-benign-installutil-service
+  description: 'InstallUtil /u de un servicio instalado en Program Files, con su log en la misma carpeta: la
+    administracion normal de un servicio .NET. Telemetria inerte; nada se ejecuta en ningun equipo.'
+  host: LAB-SIM-BENIGN-INSTALLUTIL
+  user: CORP\admin
+  silent:
+  - b2c3d4e5-0003-4b03-9e03-030303030303
+  events:
+  - type: process.create
+    process:
+      pid: 6102
+      name: installutil.exe
+      command_line: InstallUtil.exe /u /LogFile="C:\Program Files\Contoso\Agent\uninstall.log" "C:\Program Files\Contoso\Agent\ContosoService.exe"
+- name: Acceso directo de un instalador en Inicio (benigno)
+  id: sim-benign-startup-shortcut
+  description: 'Un instalador deja Dropbox.lnk en la carpeta de Inicio: salta la regla baja de contexto, nunca la
+    alarma de ejecutable en Inicio. Telemetria inerte; nada se ejecuta en ningun equipo.'
+  attack:
+  - t1547.001
+  host: LAB-SIM-BENIGN-STARTUP
+  user: CORP\ana
+  expected:
+  - rule: a057b170-fb4d-4c61-9c79-87e5bd820257
+  silent:
+  - a04b5c73-8d9e-4fa0-c1b2-3d4e5f6a7b80
+  events:
+  - type: file.write
+    process:
+      pid: 6103
+      name: DropboxInstaller.exe
+    file:
+      path: C:\Users\ana\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Dropbox.lnk
+- name: Instalacion de Office desde un MSI local (benigno)
+  id: sim-benign-msiexec-local
+  description: 'msiexec /i de un paquete local que solo menciona una URL en una propiedad, y otro desde el recurso
+    compartido de software. Ninguno instala desde internet. Telemetria inerte; nada se ejecuta en ningun equipo.'
+  host: LAB-SIM-BENIGN-MSIEXEC
+  user: CORP\ana
+  silent:
+  - 6b9d2f48-b07a-4e51-8334-8dbf60ab5e88
+  events:
+  - type: process.create
+    process:
+      pid: 6104
+      name: msiexec.exe
+      command_line: msiexec.exe /i "C:\Users\ana\Downloads\OfficeSetup.msi" /qn INSTALLURL=https://officecdn.microsoft.com/pr
+  - type: process.create
+    process:
+      pid: 6105
+      name: msiexec.exe
+      command_line: msiexec.exe /i \\fs01\software\7zip.msi /qn
+- name: Replicacion entre controladores sin el indicador de cuenta maquina (benigno)
+  id: sim-benign-wef-dc-replication
+  description: 'Registro 4662 de un controlador de dominio replicando (cuenta LAB-DC-02$) cuyo transportista no
+    anade win_subject_is_machine. La cuenta termina en $: no es DCSync. Telemetria inerte; nada se ejecuta en ningun
+    equipo.'
+  host: LAB-SIM-BENIGN-DC
+  user: CORP\LAB-DC-02$
+  silent:
+  - 7f3a1c42-9b6d-4e08-a5d1-3c2f84b6e9a7
+  events:
+  - type: windows.event
+    source: wef
+    attributes:
+      win_channel: Security
+      win_event_id: "4662"
+      win_object_server: DS
+      win_property: '{1131f6ad-4c08-4eab-a6d3-9e5a6b0e3c5c}'
+- name: Tickets RC4 de cuentas de equipo y krbtgt (benigno)
+  id: sim-benign-wef-rc4-machine
+  description: 'Registros 4769 con cifrado RC4 para una gMSA (SVC_SQL$), una cuenta de equipo y krbtgt: sus
+    contrasenas no se crackean, no es Kerberoasting. Telemetria inerte; nada se ejecuta en ningun equipo.'
+  host: LAB-SIM-BENIGN-RC4
+  user: CORP\jsmith
+  silent:
+  - a91d5e83-2f47-4b6c-8d3e-6b0a95c1f2d8
+  events:
+  - type: windows.event
+    source: wef
+    attributes:
+      win_channel: Security
+      win_event_id: "4769"
+      win_service: SVC_SQL$
+      win_ticket_encryption: "0x17"
+  - type: windows.event
+    source: wef
+    attributes:
+      win_channel: Security
+      win_event_id: "4769"
+      win_service: LAB-FS-01$
+      win_ticket_encryption: "0x17"
+  - type: windows.event
+    source: wef
+    attributes:
+      win_channel: Security
+      win_event_id: "4769"
+      win_service: krbtgt
+      win_ticket_encryption: "0x17"
+- name: Winlogon con sus valores de Windows (benigno)
+  id: sim-benign-winlogon-default
+  description: 'Una actualizacion reescribe Shell y Userinit con sus valores por defecto. Telemetria inerte; nada se
+    ejecuta en ningun equipo.'
+  host: LAB-SIM-BENIGN-WINLOGON
+  user: NT AUTHORITY\SYSTEM
+  silent:
+  - e2847976-7dcf-417d-8ed5-bcf9240ff1c0
+  events:
+  - type: registry.set
+    process:
+      pid: 6106
+      name: TiWorker.exe
+    registry:
+      key: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon
+      operation: SetValue
+      value_name: Shell
+      value: explorer.exe
+  - type: registry.set
+    process:
+      pid: 6106
+      name: TiWorker.exe
+    registry:
+      key: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon
+      operation: SetValue
+      value_name: Userinit
+      value: C:\Windows\system32\userinit.exe,
+- name: Teams abriendo sus propios procesos (benigno)
+  id: sim-benign-teams-access
+  description: 'Una aplicacion instalada en AppData abre con todos los permisos a sus procesos hijos, no a un proceso
+    del sistema. Telemetria inerte; nada se ejecuta en ningun equipo.'
+  host: LAB-SIM-BENIGN-TEAMS
+  user: CORP\ana
+  silent:
+  - 426d0110-cf4e-4a04-b3fc-b8db4315d25c
+  events:
+  - type: process.access
+    process:
+      pid: 6107
+      name: Teams.exe
+      image: C:\Users\ana\AppData\Local\Microsoft\Teams\current\Teams.exe
+    target:
+      pid: 6108
+      name: Teams.exe
+    access:
+      granted_access: '0x1fffff'
+- name: Perfil VPN instalado con CMSTP desde el recurso compartido (benigno)
+  id: sim-benign-cmstp-vpn
+  description: 'Instalacion silenciosa de un perfil VPN corporativo con cmstp /s desde el recurso compartido de TI.
+    Telemetria inerte; nada se ejecuta en ningun equipo.'
+  host: LAB-SIM-BENIGN-CMSTP
+  user: CORP\admin
+  silent:
+  - 4baf312c-0d7c-4f72-b272-26fd900e6579
+  events:
+  - type: process.create
+    process:
+      pid: 6109
+      name: cmstp.exe
+      command_line: cmstp.exe /s /ns \\fs01\profiles\vpn-corp.inf
+- name: Lectura de las preferencias de Defender (benigno)
+  id: sim-benign-defender-read
+  description: 'Un script de inventario lee las exclusiones de Defender con Get-MpPreference: leer no es anadir.
+    Telemetria inerte; nada se ejecuta en ningun equipo.'
+  host: LAB-SIM-BENIGN-DEFENDER
+  user: CORP\admin
+  silent:
+  - bfd8eacc-4502-420f-bde3-aa6e00455896
+  - a7c4e5f1-9d28-4b36-8f47-1e5a9c3d6b33
+  events:
+  - type: process.create
+    process:
+      pid: 6110
+      name: powershell.exe
+      command_line: powershell.exe -c "Get-MpPreference | Select-Object ExclusionPath, ExclusionProcess"

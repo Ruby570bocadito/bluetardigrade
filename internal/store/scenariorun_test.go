@@ -6,6 +6,7 @@ package store
 // beyond the retention cap.
 
 import (
+	"database/sql"
 	"path/filepath"
 	"testing"
 	"time"
@@ -127,5 +128,60 @@ func TestScenarioRunSinkPrunesHistory(t *testing.T) {
 	oldest := runs[len(runs)-1]
 	if oldest.StartedAt.Before(base.Add(10 * time.Second)) {
 		t.Fatalf("pruned the wrong end: oldest is %v", oldest.StartedAt)
+	}
+}
+
+func TestScenarioRunKeepsQuietAndNoisy(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "store.db")
+	// a history table from before benign scenarios: no quiet/noisy
+	old, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatalf("sql open: %v", err)
+	}
+	if _, err := old.Exec(`CREATE TABLE scenario_runs (
+                run_id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, finished_at INTEGER,
+                total INTEGER NOT NULL DEFAULT 0, detected INTEGER NOT NULL DEFAULT 0,
+                missing INTEGER NOT NULL DEFAULT 0, catalog_errors INTEGER NOT NULL DEFAULT 0,
+                errors INTEGER NOT NULL DEFAULT 0, duration_ms INTEGER NOT NULL DEFAULT 0,
+                pass_rate REAL NOT NULL DEFAULT 0, results TEXT NOT NULL DEFAULT '[]')`); err != nil {
+		t.Fatalf("old schema: %v", err)
+	}
+	if _, err := old.Exec(`INSERT INTO scenario_runs (run_id, started_at, total, detected) VALUES ('run-old', 1, 1, 1)`); err != nil {
+		t.Fatalf("old row: %v", err)
+	}
+	old.Close()
+
+	st, err := Open(path)
+	if err != nil {
+		t.Fatalf("open over the old table: %v", err)
+	}
+	defer st.Close()
+	run := scenarioRunFixture("run-new", time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC))
+	run.Total, run.Quiet, run.Noisy = 5, 1, 1
+	run.Results = append(run.Results,
+		scenrun.ScenarioResult{ScenarioID: "sim-q", Name: "Q", Status: scenrun.StatusQuiet, Host: "LAB-SIM-Q"},
+		scenrun.ScenarioResult{ScenarioID: "sim-n", Name: "N", Status: scenrun.StatusNoisy, Host: "LAB-SIM-N",
+			Unexpected: []scenrun.UnexpectedAlert{{Rule: "r9", Fired: 2}}})
+	if err := st.SaveScenarioRun(run); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	got, err := st.LoadScenarioRun("run-new")
+	if err != nil || got == nil {
+		t.Fatalf("load: %v %v", got, err)
+	}
+	if got.Quiet != 1 || got.Noisy != 1 {
+		t.Fatalf("quiet/noisy = %d/%d, want 1/1", got.Quiet, got.Noisy)
+	}
+	if u := got.Results[len(got.Results)-1].Unexpected; len(u) != 1 || u[0].Rule != "r9" || u[0].Fired != 2 {
+		t.Fatalf("unexpected alerts lost: %+v", u)
+	}
+	list, err := st.LoadScenarioRuns(10)
+	if err != nil || len(list) != 2 {
+		t.Fatalf("history: %v %v", list, err)
+	}
+	for _, r := range list {
+		if r.ID == "run-old" && (r.Quiet != 0 || r.Noisy != 0) {
+			t.Fatalf("an old run gained counters it never had: %+v", r)
+		}
 	}
 }

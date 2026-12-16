@@ -161,12 +161,12 @@ func runScenariosList(out io.Writer, dir, only string) error {
 		return err
 	}
 	fmt.Fprintf(out, "ESCENARIOS (%d de %d) en %s\n\n", len(selected), len(list), dir)
-	fmt.Fprintln(out, "ID\tNOMBRE\tTECNICAS\tEVENTOS\tESPERADOS\tHOST")
+	fmt.Fprintln(out, "ID\tNOMBRE\tTECNICAS\tEVENTOS\tESPERADOS\tSILENCIO\tHOST")
 	for _, sc := range selected {
-		fmt.Fprintf(out, "%s\t%s\t%s\t%d\t%d\t%s\n",
+		fmt.Fprintf(out, "%s\t%s\t%s\t%d\t%d\t%d\t%s\n",
 			sc.ID, sc.Name,
 			strings.Join(sc.Attack, ", "),
-			len(sc.Events), len(sc.Expected), sc.Host)
+			len(sc.Events), len(sc.Expected), len(sc.Silent), sc.Host)
 	}
 	return nil
 }
@@ -249,12 +249,17 @@ func runScenariosReplay(out io.Writer, o replayOptions) error {
 			fmt.Fprintf(out, "[FALTA] %s (%s): no se detecto -> %s\n", sc.ID, sc.Name, strings.Join(parts, "; "))
 			continue
 		}
+		if noisy := silentFired(sc, fired); len(noisy) > 0 {
+			failures++
+			fmt.Fprintf(out, "[RUIDO] %s (%s): saltaron reglas que debian callar -> %s\n", sc.ID, sc.Name, strings.Join(noisy, "; "))
+			continue
+		}
 		where := "host " + host
 		if len(hosts) > 1 {
 			where = "hosts " + host
 		}
-		fmt.Fprintf(out, "[OK] %s (%s): %d evento(s) en %s, %d expectativa(s) cumplida(s)\n",
-			sc.ID, sc.Name, sent, where, len(sc.Expected))
+		fmt.Fprintf(out, "[OK] %s (%s): %d evento(s) en %s, %d expectativa(s) cumplida(s), %d regla(s) en silencio\n",
+			sc.ID, sc.Name, sent, where, len(sc.Expected), len(sc.Silent))
 	}
 	fmt.Fprintln(out)
 	if failures > 0 {
@@ -494,6 +499,8 @@ func fetchCatalog(o replayOptions) (*scenario.Catalog, error) {
 // simulation tag (an anomaly worth reporting, never counted as success).
 func waitForExpectations(sc *scenario.Scenario, hosts []string, o replayOptions) (map[string]int, int, error) {
 	deadline := time.Now().Add(o.timeout)
+	// silence only means something once late alerts had time to land
+	var settleUntil time.Time
 	var fired map[string]int
 	untagged := 0
 	for {
@@ -523,13 +530,36 @@ func waitForExpectations(sc *scenario.Scenario, hosts []string, o replayOptions)
 			}
 		}
 		if satisfied(sc, fired) {
-			return fired, untagged, nil
+			if len(sc.Silent) == 0 || len(silentFired(sc, fired)) > 0 {
+				return fired, untagged, nil
+			}
+			if settleUntil.IsZero() {
+				settleUntil = time.Now().Add(silentSettle)
+			}
+			if time.Now().After(settleUntil) {
+				return fired, untagged, nil
+			}
 		}
 		if time.Now().After(deadline) {
 			return fired, untagged, nil
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
+}
+
+// silentSettle is how long a live replay keeps watching a scenario
+// with silent rules after its expectations were met.
+const silentSettle = 2 * time.Second
+
+// silentFired lists the silent rules that fired, with their counts.
+func silentFired(sc *scenario.Scenario, fired map[string]int) []string {
+	var noisy []string
+	for _, id := range sc.Silent {
+		if fired[id] > 0 {
+			noisy = append(noisy, fmt.Sprintf("%s (disparada %d)", id, fired[id]))
+		}
+	}
+	return noisy
 }
 
 // satisfied reports whether every expectation reached its minimum.

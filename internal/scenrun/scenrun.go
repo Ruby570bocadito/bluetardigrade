@@ -46,8 +46,14 @@ const (
 	// StatusCompleted marks a finished run (see the per-scenario
 	// statuses for the actual outcome).
 	StatusCompleted Status = "completed"
-	// StatusDetected: every expectation fired.
+	// StatusDetected: every expectation fired (and no silent rule did).
 	StatusDetected Status = "detected"
+	// StatusQuiet: a benign scenario (silent rules only) replayed and
+	// none of its silent rules fired: the engine stayed quiet.
+	StatusQuiet Status = "quiet"
+	// StatusNoisy: every expectation fired, but a silent rule fired too
+	// on the scenario's benign telemetry: a false positive.
+	StatusNoisy Status = "noisy"
 	// StatusMissing: the replay finished but some expectation did not
 	// reach its minimum — a detection regression or a broken scenario.
 	StatusMissing Status = "missing"
@@ -98,7 +104,9 @@ type ScenarioView struct {
 	Host        string         `json:"host"`
 	Events      int            `json:"events"`
 	Expected    []ExpectedView `json:"expected"`
-	Origin      string         `json:"origin"`
+	// Silent lists the rules that must not fire (benign scenarios).
+	Silent []string `json:"silent,omitempty"`
+	Origin string   `json:"origin"`
 }
 
 // MissingExpectation is one expectation that did not reach its minimum.
@@ -106,6 +114,13 @@ type MissingExpectation struct {
 	Rule     string `json:"rule"`
 	Expected int    `json:"expected"`
 	Fired    int    `json:"fired"`
+}
+
+// UnexpectedAlert is a silent rule that fired on the scenario's benign
+// telemetry.
+type UnexpectedAlert struct {
+	Rule  string `json:"rule"`
+	Fired int    `json:"fired"`
 }
 
 // ScenarioResult is the per-scenario outcome of a run. It doubles as
@@ -120,6 +135,8 @@ type ScenarioResult struct {
 	EventsSent int                  `json:"events_sent"`
 	DurationMS int64                `json:"duration_ms"`
 	Missing    []MissingExpectation `json:"missing,omitempty"`
+	// Unexpected lists the silent rules that fired (status noisy).
+	Unexpected []UnexpectedAlert `json:"unexpected,omitempty"`
 	// Untagged counts raised alerts that arrived WITHOUT the
 	// simulation tag. The loader pins the tag on every event and the
 	// propagation rules carry it to every derived alert, so any
@@ -132,13 +149,17 @@ type ScenarioResult struct {
 // Run is one battery execution: the summary the history list serves
 // and, with Results, the detail of a single run.
 type Run struct {
-	ID         string           `json:"run_id"`
-	StartedAt  time.Time        `json:"started_at"`
-	FinishedAt *time.Time       `json:"finished_at,omitempty"`
-	Status     Status           `json:"status"`
-	Total      int              `json:"total"`
-	Detected   int              `json:"detected"`
-	Missing    int              `json:"missing"`
+	ID         string     `json:"run_id"`
+	StartedAt  time.Time  `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at,omitempty"`
+	Status     Status     `json:"status"`
+	Total      int        `json:"total"`
+	Detected   int        `json:"detected"`
+	Missing    int        `json:"missing"`
+	// Quiet counts benign scenarios that held silent; Noisy, scenarios
+	// where a silent rule fired (false positives).
+	Quiet      int              `json:"quiet"`
+	Noisy      int              `json:"noisy"`
 	CatalogErr int              `json:"catalog_errors"`
 	Errors     int              `json:"errors"`
 	DurationMS int64            `json:"duration_ms"`
@@ -148,11 +169,15 @@ type Run struct {
 
 // summary recomputes the aggregate counters from the results so far.
 func (r *Run) summary() {
-	detected, missing, catalog, errors := 0, 0, 0, 0
+	detected, missing, quiet, noisy, catalog, errors := 0, 0, 0, 0, 0, 0
 	for _, res := range r.Results {
 		switch res.Status {
 		case StatusDetected:
 			detected++
+		case StatusQuiet:
+			quiet++
+		case StatusNoisy:
+			noisy++
 		case StatusMissing:
 			missing++
 		case StatusCatalog:
@@ -161,9 +186,11 @@ func (r *Run) summary() {
 			errors++
 		}
 	}
-	r.Detected, r.Missing, r.CatalogErr, r.Errors = detected, missing, catalog, errors
+	r.Detected, r.Missing, r.Quiet, r.Noisy, r.CatalogErr, r.Errors = detected, missing, quiet, noisy, catalog, errors
 	if len(r.Results) > 0 {
-		r.PassRate = float64(detected) / float64(len(r.Results))
+		// a scenario passes when it detected what it must and stayed
+		// quiet where it must
+		r.PassRate = float64(detected+quiet) / float64(len(r.Results))
 	} else {
 		r.PassRate = 0
 	}
@@ -268,6 +295,7 @@ func (s *Service) Library() ([]ScenarioView, error) {
 			Host:        sc.Host,
 			Events:      len(sc.Events),
 			Expected:    expected,
+			Silent:      sc.Silent,
 			Origin:      sc.Origin(),
 		})
 	}
@@ -473,6 +501,17 @@ func (s *Service) runOne(runner *scenario.Runner, cat *scenario.Catalog, sc *sce
 				Fired:    out.Fired[e.RuleID],
 			})
 		}
+		return res
+	}
+	if noisy := out.Unexpected(); len(noisy) > 0 {
+		res.Status = StatusNoisy
+		for _, id := range noisy {
+			res.Unexpected = append(res.Unexpected, UnexpectedAlert{Rule: id, Fired: out.Fired[id]})
+		}
+		return res
+	}
+	if len(sc.Expected) == 0 {
+		res.Status = StatusQuiet
 		return res
 	}
 	res.Status = StatusDetected

@@ -37,9 +37,25 @@ type Result struct {
 	Alerts []alert.Alert
 }
 
-// Satisfied reports whether every expectation of the scenario fired.
+// Satisfied reports whether every expectation of the scenario fired
+// and none of its silent rules did.
 func (r *Result) Satisfied() bool {
-	return len(r.Missing()) == 0
+	return len(r.Missing()) == 0 && len(r.Unexpected()) == 0
+}
+
+// Unexpected returns the silent rules that fired anyway (a false
+// positive on the scenario's benign telemetry), in declaration order.
+func (r *Result) Unexpected() []string {
+	if r == nil {
+		return nil
+	}
+	var noisy []string
+	for _, id := range r.Scenario.Silent {
+		if r.Fired[id] > 0 {
+			noisy = append(noisy, id)
+		}
+	}
+	return noisy
 }
 
 // Missing returns the expectations that did not reach their minimum,

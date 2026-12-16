@@ -88,6 +88,42 @@ func TestLoadFileValidation(t *testing.T) {
 		wantErr string
 	}{
 		{
+			name: "neither expected nor silent",
+			content: `
+- name: "x"
+  id: "sim-x"
+  description: "d"
+  host: "LAB-SIM-T1"
+  events: [{type: process.create, process: {pid: 1, name: "a.exe"}}]
+`,
+			wantErr: "silent",
+		},
+		{
+			name: "a rule both expected and silent",
+			content: `
+- name: "x"
+  id: "sim-x"
+  description: "d"
+  host: "LAB-SIM-T1"
+  expected: [{rule: "r1"}]
+  silent: ["r1"]
+  events: [{type: process.create, process: {pid: 1, name: "a.exe"}}]
+`,
+			wantErr: "a la vez",
+		},
+		{
+			name: "duplicate silent",
+			content: `
+- name: "x"
+  id: "sim-x"
+  description: "d"
+  host: "LAB-SIM-T1"
+  silent: ["r1", "r1"]
+  events: [{type: process.create, process: {pid: 1, name: "a.exe"}}]
+`,
+			wantErr: "duplicado",
+		},
+		{
 			name: "id shape",
 			content: `
 - name: "x"
