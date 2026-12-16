@@ -297,6 +297,7 @@ Everything the engine does is a flag with a safe default; everything secret can 
 | `NEXT_PUBLIC_ENGINE_API` | web console | direct engine API base for polling (default same-origin proxy `/api/engine`) |
 | `CONSOLE_ALLOWED_HOSTS` | web console | comma-separated hostnames the console proxy serves besides loopback (`localhost`/`127.0.0.1`/`::1` are always served); any other `Host` gets a `403` naming this var — the console posture mirrors the engine's: loopback friction-free, beyond loopback loud and explicit |
 | `CONSOLE_ACCESS_TOKEN` | web console | console credential: every page, asset and proxied API call requires HTTP Basic auth (any user name, this token as the password). Required when `CONSOLE_ALLOWED_HOSTS` lists a non-loopback host and the console has no per-analyst accounts (`CONSOLE_USERS_FILE`, which are a credential of their own) — host pinning only stops browsers, any other client can send `Host: localhost` |
+| `CONSOLE_TRUSTED_PROXY_HOPS` | web console | how many reverse proxies in front of the console append to `X-Forwarded-For` (`0` to `8`, default `0`). Only through them does the header name the client for the shared token's per-address limit; without them every wrong-token attempt counts against one shared limit, since a client that reaches the console directly can write any address there |
 | `CONSOLE_ALLOW_UNAUTHENTICATED` | web console | `1` declares that a front end (reverse proxy, SSO) already authenticates operators, so extra hosts are served without `CONSOLE_ACCESS_TOKEN` |
 | `HUB_ACCESS_TOKEN` | console-service + web console | secret every analyst socket must prove; the browser never sees it: the console's authenticated `/api/hub-token` route hands it a ticket signed with it that opens a socket for two minutes, and it asks for a new one on every reconnection (servers and scripts may still present the secret itself). With it set, the hub's `/` status needs `Authorization: Bearer <token>` and `/health` answers only `{service, status}` without it. Set it whenever console accounts are limited to host groups: without a token any socket from an allowed origin may ask for the analysis of an alert of any host. Required when the hub binds beyond loopback (`CONSOLE_HOST`), otherwise the hub refuses to start |
 | `HUB_ALLOW_UNAUTHENTICATED` | console-service | `1` lets a non-loopback hub start without `HUB_ACCESS_TOKEN` (an authenticating front end is in place) |
@@ -976,7 +977,10 @@ first one and always writes the audit (`data\console-audit.jsonl`).
   account for five minutes. With the shared `CONSOLE_ACCESS_TOKEN`,
   ten failures from one address (or 200 in total) within five minutes
   answer 429 to new sign-ins, the right token included, until the
-  window ends; open sessions keep working.
+  window ends; open sessions keep working. The address is the one the
+  reverse proxies declared in `CONSOLE_TRUSTED_PROXY_HOPS` saw; with
+  none declared every attempt shares the ten, because Next keeps an
+  `X-Forwarded-For` the client wrote itself.
 - The kill request carries the signed-in account to the engine, which
   writes it as `account` next to `operator` in the active-response
   audit. It is attribution only and never authorizes anything.

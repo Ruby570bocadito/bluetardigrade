@@ -225,7 +225,10 @@ NOC rotation bar to animate without it — a positive control.
   `CONSOLE_ALLOW_UNAUTHENTICATED=1` declares an authenticating front
   end. With `CONSOLE_ACCESS_TOKEN` alone, wrong tokens are limited per
   client address and overall (ten per address, two hundred in total,
-  per five minutes), at the sign-in form and for HTTP Basic. The analyst
+  per five minutes), at the sign-in form and for HTTP Basic. The
+  address comes from `X-Forwarded-For` only through the reverse proxies
+  declared in `CONSOLE_TRUSTED_PROXY_HOPS`; without them every attempt
+  shares the ten. The analyst
   hub accepts sockets only with `HUB_ACCESS_TOKEN` when
   it is set (mandatory when the hub binds beyond loopback). The browser
   never holds that secret: the authenticated `/api/hub-token` route hands
