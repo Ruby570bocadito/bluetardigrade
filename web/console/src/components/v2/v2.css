@@ -14,7 +14,8 @@
   --v2-line-strong: #34353b;
   --v2-text: #e7e7ea;
   --v2-text-2: #a3a4ab;
-  --v2-text-3: #74757d;
+  /* the quiet text still reads at 4.5:1 or more on every v2 surface (WCAG AA) */
+  --v2-text-3: #8d8e96;
   --v2-accent: #f5a524;
   --v2-accent-ink: #1b1405;
   --v2-accent-soft: rgba(245, 165, 36, 0.13);
@@ -387,7 +388,8 @@
   border-radius: 4px;
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--c);
+  /* a touch lighter than the severity color, to read on its own tint */
+  color: color-mix(in srgb, var(--c) 80%, #ffffff);
   background: color-mix(in srgb, var(--c) 15%, transparent);
   white-space: nowrap;
 }
@@ -1131,7 +1133,6 @@
   border: 1px solid currentColor;
   border-radius: 4px;
   font: 600 10.5px var(--v2-mono);
-  opacity: 0.7;
 }
 
 /* 10 · the queue on a phone: cards that swipe to acknowledge or close */
@@ -1655,7 +1656,7 @@
   --k-file: #c9a66b;
   --k-registry: #d78a7a;
   --k-image: #a3a4ab;
-  --k-other: #74757d;
+  --k-other: #989aa2;
 }
 .v2 [data-kind="process"] { --kc: var(--k-process); }
 .v2 [data-kind="network"] { --kc: var(--k-network); }
@@ -1679,7 +1680,7 @@
   align-items: center;
   padding: 1px 7px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--kc, #74757d) 14%, transparent);
+  background: color-mix(in srgb, var(--kc, #8d8e96) 14%, transparent);
   color: var(--kc, var(--v2-text-2));
   font-size: 11.5px;
   font-weight: 500;
@@ -2202,7 +2203,7 @@
 .v2-sql-history button:hover { background: var(--v2-panel-2); color: var(--v2-text); }
 .v2-sql-main { display: grid; align-content: start; gap: 10px; min-width: 0; }
 .v2-sql-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.v2-kbd { margin-left: 4px; padding: 0 5px; border: 1px solid rgba(27, 20, 5, 0.35); border-radius: 3px; font: 10.5px var(--v2-mono); opacity: 0.8; }
+.v2-kbd { margin-left: 4px; padding: 0 5px; border: 1px solid rgba(27, 20, 5, 0.35); border-radius: 3px; font: 10.5px var(--v2-mono); }
 .v2-sql-editor { position: relative; height: 190px; overflow: hidden; border: 1px solid var(--v2-line-strong); border-radius: var(--v2-radius-sm); background: var(--v2-inset); }
 .v2-sql-editor:focus-within { border-color: var(--v2-accent); box-shadow: 0 0 0 3px var(--v2-accent-soft); }
 .v2-sql-hl,
@@ -4907,3 +4908,5 @@ a.v2-matrix-cell:hover, a.v2-matrix-cell:focus-visible { outline: 2px solid var(
   .v2-an-bars-hint { display: none; }
   .v2-chart-panel .v2-panel-head { flex-wrap: wrap; }
 }
+/* a key inside the primary button takes the button's dark ink, not the grey key look */
+.v2-btn-primary .v2-kbd { background: transparent; color: inherit; border-color: rgba(27, 20, 5, 0.35); }
