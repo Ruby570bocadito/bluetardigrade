@@ -6,8 +6,10 @@
 // exist: this proves the check can actually detect animation and is
 // not passing vacuously on a broken selector.
 //
-// CSS keyframes are gated in globals.css (media queries), JS entrance
-// animations by useReducedMotion() in every motion/react consumer.
+// CSS keyframes are gated in v2.css (media queries), JS entrance
+// animations by <MotionConfig reducedMotion="user"> around the command
+// center. The probe is the NOC wall's rotation bar (.v2-noc-progress span, drawn with or without an engine), and
+// the still-page sweep runs over Inicio.
 // Build the console first (bun run build). Env:
 //   CONSOLE_BROWSER_URL  reuse a running loopback console (127.0.0.1 only)
 import { createRequire } from 'node:module'
@@ -78,12 +80,16 @@ try {
   // 1. Reduced motion: the console must be still.
   const reduceContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', locale: 'es-ES' })
   page = await reduceContext.newPage()
-  await page.goto(base + '/clasica', { waitUntil: 'networkidle' })
-  await page.waitForSelector('.blur-text-word', { timeout: 15000 })
-
-  const bootName = await page.evaluate(() => getComputedStyle(document.querySelector('.blur-text-word')).animationName)
+  await page.goto(base + '/noc', { waitUntil: 'load' })
+  await page.waitForSelector('.v2-noc-progress span', { timeout: 15000 })
+  const bootName = await page.evaluate(() => getComputedStyle(document.querySelector('.v2-noc-progress span')).animationName)
   if (bootName !== 'none') fail(`probe element still animates under reduce (animation-name: ${bootName})`)
+  const wall = (await snapshot()).filter((a) => (a.playState === 'running' || a.playState === 'pending') && !isSpinner(a))
+  if (wall.length > 0) fail(`${wall.length} animation(s) running on the NOC wall under reduced motion: ${JSON.stringify(wall.slice(0, 3))}`)
 
+  await page.goto(base + '/', { waitUntil: 'load' })
+  await page.waitForSelector('#v2-content', { timeout: 15000 })
+  await page.waitForTimeout(800)
   const reduced = await snapshot()
   const running = reduced.filter((a) => a.playState === 'running' || a.playState === 'pending')
   const unruly = running.filter((a) => !isSpinner(a))
@@ -96,10 +102,10 @@ try {
   // carry the blur-text keyframes, i.e. the gate is wired, not absent.
   const motionContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-ES' })
   page = await motionContext.newPage()
-  await page.goto(base + '/clasica', { waitUntil: 'networkidle' })
-  await page.waitForSelector('.blur-text-word', { timeout: 15000 })
-  const free = await page.evaluate(() => getComputedStyle(document.querySelector('.blur-text-word')).animationName)
-  if (free !== 'blur-text-reveal') fail(`positive control failed: expected blur-text-reveal without the preference, got ${free}`)
+  await page.goto(base + '/noc', { waitUntil: 'load' })
+  await page.waitForSelector('.v2-noc-progress span', { timeout: 15000 })
+  const free = await page.evaluate(() => getComputedStyle(document.querySelector('.v2-noc-progress span')).animationName)
+  if (free !== 'v2-noc-progress') fail(`positive control failed: expected v2-noc-progress without the preference, got ${free}`)
 
   console.log('PASS: reduced motion (no animation under reduce; probe animates without it; spinners allowed)')
 } finally {

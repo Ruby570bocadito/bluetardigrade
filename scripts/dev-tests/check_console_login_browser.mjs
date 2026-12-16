@@ -1,17 +1,16 @@
 // Sign-in regressions in a real browser against the production build:
 // a gated console sends the browser to /login and back to where it was
 // going, a wrong password stays on the form, the session cookie is
-// HttpOnly + SameSite=Strict, the console signs its operator out, and a
-// session ended on the server (password changed) sends the open console
-// back to /login on its next poll. Then the two-step sign-in: an account
-// whose role requires it enrolls right after its password (the secret
-// typed out next to the QR code, the code computed here), saves its
-// recovery codes, signs in again with a code and with a recovery code,
-// and finds it in the session panel. Last, account management: the
-// administrator creates an account in Ajustes, its owner signs in with
-// the temporary password and must choose their own, and the
-// administrator disables it, which ends its session. The engine is not
-// running: the
+// HttpOnly + SameSite=Strict, Ajustes > Mi cuenta signs its operator out,
+// and a session ended on the server (password changed) sends the open
+// console back to /login on its next poll. Then the two-step sign-in: an
+// account whose role requires it enrolls right after its password (the
+// secret typed out next to the QR code, the code computed here), saves its
+// recovery codes, signs in again with a code and with a recovery code, and
+// finds it in Mi cuenta. Last, account management: the administrator
+// creates an account in Ajustes > Cuentas, its owner signs in with the
+// temporary password and must choose their own, and the administrator
+// disables it, which ends its session. The engine is not running: the
 // console's engine calls fail as they would with the engine down, which
 // must not be mistaken for an ended session.
 //
@@ -101,6 +100,14 @@ async function startServer() {
   throw new Error('Console server did not become ready. Build web/console first.\n' + serverLog)
 }
 
+// the command center's rail: the console page is up behind the gate
+const shell = (page) => page.getByRole('navigation', { name: 'Secciones del centro de mando' })
+// who is signed in, as Ajustes > Mi cuenta shows it
+async function signedInAs(page, user) {
+  await page.goto(base + '/ajustes?vista=mi-cuenta')
+  await page.getByRole('region', { name: 'Mi cuenta' }).getByText(user, { exact: true }).waitFor({ timeout: 15000 })
+}
+
 async function signIn(page, password, user = 'ana') {
   await page.getByLabel('Usuario').fill(user)
   await page.getByLabel('Contraseña').fill(password)
@@ -124,28 +131,28 @@ try {
     const loginRequests = []
     const listener = (request) => loginRequests.push(new URL(request.url()).pathname)
     page.on('request', listener)
-    await page.goto(base + '/clasica?view=equipos')
+    await page.goto(base + '/equipos?vista=silenciosos')
     page.off('request', listener)
     const url = new URL(page.url())
     assert.equal(url.pathname, '/login')
-    assert.equal(url.searchParams.get('next'), '/clasica?view=equipos')
+    assert.equal(url.searchParams.get('next'), '/equipos?vista=silenciosos')
     await page.getByRole('heading', { name: 'Iniciar sesión' }).waitFor()
     // the page loads nothing from behind the gate (no bundle, no API)
-    assert.deepEqual(loginRequests.filter((p) => p !== '/clasica' && p !== '/login'), [])
+    assert.deepEqual(loginRequests.filter((p) => p !== '/equipos' && p !== '/login'), [])
     assert.equal(await page.locator('script').count(), 0)
   })
 
   await check('a wrong password stays on the form and says why', async () => {
     await signIn(page, 'no-es-esta')
     await page.getByRole('alert').filter({ hasText: 'Usuario o contraseña incorrectos' }).waitFor()
-    assert.equal(new URL(page.url()).searchParams.get('next'), '/clasica?view=equipos')
+    assert.equal(new URL(page.url()).searchParams.get('next'), '/equipos?vista=silenciosos')
     assert.equal((await context.cookies()).length, 0)
   })
 
   await check('the right password opens the console where the operator was going', async () => {
     await signIn(page, 'una-contraseña-larga')
-    await page.waitForURL(base + '/clasica?view=equipos')
-    await page.getByRole('button', { name: /^Sesión: ana/ }).waitFor({ timeout: 15000 })
+    await page.waitForURL(base + '/equipos?vista=silenciosos')
+    await shell(page).waitFor({ timeout: 15000 })
     const [cookie] = await context.cookies()
     assert.equal(cookie.name, 'sf_session')
     assert.equal(cookie.httpOnly, true)
@@ -153,11 +160,11 @@ try {
     assert.equal(cookie.expires, -1, 'a browser-session cookie: closing the browser ends it')
   })
 
-  await check('signing out from the session dialog ends the session', async () => {
-    await page.getByRole('button', { name: /^Sesión: ana/ }).click()
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await check('Mi cuenta names the operator and signing out there ends the session', async () => {
+    await signedInAs(page, 'ana')
+    await page.getByRole('region', { name: 'Mi cuenta' }).getByRole('button', { name: 'Cerrar sesión' }).click()
     await page.waitForURL(base + '/login')
-    await page.goto(base + '/clasica')
+    await page.goto(base + '/')
     assert.equal(new URL(page.url()).pathname, '/login')
     const res = await page.request.get(base + '/api/console/me')
     assert.equal(res.status(), 401)
@@ -165,8 +172,8 @@ try {
 
   await check('a session ended on the server sends the open console back to the form', async () => {
     await signIn(page, 'una-contraseña-larga')
-    await page.waitForURL(base + '/clasica')
-    await page.getByRole('button', { name: /^Sesión: ana/ }).waitFor({ timeout: 15000 })
+    await page.waitForURL(base + '/')
+    await shell(page).waitFor({ timeout: 15000 })
     // a password change ends every session of the account; the next
     // engine poll (every few seconds) is refused and redirects
     writeUsers('otra-contraseña-larga')
@@ -179,7 +186,7 @@ try {
     const fresh = await browser.newContext({ locale: 'es-ES' })
     const luisPage = await fresh.newPage()
     watchCsp(luisPage)
-    await luisPage.goto(base + '/clasica?view=alertas')
+    await luisPage.goto(base + '/alertas')
     await signIn(luisPage, 'contraseña-de-luis', 'luis')
     await luisPage.getByRole('heading', { name: 'Activa la verificación en dos pasos' }).waitFor()
     assert.equal(await luisPage.locator('.qr svg').count(), 1)
@@ -192,8 +199,8 @@ try {
     recovery = (await luisPage.locator('ol.codes li').allTextContents()).map((c) => c.trim())
     assert.equal(recovery.length, 10)
     await luisPage.getByRole('link', { name: /continuar/ }).click()
-    await luisPage.waitForURL(base + '/clasica?view=alertas')
-    await luisPage.getByRole('button', { name: /^Sesión: luis/ }).waitFor({ timeout: 15000 })
+    await luisPage.waitForURL(base + '/alertas')
+    await shell(luisPage).waitFor({ timeout: 15000 })
     await fresh.close()
   })
 
@@ -201,7 +208,7 @@ try {
     const fresh = await browser.newContext({ locale: 'es-ES' })
     const luisPage = await fresh.newPage()
     watchCsp(luisPage)
-    await luisPage.goto(base + '/clasica')
+    await luisPage.goto(base + '/')
     await signIn(luisPage, 'contraseña-de-luis', 'luis')
     await luisPage.getByRole('heading', { name: 'Verificación en dos pasos' }).waitFor()
     await luisPage.getByLabel('Código').fill('000000')
@@ -209,21 +216,22 @@ try {
     await luisPage.getByRole('alert').filter({ hasText: 'Código incorrecto' }).waitFor()
     await luisPage.getByLabel('Código').fill(recovery[0].toUpperCase())
     await luisPage.getByRole('button', { name: 'Verificar' }).click()
-    await luisPage.waitForURL(base + '/clasica')
-    await luisPage.getByRole('button', { name: /^Sesión: luis/ }).click()
-    await luisPage.getByRole('heading', { name: /Verificación en dos pasos: Activada/ }).waitFor()
-    await luisPage.getByText('9 códigos de recuperación').waitFor()
-    await luisPage.getByRole('link', { name: 'Gestionar' }).click()
+    await luisPage.waitForURL(base + '/')
+    await signedInAs(luisPage, 'luis')
+    const twoStep = luisPage.getByRole('region', { name: 'Verificación en dos pasos' })
+    await twoStep.getByText('Activada', { exact: true }).waitFor()
+    await twoStep.getByText(/9 códigos de recuperación/).waitFor()
+    await twoStep.getByRole('link', { name: 'Configurar' }).click()
     await luisPage.waitForURL(base + '/cuenta/dos-pasos')
     await luisPage.getByText('Te quedan 9 códigos de recuperación.').waitFor()
     await fresh.close()
   })
 
   await check('an administrator creates an account; its owner chooses a password at first sign-in; disabling ends it', async () => {
-    await page.goto(base + '/clasica')
+    await page.goto(base + '/')
     await signIn(page, 'otra-contraseña-larga')
-    await page.waitForURL(base + '/clasica')
-    await page.goto(base + '/clasica?view=ajustes')
+    await page.waitForURL(base + '/')
+    await page.goto(base + '/ajustes?vista=cuentas')
     await page.getByRole('heading', { name: 'Cuentas de la consola' }).waitFor({ timeout: 15000 })
     const create = page.locator('form').filter({ has: page.getByRole('button', { name: 'Crear cuenta' }) })
     await create.getByLabel('Nombre').fill('marta')
@@ -237,23 +245,23 @@ try {
     const fresh = await browser.newContext({ locale: 'es-ES' })
     const martaPage = await fresh.newPage()
     watchCsp(martaPage)
-    await martaPage.goto(base + '/clasica')
+    await martaPage.goto(base + '/')
     await signIn(martaPage, temp, 'marta')
     await martaPage.getByRole('heading', { name: 'Elige tu contraseña' }).waitFor()
     assert.equal((await fresh.cookies()).map((c) => c.name).join(), 'sf_mfa', 'no session with a temporary password')
     await martaPage.getByLabel(/^Contraseña nueva/).fill('la-contraseña-de-marta')
     await martaPage.getByLabel('Repite la contraseña nueva').fill('la-contraseña-de-marta')
     await martaPage.getByRole('button', { name: 'Guardar y entrar' }).click()
-    await martaPage.waitForURL(base + '/clasica')
-    await martaPage.getByRole('button', { name: /^Sesión: marta/ }).waitFor({ timeout: 15000 })
+    await martaPage.waitForURL(base + '/')
+    await signedInAs(martaPage, 'marta')
 
-    const row = page.getByRole('row').filter({ hasText: 'marta' })
+    const row = page.locator('.v2-acc-row').filter({ hasText: 'marta' })
     await row.getByRole('button', { name: 'Deshabilitar' }).click()
     await row.getByRole('button', { name: 'Confirmar' }).click()
-    await page.getByRole('status').filter({ hasText: 'marta deshabilitada' }).waitFor()
-    await row.getByText('Deshabilitada').waitFor()
+    await page.getByText(/marta deshabilitada/).waitFor()
+    await row.getByText('Deshabilitada', { exact: true }).waitFor()
     // the open session of marta ends on its next request
-    await martaPage.goto(base + '/clasica')
+    await martaPage.goto(base + '/')
     assert.equal(new URL(martaPage.url()).pathname, '/login')
     await fresh.close()
   })
