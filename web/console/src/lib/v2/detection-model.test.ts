@@ -11,7 +11,7 @@ import {
   filterRuleRows,
   matchedLines,
   parseTechniques,
-  ruleIdFrom,
+  newRuleId,
   ruleRows,
   ruleTopHosts,
   skeletonEvent,
@@ -176,8 +176,27 @@ describe('from a search to a rule', () => {
       ].join('\n'),
     )
     expect(parseTechniques('t1059, T1053.005 y T1059')).toEqual(['T1059', 'T1053.005'])
-    expect(ruleIdFrom('Tarea programada creada desde un intérprete')).toBe('tarea-programada-creada-desde-un-interprete')
-    expect(ruleIdFrom('¿?')).toBe('regla-nueva')
+    const id = newRuleId()
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(newRuleId()).not.toBe(id)
+  })
+
+  test('engine field paths become conditions; unknown fields are reported, not searched as text', () => {
+    const d = draftFromTokens(parseQuery('process.name:mimikatz.exe registry.key:Winlogon network.destination_port:4444 -target.name:lsass.exe'), 'process.create')
+    expect(d.conditions).toEqual([
+      { field: 'process.name', operator: 'ieq', value: 'mimikatz.exe' },
+      { field: 'registry.key', operator: 'icontains', value: 'Winlogon' },
+      { field: 'network.destination_port', operator: 'eq', value: 4444 },
+      { field: 'target.name', operator: 'ineq', value: 'lsass.exe' },
+    ])
+    expect(d.skipped).toEqual([])
+    const odd = draftFromTokens(parseQuery('proces.nam:x -process.command_line:y network.destination_port:abc'), 'process.create')
+    expect(odd.conditions).toEqual([])
+    expect(odd.skipped.map((t) => t.value)).toEqual(['proces.nam:x', 'process.command_line:y', 'network.destination_port:abc'])
+    // a drive and a URL are text, not fields
+    const text = draftFromTokens(parseQuery('C:\\Users\\Public https://evil.example'), 'process.create')
+    expect(text.conditions.map((c) => c.value)).toEqual(['C:\\Users\\Public', 'https://evil.example'])
+    expect(text.skipped).toEqual([])
   })
 
   test('tabs and links', () => {

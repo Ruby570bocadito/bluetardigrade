@@ -88,7 +88,10 @@ func renderRulesSummary(path string, eng *rules.Engine) string {
 
 // renderRulesTable renders the loaded rules: id, nombre, severidad,
 // tipo de evento y tags ATT&CK. Snapshot is sorted by ID, so the table
-// is stable across invocations and hot-reloads.
+// is stable across invocations and hot-reloads. The ID is printed whole:
+// rules of one pack often share their first characters (a1b2c3d4-0001,
+// a1b2c3d4-0002...), so a prefix named several rules at once and could
+// not be pasted into a suppression or the console.
 func renderRulesTable(rs []rules.Rule) string {
 	t := table.New().
 		Border(lipgloss.RoundedBorder()).
@@ -102,9 +105,6 @@ func renderRulesTable(rs []rules.Rule) string {
 		})
 	for _, r := range rs {
 		id := redact.TerminalText(r.ID)
-		if len(id) > 8 {
-			id = id[:8]
-		}
 		t.Row(
 			dimStyle.Render(id),
 			redact.TerminalText(r.Name),

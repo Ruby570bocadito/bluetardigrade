@@ -3427,7 +3427,7 @@ export const dictEs = {
       draftTechniques: 'Técnicas ATT&CK',
       draftTactic: 'Táctica',
       draftMatches: (n: number, total: number) => `La búsqueda coincide con ${n} de los ${total} eventos en memoria`,
-      draftSkipped: 'No se pueden expresar en una regla y se quedan fuera:',
+      draftSkipped: 'Se quedan fuera porque el motor no tiene ese campo o porque una regla no puede expresarlos:',
       draftCopy: 'Copiar YAML',
       draftCopied: 'Copiado',
       draftEmpty: 'Añade al menos una ficha a la búsqueda.',

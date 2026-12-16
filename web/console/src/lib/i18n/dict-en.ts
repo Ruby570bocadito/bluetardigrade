@@ -3378,7 +3378,7 @@ export const dictEn: Dict = {
       draftTechniques: 'ATT&CK techniques',
       draftTactic: 'Tactic',
       draftMatches: (n: number, total: number) => `The search matches ${n} of the ${total} events in memory`,
-      draftSkipped: 'They cannot be expressed in a rule and are left out:',
+      draftSkipped: 'Left out, because the engine has no such field or a rule cannot express them:',
       draftCopy: 'Copy YAML',
       draftCopied: 'Copied',
       draftEmpty: 'Add at least one token to the search.',
