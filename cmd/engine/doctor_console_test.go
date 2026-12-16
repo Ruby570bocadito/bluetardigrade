@@ -93,6 +93,87 @@ func TestDoctorConsoleIdentityAndCSP(t *testing.T) {
 	}
 }
 
+// A console with CONSOLE_ACCESS_TOKEN or CONSOLE_USERS_FILE answers its
+// pages with a redirect to its own /login (web/console/src/proxy.ts).
+func TestDoctorConsoleSignIn(t *testing.T) {
+	const page = "<title>Iniciar sesion · bluetardigrade</title>"
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"service":"console-service","status":"ok","mode":"engine","engine":{"connected":true},"analyst":{"configured":true}}`)
+	}))
+	defer hub.Close()
+	var otherRequests atomic.Int32
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		otherRequests.Add(1)
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, page)
+	}))
+	defer other.Close()
+	policy := "default-src 'self'; connect-src 'self' " + hub.URL + " " + strings.Replace(hub.URL, "http", "ws", 1)
+	for _, tc := range []struct {
+		name, location           string
+		redirect, loginStatus    int
+		loginBody                string
+		consoleStatus, cspStatus string
+		consoleText, cspText     string
+		logins                   int32
+	}{
+		{"open console", "", 0, http.StatusOK, page, "ok", "ok", "responde con HTML", "permite HTTP(S) y WebSocket", 0},
+		{"sign-in with next", "/login?next=%2F", http.StatusSeeOther, http.StatusOK, page, "ok", "skip", "pide inicio de sesion", "pide inicio de sesion", 1},
+		{"absolute sign-in without next", "{self}/login", http.StatusFound, http.StatusOK, page, "ok", "skip", "pide inicio de sesion", "pide inicio de sesion", 1},
+		{"redirect elsewhere", "/alertas", http.StatusSeeOther, http.StatusOK, page, "warn", "skip", "no devuelve HTTP 200", "No se ha podido verificar", 0},
+		{"sign-in on another origin", "{other}/login?next=%2F", http.StatusSeeOther, http.StatusOK, page, "warn", "skip", "no devuelve HTTP 200", "No se ha podido verificar", 0},
+		{"sign-in with another query", "/login?return=%2F", http.StatusSeeOther, http.StatusOK, page, "warn", "skip", "no devuelve HTTP 200", "No se ha podido verificar", 0},
+		{"foreign sign-in page", "/login", http.StatusSeeOther, http.StatusOK, "<title>Sign in</title>", "warn", "skip", "redirige a /login", "No se ha podido verificar", 1},
+		{"failing sign-in page", "/login?next=%2F", http.StatusSeeOther, http.StatusInternalServerError, page, "warn", "skip", "redirige a /login", "No se ha podido verificar", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			otherRequests.Store(0)
+			var logins atomic.Int32
+			var console *httptest.Server
+			console = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
+					t.Error("console probe included credentials")
+				}
+				switch {
+				case r.URL.Path == "/login":
+					logins.Add(1)
+					if r.URL.RawQuery != "" {
+						t.Errorf("sign-in probe sent the query %q", r.URL.RawQuery)
+					}
+					w.Header().Set("Content-Type", "text/html; charset=utf-8")
+					w.WriteHeader(tc.loginStatus)
+					fmt.Fprint(w, tc.loginBody)
+				case r.URL.Path == "/" && tc.location == "":
+					w.Header().Set("Content-Type", "text/html; charset=utf-8")
+					w.Header().Set("Content-Security-Policy", policy)
+					fmt.Fprint(w, page)
+				case r.URL.Path == "/":
+					w.Header().Set("Location", strings.NewReplacer("{self}", console.URL, "{other}", other.URL).Replace(tc.location))
+					w.WriteHeader(tc.redirect)
+				default:
+					t.Errorf("unexpected probe %s %s", r.Method, r.URL)
+				}
+			}))
+			defer console.Close()
+			checks := doctorConsoleChecks(context.Background(), console.URL, hub.URL, console.Client())
+			doctorWebExpect(t, checks, "Consola", tc.consoleStatus)
+			doctorWebExpect(t, checks, "CSP del analista", tc.cspStatus)
+			if check := doctorWebCheck(t, checks, "Consola"); !strings.Contains(check.Detail, tc.consoleText) {
+				t.Errorf("Consola detail = %q, want %q", check.Detail, tc.consoleText)
+			}
+			if check := doctorWebCheck(t, checks, "CSP del analista"); !strings.Contains(check.Detail, tc.cspText) {
+				t.Errorf("CSP detail = %q, want %q", check.Detail, tc.cspText)
+			}
+			if got := logins.Load(); got != tc.logins {
+				t.Errorf("sign-in requests = %d, want %d", got, tc.logins)
+			}
+			if otherRequests.Load() != 0 {
+				t.Error("doctor followed a redirect to another origin")
+			}
+		})
+	}
+}
+
 func TestDoctorHubHealthIsHonestAndRedactsPayload(t *testing.T) {
 	for _, tc := range []struct {
 		name, body, hubStatus, configStatus string

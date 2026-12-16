@@ -30,13 +30,22 @@ imprime tokens, contenido de correos ni eventos del registro de Windows.
 - Una muestra de hasta 25 eventos, con fuente y fechas declaradas.
 - Canal Sysmon, si esta habilitado y permisos del usuario que ejecuta doctor.
 - Presencia del binario ETW cuando se selecciona `-sensor etw`.
-- Respuesta HTML de la consola y CSP para HTTP y WebSocket hacia el hub.
+- Respuesta HTML de la consola, o de su pagina `/login` si pide inicio de
+  sesion, y CSP para HTTP y WebSocket hacia el hub.
 - Estado del hub y si declara un proveedor IA configurado, sin consultarlo.
 
 `ok` en el puerto prueba conectividad. Sin token no demuestra que el puerto
 implemente el protocolo del motor. `ok` en ETW solo confirma que existe el
 binario. Los checks de Sysmon se ejecutan con tu cuenta, que puede tener
 permisos distintos de una tarea de servidor.
+
+Una consola protegida con `CONSOLE_ACCESS_TOKEN` o con cuentas
+(`CONSOLE_USERS_FILE`) responde con una redireccion a su propia pagina
+`/login`. Doctor reconoce esa redireccion, comprueba la pagina con una sola
+peticion al mismo origen y da `ok` a la consola si es la de bluetardigrade.
+La CSP del analista queda entonces en `skip`: sin una sesion no se puede
+leer. Cualquier otra redireccion, tambien a `/login` en otro origen, sigue
+siendo un aviso.
 
 Una muestra vacia, antigua o de fuentes desconocidas genera un aviso. Los
 eventos `simulate` y `bench` se marcan como datos de prueba. Una fuente

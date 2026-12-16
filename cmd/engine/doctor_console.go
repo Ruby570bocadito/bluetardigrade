@@ -33,7 +33,7 @@ func doctorConsoleChecks(ctx context.Context, consoleURL, hubURL string, client 
 	checks := make([]doctorCheck, 0, 4)
 	var consoleBody []byte
 	var consoleHeaders http.Header
-	consoleVerified := false
+	consoleVerified, consoleSignIn := false, false
 
 	switch {
 	case consoleURL == "":
@@ -42,13 +42,16 @@ func doctorConsoleChecks(ctx context.Context, consoleURL, hubURL string, client 
 		checks = append(checks, doctorCheck{Name: "Consola", Status: "warn", Detail: "La URL de la consola no es una URL HTTP(S) valida sin credenciales, consulta ni fragmento.", Remedy: "Indica la URL base de la consola con --console-url."})
 	default:
 		body, headers, status, err := doctorPublicGet(ctx, probeClient, console)
-		mediaType, _, _ := mime.ParseMediaType(headers.Get("Content-Type"))
 		switch {
 		case err != nil:
 			checks = append(checks, doctorCheck{Name: "Consola", Status: "warn", Detail: "No se pudo leer la consola en " + console.Host + ".", Remedy: "Arranca la consola y comprueba su puerto y --console-url."})
+		case doctorSignInRedirect(console, status, headers):
+			check := doctorConsoleSignIn(ctx, probeClient, console)
+			consoleSignIn = check.Status == "ok"
+			checks = append(checks, check)
 		case status != http.StatusOK:
-			checks = append(checks, doctorCheck{Name: "Consola", Status: "warn", Detail: "La consola no devuelve HTTP 200 en " + console.Host + ".", Remedy: "Comprueba la URL base y el servicio de la consola; el diagnostico no sigue redirecciones."})
-		case mediaType != "text/html" || !strings.Contains(strings.ToLower(string(body)), "bluetardigrade"):
+			checks = append(checks, doctorCheck{Name: "Consola", Status: "warn", Detail: "La consola no devuelve HTTP 200 en " + console.Host + ".", Remedy: "Comprueba la URL base y el servicio de la consola; el diagnostico no sigue redirecciones, salvo la de la consola a su propia pagina /login."})
+		case !doctorConsoleHTML(headers, body):
 			checks = append(checks, doctorCheck{Name: "Consola", Status: "warn", Detail: "La respuesta de " + console.Host + " no permite confirmar la consola bluetardigrade en los primeros 128 KiB.", Remedy: "Comprueba que --console-url apunta a la consola SOC y no a otra web."})
 		default:
 			consoleVerified, consoleBody, consoleHeaders = true, body, headers
@@ -57,6 +60,8 @@ func doctorConsoleChecks(ctx context.Context, consoleURL, hubURL string, client 
 	}
 
 	switch {
+	case consoleSignIn:
+		checks = append(checks, doctorCheck{Name: "CSP del analista", Status: "skip", Detail: "La consola pide inicio de sesion; sin una sesion no se puede leer la CSP de sus paginas."})
 	case !consoleVerified:
 		checks = append(checks, doctorCheck{Name: "CSP del analista", Status: "skip", Detail: "No se ha podido verificar la consola."})
 	case hubURL == "" || !hubValid:
@@ -130,6 +135,48 @@ func doctorPublicGet(ctx context.Context, client *http.Client, target *url.URL) 
 	defer res.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(res.Body, doctorWebBodyLimit))
 	return body, res.Header, res.StatusCode, err
+}
+
+// doctorConsoleHTML reports whether a response reads as the console:
+// HTML that names bluetardigrade within the first 128 KiB.
+func doctorConsoleHTML(headers http.Header, body []byte) bool {
+	mediaType, _, _ := mime.ParseMediaType(headers.Get("Content-Type"))
+	return mediaType == "text/html" && strings.Contains(strings.ToLower(string(body)), "bluetardigrade")
+}
+
+// doctorSignInRedirect reports whether the console answered with the
+// redirect its access gate sends a browser without a session
+// (web/console/src/proxy.ts): to /login on the console's own origin, with
+// or without ?next=. Any other redirect is reported, never followed.
+func doctorSignInRedirect(console *url.URL, status int, headers http.Header) bool {
+	switch status {
+	case http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther, http.StatusTemporaryRedirect, http.StatusPermanentRedirect:
+	default:
+		return false
+	}
+	raw := headers.Get("Location")
+	if raw == "" {
+		return false
+	}
+	target, err := console.Parse(raw)
+	if err != nil || target.User != nil || target.Fragment != "" || target.Path != "/login" || doctorURLOrigin(target) != doctorURLOrigin(console) {
+		return false
+	}
+	query, err := url.ParseQuery(target.RawQuery)
+	return err == nil && (len(query) == 0 || (len(query) == 1 && len(query["next"]) == 1))
+}
+
+// doctorConsoleSignIn confirms the sign-in page of a console that asks for
+// sign-in. It makes one request, to /login on the console's own origin:
+// built from the console URL rather than the Location header, and with no
+// further redirect followed.
+func doctorConsoleSignIn(ctx context.Context, client *http.Client, console *url.URL) doctorCheck {
+	login := &url.URL{Scheme: console.Scheme, Host: console.Host, Path: "/login"}
+	body, headers, status, err := doctorPublicGet(ctx, client, login)
+	if err != nil || status != http.StatusOK || !doctorConsoleHTML(headers, body) {
+		return doctorCheck{Name: "Consola", Status: "warn", Detail: "La respuesta de " + console.Host + " redirige a /login, pero esa pagina no permite confirmar la consola bluetardigrade.", Remedy: "Comprueba que --console-url apunta a la consola SOC y que su pagina /login responde."}
+	}
+	return doctorCheck{Name: "Consola", Status: "ok", Detail: "La consola bluetardigrade responde en " + console.Host + " y pide inicio de sesion."}
 }
 
 var doctorMetaTag = regexp.MustCompile(`(?is)<meta\s+[^>]*>`)
