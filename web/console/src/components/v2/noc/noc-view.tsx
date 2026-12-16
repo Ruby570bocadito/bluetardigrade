@@ -15,8 +15,9 @@ import { clockParts } from '@/lib/v2/shell-model'
 import { isTypingTarget } from '@/lib/v2/palette-model'
 import { activityByMinute, criticalTally, latestCritical, networkDestinations, NOC_SLIDE_MS, NOC_SLIDES, nocKey, stepSlide } from '@/lib/v2/noc-model'
 import { SEVERITIES, hostTacticMatrix } from '@/lib/soc-metrics'
-import { buildEntityGraph, layoutGraph, type EntityGraph, type GraphNode, type Point } from '@/lib/entity-graph'
+import { buildEntityGraph } from '@/lib/entity-graph'
 import { TardigradeMark } from '../logo'
+import { EntityGraphView, GraphLegend } from '../entity-graph'
 import { useNow } from '../use-now'
 import { Empty, Panel, SEV_COLOR } from '../home/parts'
 import { AttackMatrix } from '../home/attack-matrix'
@@ -322,93 +323,20 @@ function GraphSlide() {
   const { dict } = useI18n()
   const t = dict.v2.noc
   const graph = useMemo(() => buildEntityGraph(alerts, events), [alerts, events])
-  const kinds = dict.charts.graph.kinds
-  const present = (['host', 'user', 'rule', 'process', 'destination'] as const).filter((k) => graph.nodes.some((n) => n.kind === k))
   return (
     <Panel
       labelledBy="v2-noc-graph"
       title={dict.noc.graph.title(graph.nodes.length)}
       subtitle={graph.folded > 0 ? `${t.graphSub} · ${t.graphFolded(graph.folded)}` : t.graphSub}
       className="v2-noc-graph"
-      action={
-        present.length > 0 ? (
-          <div className="v2-legend v2-noc-legend" aria-hidden="true">
-            {present.map((k) => (
-              <span key={k}>
-                <svg width="14" height="14" viewBox="-8 -8 16 16">
-                  <NodeShape kind={k} r={6} />
-                </svg>
-                {kinds[k]}
-              </span>
-            ))}
-          </div>
-        ) : undefined
-      }
+      action={<GraphLegend graph={graph} />}
     >
-      {graph.nodes.length === 0 ? <Empty title={dict.noc.graph.empty} /> : <GraphCanvas graph={graph} />}
-    </Panel>
-  )
-}
-
-function NodeShape({ kind, r, fill }: { kind: GraphNode['kind']; r: number; fill?: string }) {
-  const cls = `v2-noc-node v2-noc-node-${kind}`
-  if (kind === 'host') return <rect x={-r} y={-r * 0.8} width={r * 2} height={r * 1.6} rx={3} className={cls} style={fill ? { stroke: fill } : undefined} />
-  if (kind === 'destination') return <path d={`M0 ${-r}L${r} 0L0 ${r}L${-r} 0Z`} className={cls} />
-  return <circle r={kind === 'process' ? r * 0.8 : r} className={cls} style={fill ? { fill } : undefined} />
-}
-
-function GraphCanvas({ graph }: { graph: EntityGraph }) {
-  const { dict } = useI18n()
-  const box = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
-  const previous = useRef<Map<string, Point> | undefined>(undefined)
-
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const measure = () => setSize({ w: Math.max(320, el.clientWidth), h: Math.max(240, el.clientHeight) })
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  const pos = useMemo(() => {
-    if (!size) return null
-    const next = layoutGraph(graph, size.w, size.h, 260, previous.current)
-    previous.current = next
-    return next
-  }, [graph, size])
-  const maxWeight = Math.max(1, ...graph.nodes.map((n) => n.weight))
-  const radius = (n: GraphNode) => 9 + 9 * Math.sqrt(n.weight / maxWeight)
-
-  return (
-    <div ref={box} className="v2-noc-canvas">
-      {size && pos && (
-        <svg width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`} role="img" aria-label={dict.noc.graph.canvasAria(graph.nodes.length, graph.edges.length)}>
-          {graph.edges.map((e) => {
-            const a = pos.get(e.source)
-            const b = pos.get(e.target)
-            if (!a || !b) return null
-            return <line key={`${e.source}>${e.target}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="v2-noc-edge" data-hot={e.hot === true} />
-          })}
-          {graph.nodes.map((n) => {
-            const p = pos.get(n.id)
-            if (!p) return null
-            const r = radius(n)
-            const sev = n.severity ? SEV_COLOR[n.severity] : undefined
-            return (
-              <g key={n.id} transform={`translate(${p.x} ${p.y})`}>
-                <NodeShape kind={n.kind} r={r} fill={n.kind === 'rule' || n.kind === 'host' ? sev : undefined} />
-                <text y={r + 14} textAnchor="middle" className="v2-noc-node-label">
-                  {n.label.length > 26 ? `${n.label.slice(0, 25)}…` : n.label}
-                </text>
-              </g>
-            )
-          })}
-        </svg>
+      {graph.nodes.length === 0 ? (
+        <Empty title={dict.noc.graph.empty} />
+      ) : (
+        <EntityGraphView graph={graph} fill ariaLabel={dict.noc.graph.canvasAria(graph.nodes.length, graph.edges.length)} />
       )}
-    </div>
+    </Panel>
   )
 }
 

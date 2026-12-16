@@ -4763,18 +4763,28 @@ button.v2-clock:hover { color: var(--v2-text); }
 
 /* Grafo de investigación */
 .v2-noc-graph { height: 100%; }
-.v2-noc-legend svg { flex: none; }
-.v2-noc-canvas { flex: 1; min-height: 0; overflow: hidden; }
-.v2-noc-canvas svg { display: block; }
-.v2-noc-edge { stroke: var(--v2-line-strong); stroke-width: 1.2; }
-.v2-noc-edge[data-hot='true'] { stroke: color-mix(in srgb, var(--v2-accent) 60%, transparent); stroke-width: 1.6; }
-.v2-noc-node { fill: var(--v2-panel); stroke: var(--v2-text-3); stroke-width: 1.5; }
-.v2-noc-node-host { fill: var(--v2-inset); stroke: var(--v2-text-2); }
-.v2-noc-node-rule { fill: var(--v2-sev-info); stroke: none; }
-.v2-noc-node-user { stroke: var(--v2-text-2); }
-.v2-noc-node-process { fill: var(--v2-cell); }
-.v2-noc-node-destination { fill: var(--v2-inset); stroke: var(--v2-accent); }
-.v2-noc-node-label { fill: var(--v2-text-2); font: 12px var(--v2-mono); paint-order: stroke; stroke: var(--v2-bg); stroke-width: 3px; }
+/* the entity graph, shared by the NOC wall, an alert and a host (components/v2/entity-graph) */
+.v2-graph { min-width: 0; overflow: hidden; }
+.v2-graph-fill { flex: 1; min-height: 0; }
+.v2-graph svg { display: block; }
+.v2-graph-legend svg { flex: none; }
+.v2-graph-edge { stroke: var(--v2-line-strong); stroke-width: 1.2; }
+.v2-graph-edge[data-hot='true'] { stroke: color-mix(in srgb, var(--v2-accent) 60%, transparent); stroke-width: 1.6; }
+.v2-graph-node { fill: var(--v2-panel); stroke: var(--v2-text-3); stroke-width: 1.5; }
+.v2-graph-node-host { fill: var(--v2-inset); stroke: var(--v2-text-2); }
+.v2-graph-node-rule { fill: var(--v2-sev-info); stroke: none; }
+.v2-graph-node-user { stroke: var(--v2-text-2); }
+.v2-graph-node-process { fill: var(--v2-cell); }
+.v2-graph-node-destination { fill: var(--v2-inset); stroke: var(--v2-accent); }
+.v2-graph g[data-focus='true'] .v2-graph-node { stroke: var(--v2-text); stroke-width: 2.5; }
+.v2-graph-label { fill: var(--v2-text-2); font: 12px var(--v2-mono); paint-order: stroke; stroke: var(--v2-panel); stroke-width: 3px; }
+.v2-detail-section .v2-graph { border: 1px solid var(--v2-line); border-radius: var(--v2-radius-sm); background: var(--v2-inset); }
+.v2-detail-section .v2-graph-label { stroke: var(--v2-inset); font-size: 11px; }
+.v2-detail-section .v2-graph-legend { margin-top: 8px; }
+.v2-hostpage-graph { display: grid; gap: 10px; }
+.v2-hostpage-graph .v2-graph { border: 1px solid var(--v2-line); border-radius: var(--v2-radius); background: var(--v2-inset); }
+.v2-hostpage-graph .v2-graph-label { stroke: var(--v2-inset); }
+.v2-hostpage-case { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 
 /* Cobertura y equipos */
 .v2-noc-coverage { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; height: 100%; }

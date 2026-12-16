@@ -116,7 +116,7 @@ export function hostsViewFromParam(v: string | null): HostsView {
   return (HOST_VIEWS as readonly string[]).includes(v ?? '') ? (v as HostsView) : 'inventario'
 }
 
-export const HOST_TABS = ['resumen', 'alertas', 'procesos', 'red', 'linea-base', 'sensor'] as const
+export const HOST_TABS = ['resumen', 'alertas', 'grafo', 'procesos', 'red', 'linea-base', 'sensor'] as const
 export type HostTab = (typeof HOST_TABS)[number]
 export function hostTabFromParam(v: string | null): HostTab {
   return (HOST_TABS as readonly string[]).includes(v ?? '') ? (v as HostTab) : 'resumen'

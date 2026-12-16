@@ -3,15 +3,16 @@
 // The open alert: what fired and when, everything the engine attached to
 // it (rule message, the fields that matched, ATT&CK, the observed flow,
 // the source's own observations, enrichment), its triage and its owner,
-// and the way to the classic console for what v2 does not rebuild yet
-// (graph, forensics, report, response).
-import { useEffect, useRef } from 'react'
+// its neighbourhood as a graph, and the way on to the analyst, the case,
+// the write-up and the response.
+import { useEffect, useMemo, useRef } from 'react'
 import { ArrowLeft, BellRinging, Sparkle, X } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useEngine } from '@/components/providers/engine-provider'
 import { useConsoleUser } from '@/components/providers/user-session'
 import { alertKey } from '@/lib/engine-client'
 import { formatAgo } from '@/lib/soc-metrics'
+import { buildAlertGraph } from '@/lib/entity-graph'
 import { formatDateTime, type SfAlert } from '@/lib/console-types'
 import { alertTacticOf, otherTags, statusOf, techniqueIds } from '@/lib/v2/alerts-model'
 import { v2HostLink } from '@/lib/v2/hosts-model'
@@ -25,6 +26,7 @@ import { StatusChip } from './status-chip'
 import { AssignBox, TriageBox } from './triage'
 import { CasePicker } from './case-picker'
 import { SuppressButton } from './suppress-button'
+import { EntityGraphView, GraphLegend } from '../entity-graph'
 import type { Notice } from './bulk-bar'
 
 function Fact({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
@@ -75,6 +77,8 @@ export function AlertDetail({
   const hostQuery = v2InvestigateLink(formatQuery([{ field: 'host', value: alert.host, negate: false }], lang))
   // the process that triggered the alert, while its event is still in the live window
   const triggerPid = events.find((e) => e.id === alert.event_id)?.process?.pid
+  // the alert's neighbourhood: rule, host, user, process chain, destination
+  const graph = useMemo(() => buildAlertGraph(alert, events), [alert, events])
 
   return (
     <div className="v2-detail-body">
@@ -171,6 +175,12 @@ export function AlertDetail({
           </p>
         </section>
       )}
+
+      <section className="v2-detail-section">
+        <h3>{dict.alerts.graphTitle}</h3>
+        <EntityGraphView graph={graph} height={240} labelMax={20} ariaLabel={dict.alerts.graphAria(alert.rule_name, graph.nodes.length)} />
+        <GraphLegend graph={graph} />
+      </section>
 
       {attributes.length > 0 && (
         <section className="v2-detail-section">
