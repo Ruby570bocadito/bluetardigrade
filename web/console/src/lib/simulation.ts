@@ -151,7 +151,7 @@ export function scenarioTacticSlugs(
   }
   if (slugs.size === 0) {
     // fallback: place the scenario by technique via the loaded rules
-    for (const technique of scenario.attack) {
+    for (const technique of scenario.attack ?? []) {
       for (const rule of rules) {
         if (techniqueCovers(rule.mitre, technique)) {
           const slug = tacticSlug(rule.tactic)

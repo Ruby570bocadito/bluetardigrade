@@ -233,7 +233,7 @@ export function Battery({ canRun, onNotice }: { canRun: boolean; onNotice: (mess
                   <span className="v2-battery-status">{t.valStatus[r.status]}</span>
                   <div>
                     <strong>{r.name}</strong>
-                    <span className="v2-mono v2-dim"> {r.attack.map((a) => a.toUpperCase()).join(' · ')}</span>
+                    <span className="v2-mono v2-dim"> {(r.attack ?? []).map((a) => a.toUpperCase()).join(' · ')}</span>
                     {r.missing?.map((m) => (
                       <p key={m.rule} className="v2-small">
                         {t.valMissing(m.rule, m.expected, m.fired)}
@@ -314,7 +314,7 @@ export function Battery({ canRun, onNotice }: { canRun: boolean; onNotice: (mess
                 <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} aria-label={t.valPick(s.name)} />
               )}
               <strong>{s.name}</strong>
-              <span className="v2-mono v2-dim">{s.attack.map((a) => a.toUpperCase()).join(' · ')}</span>
+              <span className="v2-mono v2-dim">{(s.attack ?? []).map((a) => a.toUpperCase()).join(' · ')}</span>
               <span className="v2-small v2-dim">{s.expected.map((e) => e.rule).join(', ')}</span>
             </li>
           ))}

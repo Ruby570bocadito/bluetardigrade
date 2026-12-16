@@ -283,6 +283,11 @@ func (s *Scenario) finalize(now time.Time) error {
 		}
 		seenExp[e.RuleID] = true
 	}
+	// a benign scenario exercises no technique: an empty list, never a
+	// JSON null the battery would have to guard against
+	if s.Attack == nil {
+		s.Attack = []string{}
+	}
 	seenSilent := map[string]bool{}
 	for i, id := range s.Silent {
 		switch {

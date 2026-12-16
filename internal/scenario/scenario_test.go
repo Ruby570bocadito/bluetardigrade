@@ -2,6 +2,7 @@ package scenario
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -278,5 +279,29 @@ func write(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatalf("write %s: %v", path, err)
+	}
+}
+
+// A benign scenario declares no technique; the wire must still carry an
+// empty list (the console iterates it), never null.
+func TestBenignScenarioAttackIsAnEmptyList(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "benign.yaml")
+	if err := os.WriteFile(path, []byte(`
+- name: "x"
+  id: "sim-benign-x"
+  description: "d"
+  host: "LAB-SIM-T1"
+  silent: ["r1"]
+  events: [{type: process.create, process: {pid: 1, name: "a.exe"}}]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	list, err := LoadDir(dir)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if list[0].Attack == nil || len(list[0].Attack) != 0 {
+		t.Fatalf("attack = %#v, want an empty, non-nil list", list[0].Attack)
 	}
 }
