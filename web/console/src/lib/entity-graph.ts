@@ -414,3 +414,41 @@ export function buildProcessTree(timeline: readonly ProcessEventLike[], focusNam
   sortTree(roots)
   return roots
 }
+
+export type LabelSpot = 'below' | 'above' | 'hidden'
+
+/**
+ * Where each node's label goes so no two labels overlap: below the node,
+ * above it when that collides, or nowhere (its name stays in the node's
+ * tooltip) when both collide. Higher priority places first, so the focus
+ * and the heaviest nodes keep their labels. Widths are estimated from the
+ * character count at the graph's label size, which errs on the wide side.
+ */
+export function placeLabels(
+  items: readonly { id: string; x: number; y: number; r: number; text: string; priority: number }[],
+  charWidth = 6.4,
+  lineHeight = 13,
+): Map<string, LabelSpot> {
+  type Box = { x1: number; y1: number; x2: number; y2: number }
+  const placed: Box[] = []
+  const out = new Map<string, LabelSpot>()
+  const boxAt = (it: (typeof items)[number], spot: 'below' | 'above'): Box => {
+    const w = it.text.length * charWidth
+    const top = spot === 'below' ? it.y + it.r + 3 : it.y - it.r - 3 - lineHeight
+    return { x1: it.x - w / 2, x2: it.x + w / 2, y1: top, y2: top + lineHeight }
+  }
+  const collides = (b: Box) => placed.some((p) => b.x1 < p.x2 && b.x2 > p.x1 && b.y1 < p.y2 && b.y2 > p.y1)
+  for (const it of [...items].sort((a, b) => b.priority - a.priority)) {
+    let spot: LabelSpot = 'hidden'
+    for (const s of ['below', 'above'] as const) {
+      const box = boxAt(it, s)
+      if (!collides(box)) {
+        spot = s
+        placed.push(box)
+        break
+      }
+    }
+    out.set(it.id, spot)
+  }
+  return out
+}

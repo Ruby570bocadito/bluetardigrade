@@ -579,7 +579,7 @@ export const dictEs = {
       ruleId: 'ID de regla',
       matchedOn: 'Campos coincidentes',
     },
-    sourceNotDeclared: 'no declarada',
+    sourceNotDeclared: 'el emisor no la indica',
     tagsHeading: 'Etiquetas',
     actionsHeading: 'Acciones declaradas por la regla',
     flowHeading: 'Flujo observado',

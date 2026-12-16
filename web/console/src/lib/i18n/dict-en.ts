@@ -552,7 +552,7 @@ export const dictEn: Dict = {
       ruleId: 'Rule ID',
       matchedOn: 'Matched fields',
     },
-    sourceNotDeclared: 'not declared',
+    sourceNotDeclared: 'not given by the sender',
     tagsHeading: 'Tags',
     actionsHeading: 'Actions declared by the rule',
     flowHeading: 'Observed flow',

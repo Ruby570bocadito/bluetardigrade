@@ -29,9 +29,9 @@ import { SuppressButton } from './suppress-button'
 import { EntityGraphView, GraphLegend } from '../entity-graph'
 import type { Notice } from './bulk-bar'
 
-function Fact({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
+function Fact({ label, value, mono = true, wrap = false }: { label: string; value: string; mono?: boolean; wrap?: boolean }) {
   return (
-    <div>
+    <div data-wrap={wrap || undefined}>
       <dt>{label}</dt>
       <dd className={mono ? 'v2-mono' : undefined} title={value}>
         {value}
@@ -122,7 +122,8 @@ export function AlertDetail({
         <Fact label={d.labels.eventType} value={alert.event_type} />
         <Fact label={d.labels.ruleId} value={alert.rule_id} />
         <Fact label={d.labels.eventId} value={alert.event_id} />
-        <Fact label={d.labels.matchedOn} value={alert.matched_on.join(', ') || d.nd} />
+        {/* a list of fields: it wraps instead of ending in an ellipsis */}
+        <Fact label={d.labels.matchedOn} value={alert.matched_on.join(', ') || d.nd} wrap />
       </dl>
 
       {(tactic || techniques.length > 0) && (

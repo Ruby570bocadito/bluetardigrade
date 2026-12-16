@@ -1,0 +1,4 @@
+- **Small things that read as broken.**
+  - On a phone the section bar scrolls in whole icons, so none is left cut in half at the edge.
+  - Graph labels no longer overlap: each goes below its node, above it when that collides, or only into the node's tooltip.
+  - The alert detail says the sender did not give a source instead of «Fuente declarada: no declarada», and the matched fields wrap instead of ending in an ellipsis.
