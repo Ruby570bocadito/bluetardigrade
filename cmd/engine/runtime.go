@@ -63,9 +63,8 @@ func checkBindAuth(o *options, getenv func(string) string) error {
 		return nil
 	}
 	if o.allowUnauthenticated {
-		for _, p := range problems {
-			fmt.Printf("[ENGINE] WARNING (-allow-unauthenticated): %s\n", p)
-		}
+		// each listener names itself in its own WARNING line as it opens
+		fmt.Printf("[ENGINE] -allow-unauthenticated: starting with %d listener(s) beyond loopback and no authentication\n", len(problems))
 		return nil
 	}
 	return fmt.Errorf("refusing to start: %s (or pass -allow-unauthenticated, only on an isolated network)", strings.Join(problems, "; "))

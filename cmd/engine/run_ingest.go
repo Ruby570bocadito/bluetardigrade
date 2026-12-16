@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/Ruby570bocadito/bluetardigrade/internal/baseline"
@@ -178,7 +177,7 @@ func serveIngest(server *ingest.Server, o *options, ingestToken string, fleetTra
 	go server.Serve()
 	if server.AuthEnabled() {
 		fmt.Println(ingestAuthBanner(server.Rotating(), ingestToken, server.Identities()))
-	} else if strings.HasPrefix(server.Addr(), "127.0.0.1:") || strings.HasPrefix(server.Addr(), "[::1]:") {
+	} else if isLoopback(server.Addr()) {
 		fmt.Println("[ENGINE] ingest auth: disabled (loopback bind only - fine for local demos)")
 	} else {
 		fmt.Println("[ENGINE] WARNING: non-loopback ingest WITHOUT a token: any host that reaches this port can inject events. Set -token or SF_INGEST_TOKEN.")
