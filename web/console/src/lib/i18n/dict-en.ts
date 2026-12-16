@@ -3797,6 +3797,11 @@ export const dictEn: Dict = {
       graphPath: "The alerts' path",
       kinds: { host: 'Host', user: 'User', rule: 'Rule', process: 'Process', destination: 'Destination' },
       outside: (n: number): string => (n === 1 ? '1 case alert is no longer in the live window.' : `${n} case alerts are no longer in the live window.`),
+      lookingUp: (n: number): string => (n === 1 ? 'Looking up 1 alert in the history…' : `Looking up ${n} alerts in the history…`),
+      orphans: (n: number): string =>
+        n === 1
+          ? 'The case cites 1 alert the engine no longer has (deleted or aged out of the store): neither its content nor its host can be checked.'
+          : `The case cites ${n} alerts the engine no longer has (deleted or aged out of the store): neither their content nor their hosts can be checked.`,
       noAlerts: 'The case has no alerts in the live window.',
       planChoose: 'Pick a plan for this case',
       planClassic: 'Evidence and chronology, in Response',

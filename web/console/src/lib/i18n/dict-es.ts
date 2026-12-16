@@ -3850,6 +3850,11 @@ export const dictEs = {
       graphPath: 'Camino de las alertas',
       kinds: { host: 'Equipo', user: 'Usuario', rule: 'Regla', process: 'Proceso', destination: 'Destino' },
       outside: (n: number): string => (n === 1 ? '1 alerta del caso ya no está en la ventana en vivo.' : `${n} alertas del caso ya no están en la ventana en vivo.`),
+      lookingUp: (n: number): string => (n === 1 ? 'Buscando 1 alerta en el histórico…' : `Buscando ${n} alertas en el histórico…`),
+      orphans: (n: number): string =>
+        n === 1
+          ? 'El caso cita 1 alerta que el motor ya no tiene (se borró o caducó del almacén): ni su contenido ni su equipo se pueden comprobar.'
+          : `El caso cita ${n} alertas que el motor ya no tiene (se borraron o caducaron del almacén): ni su contenido ni sus equipos se pueden comprobar.`,
       noAlerts: 'El caso no tiene alertas en la ventana en vivo.',
       planChoose: 'Elige un plan para este caso',
       planClassic: 'Evidencias y cronología, en Respuesta',
