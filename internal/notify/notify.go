@@ -335,13 +335,17 @@ func (w *worker) dropRemaining() {
 	}
 }
 
-// TestResult is the outcome of one channel's test message.
-type TestResult struct {
+// Result is the outcome of one channel's delivery outside the alert
+// queues: a test message or a Message.
+type Result struct {
 	Name  string `json:"name"`
 	Type  string `json:"type"`
 	OK    bool   `json:"ok"`
 	Error string `json:"error,omitempty"`
 }
+
+// TestResult is the outcome of one channel's test message.
+type TestResult = Result
 
 // testTimeout bounds the whole "Enviar prueba" round: the slowest
 // channel (SMTP with TLS and AUTH) fits, a wedged one answers as failed.

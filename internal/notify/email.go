@@ -75,8 +75,18 @@ func (e *Email) Deliver(ctx context.Context, a alert.Alert) error {
 	if err != nil {
 		return &deliveryError{err: err, retryable: false}
 	}
-	msg := e.buildMessage(a, body)
+	return e.send(ctx, e.buildMessage(a, body))
+}
 
+// DeliverMessage mails a Message: the title as the subject (after the
+// same prefix as an alert's), the text and the link as the body.
+func (e *Email) DeliverMessage(ctx context.Context, m Message) error {
+	return e.send(ctx, e.buildText(messageSubject(m), messageBody(m.Text, m.Link, maxChatRunes)))
+}
+
+// send runs one SMTP transaction for an already rendered message, under
+// the transport policy of the type comment.
+func (e *Email) send(ctx context.Context, msg []byte) error {
 	var d net.Dialer
 	conn, err := d.DialContext(ctx, "tcp", e.server)
 	if err != nil {
@@ -157,18 +167,35 @@ func (e *Email) Retryable(err error) bool { return isRetryable(err) }
 // be able to smuggle a second header into the message).
 func (e *Email) buildMessage(a alert.Alert, payload []byte) []byte {
 	var b strings.Builder
-	fmt.Fprintf(&b, "From: %s\r\n", e.from)
-	fmt.Fprintf(&b, "To: %s\r\n", strings.Join(e.to, ", "))
-	fmt.Fprintf(&b, "Subject: %s\r\n", mailSubject(a))
-	fmt.Fprintf(&b, "Date: %s\r\n", time.Now().UTC().Format(time.RFC1123Z))
+	e.writeHeaders(&b, mailSubject(a))
 	if a.ID != "" {
 		fmt.Fprintf(&b, "Message-ID: <%s@security-framework>\r\n", oneLine(a.ID))
 	}
+	e.writeBody(&b, renderMailBody(a, alertLink(e.link, a)))
+	return []byte(b.String())
+}
+
+// buildText renders a plain-text message with a subject that is
+// already header-safe (messageSubject).
+func (e *Email) buildText(subject, body string) []byte {
+	var b strings.Builder
+	e.writeHeaders(&b, subject)
+	e.writeBody(&b, body)
+	return []byte(b.String())
+}
+
+func (e *Email) writeHeaders(b *strings.Builder, subject string) {
+	fmt.Fprintf(b, "From: %s\r\n", e.from)
+	fmt.Fprintf(b, "To: %s\r\n", strings.Join(e.to, ", "))
+	fmt.Fprintf(b, "Subject: %s\r\n", subject)
+	fmt.Fprintf(b, "Date: %s\r\n", time.Now().UTC().Format(time.RFC1123Z))
+}
+
+func (e *Email) writeBody(b *strings.Builder, body string) {
 	b.WriteString("MIME-Version: 1.0\r\n")
 	b.WriteString("Content-Type: text/plain; charset=utf-8\r\n")
 	b.WriteString("Content-Transfer-Encoding: 8bit\r\n")
 	b.WriteString("\r\n")
-	b.WriteString(renderMailBody(a, alertLink(e.link, a)))
+	b.WriteString(body)
 	b.WriteString("\r\n")
-	return []byte(b.String())
 }
