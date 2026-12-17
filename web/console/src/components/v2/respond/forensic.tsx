@@ -10,6 +10,11 @@ import { formatDateTime, type SfAlert } from '@/lib/console-types'
 import { formatDuration } from '@/lib/fleet'
 import { buildForensicExport, forensicAnchor, forensicEventLine, type ForensicResult } from '@/lib/forensic'
 import { goDurationSeconds } from '@/lib/v2/respond-model'
+
+/** An offset before the trigger: tenths of a second under ten seconds (a burst lands within one), whole units above. */
+function offsetText(seconds: number, lang: 'es' | 'en'): string {
+  return seconds < 10 ? `${seconds.toFixed(1).replace('.', lang === 'es' ? ',' : '.')} s` : formatDuration(seconds)
+}
 import { download } from './parts'
 
 export type ForensicSlot = 'idle' | 'loading' | ForensicResult
@@ -104,7 +109,7 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
             const before = Number.isFinite(at) ? Math.max(0, (at - Date.parse(ev.timestamp)) / 1000) : NaN
             return (
               <li key={ev.id} data-trigger={trigger}>
-                <span className="v2-mono v2-for-offset">{trigger ? '0 s' : Number.isFinite(before) ? t.forBefore(formatDuration(before)) : '—'}</span>
+                <span className="v2-mono v2-for-offset">{trigger ? '0 s' : Number.isFinite(before) ? t.forBefore(offsetText(before, lang)) : '—'}</span>
                 <span className="v2-for-line">
                   {forensicEventLine(ev, lang)}
                   {trigger && <span className="v2-tag">{t.forTrigger}</span>}
