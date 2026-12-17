@@ -133,3 +133,46 @@ func alertHasTag(a alert.Alert, tag string) bool {
 	}
 	return false
 }
+
+func TestRunnerReportsSilentRulesThatFire(t *testing.T) {
+	rn := newTestRunner(t)
+	benign := &Scenario{
+		Name: "silencio", ID: "sim-runner-silent",
+		Description: "un evento benigno no dispara la regla de comsvcs",
+		Host:        "LAB-SIM-RUN-SILENT",
+		Silent:      []string{comsvcsRuleID},
+		Events: evs(&model.Event{Type: model.TypeProcessCreate, Process: &model.Process{PID: 4300, Name: "notepad.exe",
+			CommandLine: `notepad.exe C:\notes.txt`}}),
+	}
+	if err := benign.finalize(time.Now()); err != nil {
+		t.Fatalf("finalize: %v", err)
+	}
+	res, err := rn.Run(benign)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if !res.Satisfied() || len(res.Unexpected()) != 0 {
+		t.Fatalf("a quiet benign scenario must be satisfied, unexpected: %v", res.Unexpected())
+	}
+
+	noisy := &Scenario{
+		Name: "ruido", ID: "sim-runner-noisy",
+		Description: "la regla que debia callar salta: un falso positivo",
+		Host:        "LAB-SIM-RUN-NOISY",
+		Silent:      []string{comsvcsRuleID},
+		Events:      evs(comsvcsDump(4301)),
+	}
+	if err := noisy.finalize(time.Now()); err != nil {
+		t.Fatalf("finalize: %v", err)
+	}
+	res, err = rn.Run(noisy)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if res.Satisfied() {
+		t.Fatal("a silent rule that fired must fail the scenario")
+	}
+	if got := res.Unexpected(); len(got) != 1 || got[0] != comsvcsRuleID {
+		t.Fatalf("unexpected = %v, want [%s]", got, comsvcsRuleID)
+	}
+}

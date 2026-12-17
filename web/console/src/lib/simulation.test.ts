@@ -118,5 +118,7 @@ describe('run formatting', () => {
     const run: ScenarioRun = { run_id: 'r', started_at: 'x', status: 'completed', total: 10, detected: 8, missing: 1, catalog_errors: 1, errors: 0, duration_ms: 5, pass_rate: 0.8 }
     expect(detectedShare(run)).toBe('89 %')
     expect(detectedShare({ ...run, total: 1, detected: 0, catalog_errors: 1 })).toBe('—')
+    // a benign scenario that stayed quiet passes like a detection
+    expect(detectedShare({ ...run, total: 10, detected: 5, quiet: 3, catalog_errors: 0 })).toBe('80 %')
   })
 })

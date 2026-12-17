@@ -124,8 +124,14 @@ type Scenario struct {
 	Host string `yaml:"host"`
 	// User is the default account of the events (optional).
 	User string `yaml:"user,omitempty"`
-	// Expected lists the alerts that must fire. At least one.
+	// Expected lists the alerts that must fire.
 	Expected []Expected `yaml:"expected"`
+	// Silent lists rule or sequence IDs that must NOT fire: the benign
+	// twin of a detection (a cleanup job, an installer, a domain
+	// controller replicating). A scenario needs at least one expected
+	// alert or one silent rule; one with only silent rules is a benign
+	// scenario, the battery's check against false positives.
+	Silent []string `yaml:"silent,omitempty"`
 	// Events is the inert telemetry, in send order. At least one.
 	Events []Event `yaml:"events"`
 
@@ -258,8 +264,8 @@ func (s *Scenario) finalize(now time.Time) error {
 		return fmt.Errorf("sin description")
 	case !isSimHost(s.Host):
 		return fmt.Errorf("host %q invalido: debe empezar por %s", s.Host, HostPrefix)
-	case len(s.Expected) == 0:
-		return fmt.Errorf("sin expected: un escenario sin expectativas no valida nada")
+	case len(s.Expected) == 0 && len(s.Silent) == 0:
+		return fmt.Errorf("sin expected ni silent: un escenario sin expectativas no valida nada")
 	case len(s.Events) == 0:
 		return fmt.Errorf("sin events")
 	}
@@ -276,6 +282,23 @@ func (s *Scenario) finalize(now time.Time) error {
 			return fmt.Errorf("expected duplicado para la regla %s", e.RuleID)
 		}
 		seenExp[e.RuleID] = true
+	}
+	// a benign scenario exercises no technique: an empty list, never a
+	// JSON null the battery would have to guard against
+	if s.Attack == nil {
+		s.Attack = []string{}
+	}
+	seenSilent := map[string]bool{}
+	for i, id := range s.Silent {
+		switch {
+		case strings.TrimSpace(id) == "":
+			return fmt.Errorf("silent %d: vacio", i)
+		case seenExp[id]:
+			return fmt.Errorf("la regla %s no puede estar a la vez en expected y en silent", id)
+		case seenSilent[id]:
+			return fmt.Errorf("silent duplicado para la regla %s", id)
+		}
+		seenSilent[id] = true
 	}
 	base := now
 	for i := range s.Events {
@@ -365,6 +388,12 @@ func (c *Catalog) MissingExpectations(sc *Scenario) []string {
 	for _, e := range sc.Expected {
 		if !c.Has(e.RuleID) {
 			missing = append(missing, e.RuleID)
+		}
+	}
+	// a silent rule the engine does not have would pass for ever
+	for _, id := range sc.Silent {
+		if !c.Has(id) {
+			missing = append(missing, id)
 		}
 	}
 	return missing

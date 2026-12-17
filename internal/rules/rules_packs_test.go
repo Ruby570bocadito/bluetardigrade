@@ -167,8 +167,48 @@ func TestLolbasPack(t *testing.T) {
 		},
 		{
 			name:    "forfiles.exe",
-			cmdline: `forfiles.exe /p c:\windows\system32 /m notepad.exe /c cmd /c echo x`,
+			cmdline: `forfiles.exe /p c:\windows\system32 /m notepad.exe /c calc.exe`,
 			wantHit: "Ejecucion indirecta con forfiles",
+		},
+		{
+			name:    "forfiles.exe",
+			cmdline: `forfiles.exe /p C:\Windows\System32 /m cmd.exe /c "cmd /c whoami"`,
+			wantHit: "Ejecucion indirecta con forfiles",
+		},
+		{
+			name:    "forfiles.exe",
+			cmdline: `forfiles /p C:\Logs /m *.log /d -30 /c "cmd /c del @path"`,
+			wantHit: "",
+		},
+		{
+			name:    "forfiles.exe",
+			cmdline: `forfiles /p C:\Reports /m *.csv /c "cmd /c echo @file"`,
+			wantHit: "",
+		},
+		{
+			name:    "installutil.exe",
+			cmdline: `InstallUtil.exe /u "C:\Program Files\Contoso\Agent\ContosoService.exe"`,
+			wantHit: "",
+		},
+		{
+			name:    "installutil.exe",
+			cmdline: `InstallUtil.exe /LogFile="C:\Program Files\Contoso\Agent\install.log" "C:\Program Files\Contoso\Agent\ContosoService.exe"`,
+			wantHit: "",
+		},
+		{
+			name:    "installutil.exe",
+			cmdline: `InstallUtil.exe /logtoconsole=false /U C:\Users\Public\p.dll`,
+			wantHit: "Ejecucion evasiva con InstallUtil",
+		},
+		{
+			name:    "cmstp.exe",
+			cmdline: `cmstp.exe /au C:\Users\ana\AppData\Local\Temp\corp.inf`,
+			wantHit: "Perfil INF ejecutado con CMSTP",
+		},
+		{
+			name:    "cmstp.exe",
+			cmdline: `cmstp.exe /s \\fs01\profiles\vpn-corp.inf`,
+			wantHit: "",
 		},
 		{
 			name:    "wscript.exe",

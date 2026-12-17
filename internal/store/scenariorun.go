@@ -44,6 +44,20 @@ func (s *Store) migrateScenarioRuns() error {
 	if _, err := s.db.Exec(scenarioRunsSchema); err != nil {
 		return fmt.Errorf("store: scenario runs schema: %w", err)
 	}
+	// quiet/noisy arrived with benign scenarios; older rows had neither
+	s.wmu.Lock()
+	defer s.wmu.Unlock()
+	for _, col := range []string{"quiet", "noisy"} {
+		has, err := hasColumn(s.w, "scenario_runs", col)
+		if err != nil {
+			return fmt.Errorf("store: inspect scenario_runs: %w", err)
+		}
+		if !has {
+			if _, err := s.w.Exec(`ALTER TABLE scenario_runs ADD COLUMN ` + col + ` INTEGER NOT NULL DEFAULT 0`); err != nil {
+				return fmt.Errorf("store: add scenario_runs.%s: %w", col, err)
+			}
+		}
+	}
 	return nil
 }
 
@@ -65,16 +79,17 @@ func (s *Store) SaveScenarioRun(r *scenrun.Run) error {
 		return fmt.Errorf("store: scenario run begin: %w", err)
 	}
 	if _, err := tx.Exec(`INSERT INTO scenario_runs
-                (run_id, started_at, finished_at, total, detected, missing, catalog_errors, errors, duration_ms, pass_rate, results)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (run_id, started_at, finished_at, total, detected, missing, quiet, noisy, catalog_errors, errors, duration_ms, pass_rate, results)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(run_id) DO UPDATE SET
                         finished_at = excluded.finished_at, total = excluded.total,
                         detected = excluded.detected, missing = excluded.missing,
+                        quiet = excluded.quiet, noisy = excluded.noisy,
                         catalog_errors = excluded.catalog_errors, errors = excluded.errors,
                         duration_ms = excluded.duration_ms, pass_rate = excluded.pass_rate,
                         results = excluded.results`,
 		r.ID, r.StartedAt.UnixNano(), finishedAt,
-		r.Total, r.Detected, r.Missing, r.CatalogErr, r.Errors,
+		r.Total, r.Detected, r.Missing, r.Quiet, r.Noisy, r.CatalogErr, r.Errors,
 		r.DurationMS, r.PassRate, string(results)); err != nil {
 		tx.Rollback()
 		return fmt.Errorf("store: scenario run upsert: %w", err)
@@ -98,7 +113,7 @@ func (s *Store) LoadScenarioRuns(limit int) ([]scenrun.Run, error) {
 		limit = 20
 	}
 	rows, err := s.db.Query(`SELECT run_id, started_at, finished_at, total, detected, missing,
-                catalog_errors, errors, duration_ms, pass_rate
+                quiet, noisy, catalog_errors, errors, duration_ms, pass_rate
                 FROM scenario_runs ORDER BY started_at DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, fmt.Errorf("store: scenario runs query: %w", err)
@@ -123,12 +138,12 @@ func (s *Store) LoadScenarioRuns(limit int) ([]scenrun.Run, error) {
 func (s *Store) LoadScenarioRun(id string) (*scenrun.Run, error) {
 	var resultsJSON string
 	row := s.db.QueryRow(`SELECT run_id, started_at, finished_at, total, detected, missing,
-                catalog_errors, errors, duration_ms, pass_rate, results
+                quiet, noisy, catalog_errors, errors, duration_ms, pass_rate, results
                 FROM scenario_runs WHERE run_id = ?`, id)
 	r := &scenrun.Run{}
 	var startedAt, finishedAt sql.NullInt64
 	if err := row.Scan(&r.ID, &startedAt, &finishedAt, &r.Total, &r.Detected, &r.Missing,
-		&r.CatalogErr, &r.Errors, &r.DurationMS, &r.PassRate, &resultsJSON); err != nil {
+		&r.Quiet, &r.Noisy, &r.CatalogErr, &r.Errors, &r.DurationMS, &r.PassRate, &resultsJSON); err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
@@ -150,7 +165,7 @@ func scanRunSummary(sc scanner) (*scenrun.Run, error) {
 	r := &scenrun.Run{}
 	var startedAt, finishedAt sql.NullInt64
 	if err := sc.Scan(&r.ID, &startedAt, &finishedAt, &r.Total, &r.Detected, &r.Missing,
-		&r.CatalogErr, &r.Errors, &r.DurationMS, &r.PassRate); err != nil {
+		&r.Quiet, &r.Noisy, &r.CatalogErr, &r.Errors, &r.DurationMS, &r.PassRate); err != nil {
 		return nil, fmt.Errorf("store: scenario run row: %w", err)
 	}
 	return finishRun(r, startedAt, finishedAt, nil)

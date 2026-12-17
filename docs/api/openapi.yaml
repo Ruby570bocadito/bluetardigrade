@@ -4993,9 +4993,14 @@ components:
           description: how many inert events the replay sends
         expected:
           type: array
-          description: alerts that MUST fire for the scenario to pass
+          description: alerts that MUST fire for the scenario to pass (empty for a benign scenario)
           items:
             $ref: '#/components/schemas/ScenarioExpected'
+        silent:
+          type: array
+          description: rule or sequence ids that must NOT fire on the scenario's telemetry (benign twins); absent when there are none
+          items:
+            type: string
         origin:
           type: string
           description: file the scenario was loaded from
@@ -5022,7 +5027,7 @@ components:
           description: per-scenario wait before an expectation is declared missing (clamped to 1000..30000; default 10000)
     ScenarioRun:
       type: object
-      required: [run_id, started_at, status, total, detected, missing, catalog_errors, errors, duration_ms, pass_rate]
+      required: [run_id, started_at, status, total, detected, missing, quiet, noisy, catalog_errors, errors, duration_ms, pass_rate]
       properties:
         run_id:
           type: string
@@ -5044,6 +5049,12 @@ components:
           type: integer
         missing:
           type: integer
+        quiet:
+          type: integer
+          description: benign scenarios whose silent rules all stayed quiet
+        noisy:
+          type: integer
+          description: scenarios where a silent rule fired (a false positive)
         catalog_errors:
           type: integer
           description: scenarios whose expectations name detections the engine does not have (authoring bug, not a detection failure)
@@ -5055,7 +5066,7 @@ components:
         pass_rate:
           type: number
           format: float
-          description: detected / total in 0..1 (the trend-graph series)
+          description: (detected + quiet) / total in 0..1 (the trend-graph series)
         results:
           type: array
           description: per-scenario outcomes; the history list omits them, the detail endpoint serves them
@@ -5075,7 +5086,7 @@ components:
             type: string
         status:
           type: string
-          enum: [detected, missing, catalog, error]
+          enum: [detected, quiet, noisy, missing, catalog, error]
         host:
           type: string
           description: the scenario's synthetic host (LAB-SIM-...)
@@ -5089,6 +5100,11 @@ components:
           description: expectations that did not reach their minimum (status missing)
           items:
             $ref: '#/components/schemas/ScenarioMissingExpectation'
+        unexpected:
+          type: array
+          description: silent rules that fired on the scenario's benign telemetry (status noisy)
+          items:
+            $ref: '#/components/schemas/ScenarioUnexpectedAlert'
         untagged:
           type: integer
           description: alerts raised without the simulation tag (an anomaly; always 0 in a healthy pipeline)
@@ -5103,6 +5119,14 @@ components:
           type: string
         expected:
           type: integer
+        fired:
+          type: integer
+    ScenarioUnexpectedAlert:
+      type: object
+      required: [rule, fired]
+      properties:
+        rule:
+          type: string
         fired:
           type: integer
     RespondKillRequest:

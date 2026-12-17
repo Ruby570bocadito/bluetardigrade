@@ -83,6 +83,15 @@ func TestWEFPackAttackCases(t *testing.T) {
 		assertWEFExactlyFired(t, e, ev, []string{"Replicacion DCSUAPI desde cuenta no-maquina (DCSync)"})
 	})
 
+	t.Run("dcsync by a user account still fires without the machine flag", func(t *testing.T) {
+		ev := winEvent(t, `CORP\mallory`, map[string]string{
+			"win_event_id":      "4662",
+			"win_object_server": "DS",
+			"win_property":      "{1131f6ad-4c08-4eab-a6d3-9e5a6b0e3c5c}",
+		})
+		assertWEFExactlyFired(t, e, ev, []string{"Replicacion DCSUAPI desde cuenta no-maquina (DCSync)"})
+	})
+
 	t.Run("kerberoasting rc4 ticket", func(t *testing.T) {
 		ev := winEvent(t, `CORP\jsmith`, map[string]string{
 			"win_event_id":          "4769",
@@ -157,6 +166,26 @@ func TestWEFPackBenignCases(t *testing.T) {
 			"win_subject_is_machine": "true",
 		})
 		assertWEFPackQuiet(t, e, ev)
+	})
+
+	t.Run("dc replication stays quiet even when the transport omits the machine flag", func(t *testing.T) {
+		ev := winEvent(t, `CORP\LAB-DC-02$`, map[string]string{
+			"win_event_id":      "4662",
+			"win_object_server": "DS",
+			"win_property":      "{1131f6ad-4c08-4eab-a6d3-9e5a6b0e3c5c}",
+		})
+		assertWEFPackQuiet(t, e, ev)
+	})
+
+	t.Run("rc4 for a machine or gMSA account, or krbtgt, is not kerberoastable", func(t *testing.T) {
+		for _, service := range []string{"SVC_SQL$", "LAB-FS-01$", "krbtgt"} {
+			ev := winEvent(t, `CORP\jsmith`, map[string]string{
+				"win_event_id":          "4769",
+				"win_service":           service,
+				"win_ticket_encryption": "0x17",
+			})
+			assertWEFPackQuiet(t, e, ev)
+		}
 	})
 
 	t.Run("aes ticket is not a kerberoastable request", func(t *testing.T) {

@@ -36,6 +36,32 @@
   enabled: true
 
 # T1003 - LaZagne: cross-application password harvesting
+
+# T1003.001 - Mimikatz by its process name, for telemetry without a
+# command line (4688 without command-line auditing, sensors that drop
+# it). With a command line the rule above also fires.
+- name: "Proceso con nombre de Mimikatz"
+  id: "f8f39d89-bad2-4b39-b9ac-ce7289ea75a1"
+  description: >
+    Detecta un proceso llamado como los ejecutables de Mimikatz
+    (mimikatz.exe, mimilove.exe). Cubre la telemetria que llega sin
+    linea de comandos, donde la regla por subcomandos no puede ver
+    nada. Un binario renombrado no dispara esta regla: para eso estan
+    las marcas de la linea de comandos y la del acceso a LSASS.
+  severity: critical
+  event_type: process.create
+  conditions:
+    - field: process.name
+      operator: iin
+      value: ["mimikatz.exe", "mimilove.exe"]
+  actions:
+    - type: alert
+      config:
+        message: "Proceso con nombre de Mimikatz en {host} por {user}"
+        notify: "true"
+  tags: ["attack.t1003.001", "attack.credential-access"]
+  enabled: true
+
 - name: "Cosecha de contrasenas con LaZagne"
   id: "a1b2c3d4-0002-4a02-9e02-020202020202"
   description: >

@@ -38,8 +38,8 @@ func loadTestEngine(t *testing.T) *Engine {
 	if err != nil {
 		t.Fatalf("LoadDir: %v", err)
 	}
-	if e.Count() != 125 {
-		t.Fatalf("expected 125 shipped rules (23 seeded + 26 process pack + 6 file staging + 14 SOC + 6 phishing + 39 coverage pack + 5 AD endpoint pack + 4 AD WEF pack + 2 interpreter wrappers), got %d", e.Count())
+	if e.Count() != 132 {
+		t.Fatalf("expected 132 shipped rules (23 seeded + 26 process pack + 6 file staging + 14 SOC + 6 phishing + 39 coverage pack + 5 AD endpoint pack + 4 AD WEF pack + 2 interpreter wrappers + 7 of the December 2026 detection round: Mimikatz by name, Startup shortcut, Winlogon, policy Run key, injection, Add-MpPreference, CMSTP), got %d", e.Count())
 	}
 	return e
 }

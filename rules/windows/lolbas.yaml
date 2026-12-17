@@ -70,14 +70,17 @@
   tags: ["attack.t1218.011", "attack.defense-evasion"]
   enabled: true
 
-# T1218.001 - InstallUtil code execution via uninstall flag
+# T1218.004 - InstallUtil code execution: the bypass flags or a payload
+# outside the install folders
 - name: "Ejecucion evasiva con InstallUtil"
   id: "b2c3d4e5-0003-4b03-9e03-030303030303"
   description: >
-    Detecta InstallUtil con las banderas de bypass clsicas
-    (/U=desinstalacion, /LogFile=, bandera de log). El binario firmado
-    compila y ejecuta ensamblados .NET bajo un proceso legitimo,
-    tecnica preferida para saltar listas blancas de aplicacion.
+    Detecta InstallUtil con las senales del bypass: un /LogFile= vacio,
+    /LogToConsole=false o un ensamblado en una carpeta escribible por
+    el usuario (Users, ProgramData, Temp). El binario firmado carga y
+    ejecuta ensamblados .NET bajo un proceso legitimo para saltar las
+    listas blancas. Instalar o desinstalar (/u) un servicio de Program
+    Files con su propio log es administracion normal y no dispara.
   severity: high
   event_type: process.create
   conditions:
@@ -86,23 +89,26 @@
       value: "installutil.exe"
     - field: process.command_line
       operator: regex
-      value: '(?i)/logfile=|/u(ninstall)?\s|/enabledirenterop'
+      value: '(?i)/logfile=(""|\s|$)|/logtoconsole=false|\\(users|programdata|perflogs|windows\\temp)\\'
   actions:
     - type: alert
       config:
         message: "InstallUtil con banderas de bypass en {host}"
         notify: "true"
-  tags: ["attack.t1218.001", "attack.defense-evasion"]
+  tags: ["attack.t1218.004", "attack.defense-evasion"]
   enabled: true
 
 # T1202 - forfiles as an indirect command executor
 - name: "Ejecucion indirecta con forfiles"
   id: "b2c3d4e5-0004-4b04-9e04-040404040404"
   description: >
-    Detecta forfiles lanzando cmd o powershell via /p y /c. El abuso
-    estandar usa forfiles como lanzador indirecto: los productos de
-    lista blanca ven forfiles.exe firmado y el comando real viaja en
-    /c. Un forfiles legitimo no lanza interpretes.
+    Detecta forfiles como lanzador indirecto: en /c ejecuta un
+    interprete (powershell, wscript, mshta, rundll32...), un ejecutable
+    o un cmd que a su vez lanza uno de ellos o una herramienta de
+    reconocimiento (whoami, net, nltest...). Los productos de lista
+    blanca ven forfiles.exe firmado y el comando real viaja en /c. Las
+    limpiezas programadas (/c "cmd /c del @path", echo @file) no
+    disparan.
   severity: high
   event_type: process.create
   conditions:
@@ -111,7 +117,7 @@
       value: "forfiles.exe"
     - field: process.command_line
       operator: regex
-      value: '(?i)/c\s+"?(cmd|powershell|wscript|cscript|mshta)'
+      value: '(?i)/c\s+"?((powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin)\b|cmd(\.exe)?\s+/[ck]\s+"?(powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin|curl|start|whoami|net1?|nltest|systeminfo|ipconfig|tasklist|reg|schtasks|sc|wmic|vssadmin|bcdedit)\b|([^c"\s/][^"\s]*|c[^m"\s][^"\s]*|cm[^d"\s][^"\s]*)\.(exe|scr|hta|vbs|js|ps1|bat)\b)'
   actions:
     - type: alert
       config:
@@ -293,4 +299,32 @@
         message: "Interprete encubierto lanzado por un binario con nombre propio en {host} por {user} (ver el padre en el detalle del evento)"
         notify: "true"
   tags: ["attack.t1059", "attack.t1036.005", "attack.defense-evasion"]
+  enabled: true
+
+# T1218.003 - CMSTP: a signed binary that runs the commands of an INF
+# profile, also abused to bypass UAC. Installing a VPN profile from an
+# admin share stays silent; /au or an INF from a user-writable folder
+# is the abuse.
+- name: "Perfil INF ejecutado con CMSTP"
+  id: "4baf312c-0d7c-4f72-b272-26fd900e6579"
+  description: >
+    Detecta cmstp.exe instalando un perfil INF con /au (instalacion para
+    todos los usuarios, la via del bypass de UAC) o desde una carpeta
+    escribible por el usuario. El INF puede ejecutar comandos o cargar
+    scriptlets remotos bajo un binario firmado de Microsoft.
+  severity: high
+  event_type: process.create
+  conditions:
+    - field: process.name
+      operator: ieq
+      value: "cmstp.exe"
+    - field: process.command_line
+      operator: regex
+      value: '(?i)/au\b|\\(users|programdata|perflogs|windows\\temp)\\[^"]*\.inf'
+  actions:
+    - type: alert
+      config:
+        message: "CMSTP ejecutando un perfil INF sospechoso en {host} por {user}"
+        notify: "true"
+  tags: ["attack.t1218.003", "attack.defense-evasion"]
   enabled: true

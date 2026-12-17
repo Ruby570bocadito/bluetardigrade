@@ -15,7 +15,7 @@ web command center, in Spanish or English. Named after the most resilient animal
 [![Go](https://img.shields.io/badge/engine-Go%201.26-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Rust](https://img.shields.io/badge/sensor-Rust%20%2B%20ETW-DEA584?logo=rust&logoColor=white)](sensor/)
 [![Next.js](https://img.shields.io/badge/console-Next.js-000000?logo=nextdotjs&logoColor=white)](web/console/)
-[![ATT&CK](https://img.shields.io/badge/rules-125%20·%20MITRE%20ATT%26CK-d03b3b)](rules/)
+[![ATT&CK](https://img.shields.io/badge/rules-132%20·%20MITRE%20ATT%26CK-d03b3b)](rules/)
 
 [Features](#what-you-get) · [**Quickstart**](#quickstart) · [The console](#the-console) · [Notifications](#notifications) · [Phone](#on-your-phone) · [Security](#security-model) · [Architecture](#architecture) · [Docs](#documentation) · [**Guía en español**](docs/GUIA-INICIO.md)
 
@@ -45,7 +45,7 @@ wall monitor.
 <td width="50%" valign="top">
 
 ### Detect
-- **125 YAML rules** across 13 of the 14 ATT&CK tactics: initial access,
+- **132 YAML rules** across 13 of the 14 ATT&CK tactics: initial access,
   LOLBAS, privilege escalation, credential access, lateral movement,
   collection, exfiltration, ransomware, hack tools, phishing and Active
   Directory attacks (DCSync, Kerberoasting, privileged groups).

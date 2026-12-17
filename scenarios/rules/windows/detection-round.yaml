@@ -1,0 +1,137 @@
+# Escenarios de la ronda de deteccion de diciembre de 2026: uno por cada
+# regla nueva, con la telemetria que la regla debe ver. Telemetria
+# sintetica e inerte: nada se ejecuta en ningun equipo.
+
+- name: Mimikatz sin linea de comandos (sintetico)
+  id: sim-round-mimikatz-name
+  description: 'Proceso sintetico llamado mimikatz.exe que llega sin linea de comandos, como un 4688 sin auditoria
+    de la linea de comandos (T1003.001). Telemetria inerte; nada se ejecuta en ningun equipo.'
+  attack:
+  - t1003.001
+  host: LAB-SIM-ROUND-MIMI
+  user: CORP\sim
+  expected:
+  - rule: f8f39d89-bad2-4b39-b9ac-ce7289ea75a1
+  events:
+  - type: process.create
+    user: CORP\sim
+    process:
+      pid: 5101
+      name: mimikatz.exe
+      image: C:\Users\Public\mimikatz.exe
+- name: Acceso directo en la carpeta de Inicio (sintetico)
+  id: sim-round-startup-shortcut
+  description: 'Escritura sintetica de un .lnk en la carpeta de Inicio del usuario (T1547.001): contexto de baja
+    severidad, no una alarma. Telemetria inerte; nada se ejecuta en ningun equipo.'
+  attack:
+  - t1547.001
+  host: LAB-SIM-ROUND-LNK
+  user: CORP\sim
+  expected:
+  - rule: a057b170-fb4d-4c61-9c79-87e5bd820257
+  events:
+  - type: file.write
+    user: CORP\sim
+    process:
+      pid: 5102
+      name: upd.exe
+    file:
+      path: C:\Users\sim\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\upd.lnk
+- name: Shell de Winlogon cambiado (sintetico)
+  id: sim-round-winlogon-shell
+  description: 'Escritura sintetica del valor Shell de Winlogon con un ejecutable anadido tras explorer.exe
+    (T1547.004). Telemetria inerte; nada se ejecuta en ningun equipo.'
+  attack:
+  - t1547.004
+  host: LAB-SIM-ROUND-WINLOGON
+  user: CORP\sim
+  expected:
+  - rule: e2847976-7dcf-417d-8ed5-bcf9240ff1c0
+  events:
+  - type: registry.set
+    user: CORP\sim
+    process:
+      pid: 5103
+      name: reg.exe
+    registry:
+      key: HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon
+      operation: SetValue
+      value_name: Shell
+      value: explorer.exe, C:\Users\Public\upd.exe
+- name: Clave Run de directivas del Explorador (sintetico)
+  id: sim-round-policy-run
+  description: 'Escritura sintetica de un valor en ...\Policies\Explorer\Run (T1547.001), el arranque automatico
+    que la regla de Run no ve. Telemetria inerte; nada se ejecuta en ningun equipo.'
+  attack:
+  - t1547.001
+  host: LAB-SIM-ROUND-POLRUN
+  user: CORP\sim
+  expected:
+  - rule: 6b96909b-2a8c-4d12-b21a-8a0e42901cd9
+  events:
+  - type: registry.set
+    user: CORP\sim
+    process:
+      pid: 5104
+      name: upd.exe
+    registry:
+      key: HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run
+      operation: SetValue
+      value_name: upd
+      value: C:\Users\Public\upd.exe
+- name: Inyeccion en explorer desde Temp (sintetico)
+  id: sim-round-injection
+  description: 'Acceso sintetico de un ejecutable de la carpeta Temp a explorer.exe con permisos para escribir su
+    memoria y crear un hilo (T1055). Telemetria inerte; nada se ejecuta en ningun equipo.'
+  attack:
+  - t1055
+  host: LAB-SIM-ROUND-INJECT
+  user: CORP\sim
+  expected:
+  - rule: 426d0110-cf4e-4a04-b3fc-b8db4315d25c
+  events:
+  - type: process.access
+    user: CORP\sim
+    process:
+      pid: 5105
+      name: loader.exe
+      image: C:\Users\sim\AppData\Local\Temp\loader.exe
+    target:
+      pid: 3100
+      name: explorer.exe
+    access:
+      granted_access: '0x1fffff'
+- name: Exclusion de Defender con Add-MpPreference (sintetico)
+  id: sim-round-add-mppreference
+  description: 'Invocacion sintetica de Add-MpPreference anadiendo una ruta a las exclusiones de Defender
+    (T1562.001). Telemetria inerte; nada se ejecuta en ningun equipo.'
+  attack:
+  - t1562.001
+  host: LAB-SIM-ROUND-MPPREF
+  user: CORP\sim
+  expected:
+  - rule: bfd8eacc-4502-420f-bde3-aa6e00455896
+  events:
+  - type: process.create
+    user: CORP\sim
+    process:
+      pid: 5106
+      name: powershell.exe
+      command_line: powershell.exe -c "Add-MpPreference -ExclusionPath C:\Users\Public"
+- name: Perfil INF con CMSTP (sintetico)
+  id: sim-round-cmstp
+  description: 'Invocacion sintetica de cmstp.exe instalando con /au un perfil INF de la carpeta Temp del usuario
+    (T1218.003). Telemetria inerte; nada se ejecuta en ningun equipo.'
+  attack:
+  - t1218.003
+  host: LAB-SIM-ROUND-CMSTP
+  user: CORP\sim
+  expected:
+  - rule: 4baf312c-0d7c-4f72-b272-26fd900e6579
+  events:
+  - type: process.create
+    user: CORP\sim
+    process:
+      pid: 5107
+      name: cmstp.exe
+      command_line: cmstp.exe /au C:\Users\sim\AppData\Local\Temp\corp.inf

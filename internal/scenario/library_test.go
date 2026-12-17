@@ -74,12 +74,19 @@ func TestScenarioLibraryDetects(t *testing.T) {
 			if err != nil {
 				t.Fatalf("replay: %v", err)
 			}
-			if !res.Satisfied() {
+			if missing := res.Missing(); len(missing) > 0 {
 				var parts []string
-				for _, e := range res.Missing() {
+				for _, e := range missing {
 					parts = append(parts, fmt.Sprintf("%s (min %d, fired %d)", e.RuleID, e.MinOrDefault(), res.Fired[e.RuleID]))
 				}
 				t.Fatalf("the scenario no longer detects: %s", strings.Join(parts, "; "))
+			}
+			if noisy := res.Unexpected(); len(noisy) > 0 {
+				var parts []string
+				for _, id := range noisy {
+					parts = append(parts, fmt.Sprintf("%s (fired %d)", id, res.Fired[id]))
+				}
+				t.Fatalf("a rule fired on benign telemetry: %s", strings.Join(parts, "; "))
 			}
 			for _, a := range res.Alerts {
 				if !alertHasTag(a, alert.SimulationTag) {

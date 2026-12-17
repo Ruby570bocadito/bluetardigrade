@@ -216,21 +216,32 @@ export function skeletonEvent(rule: Pick<RuleMeta, 'event_type' | 'conditions'>)
 
 // ---------- from a search to a rule ----------
 
-/** A rule id from its name: lowercase ASCII words joined by dashes. */
-export function ruleIdFrom(name: string): string {
-  const id = name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
-    .replace(/-+$/, '')
-  return id || 'regla-nueva'
+/** A rule id like the shipped ones: a random UUID, which renaming the rule never changes. */
+export function newRuleId(): string {
+  // randomUUID exists only in secure contexts; a console served over
+  // plain HTTP to the network still has getRandomValues
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
 export type DraftCondition = { field: string; operator: string; value: string | number }
 export type DraftRule = { conditions: DraftCondition[]; eventType: string; skipped: QueryToken[] }
+
+// Engine fields the query bar has no key for, written as the rule files
+// write them (process.name:mimikatz.exe), and how each one compares.
+const ENGINE_FIELDS: Record<string, 'eq' | 'contains' | 'number'> = {
+  'process.name': 'eq', 'process.command_line': 'contains', 'process.image': 'contains',
+  'file.path': 'contains', 'file.extension': 'eq',
+  'registry.key': 'contains', 'registry.value_name': 'eq', 'registry.value': 'contains',
+  'network.destination_ip': 'eq', 'network.destination_port': 'number', 'network.domain': 'contains',
+  'target.name': 'eq', 'access.granted_access': 'eq', 'enrichment.parent_name': 'eq',
+}
+// a word followed by a colon, not a drive (C:\) nor a URL (https://)
+const FIELD_PREFIX = /^([A-Za-zÁÉÍÓÚáéíóúÑñ_][\w.ÁÉÍÓÚáéíóúÑñ-]*):(?![\\/])(.+)$/
 
 const KIND_TYPE: Record<string, string> = {
   proceso: 'process.create', process: 'process.create', red: 'network.connect', network: 'network.connect', dns: 'dns.query',
@@ -282,7 +293,24 @@ export function draftFromTokens(tokens: readonly QueryToken[], fallbackType: str
         } else conditions.push({ field: 'network.destination_ip', operator: 'eq', value: t.value })
         break
       }
-      case null: has('process.command_line', t); break
+      case null: {
+        const m = FIELD_PREFIX.exec(t.value)
+        if (!m) {
+          has('process.command_line', t)
+          break
+        }
+        const kind = ENGINE_FIELDS[m[1].toLowerCase()]
+        const field = m[1].toLowerCase()
+        const value = m[2]
+        if (!kind) skipped.push(t) // an unknown field is reported, never searched as text
+        else if (kind === 'eq') conditions.push({ field, operator: t.negate ? 'ineq' : 'ieq', value })
+        else if (kind === 'number') {
+          if (/^\d+$/.test(value)) conditions.push({ field, operator: t.negate ? 'neq' : 'eq', value: Number(value) })
+          else skipped.push(t)
+        } else if (t.negate) skipped.push(t)
+        else conditions.push({ field, operator: 'icontains', value })
+        break
+      }
       default: skipped.push(t) // pid, hash
     }
   }

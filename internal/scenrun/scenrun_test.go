@@ -383,3 +383,16 @@ func TestRunIDsMatchWireContract(t *testing.T) {
 		}
 	}
 }
+
+func TestSummaryCountsQuietAsPassingAndNoisyAsFailing(t *testing.T) {
+	r := &Run{Results: []ScenarioResult{
+		{Status: StatusDetected}, {Status: StatusQuiet}, {Status: StatusNoisy}, {Status: StatusMissing},
+	}}
+	r.summary()
+	if r.Detected != 1 || r.Quiet != 1 || r.Noisy != 1 || r.Missing != 1 {
+		t.Fatalf("counters = %+v", r)
+	}
+	if r.PassRate != 0.5 {
+		t.Fatalf("pass rate = %v, want 0.5 (detected + quiet over total)", r.PassRate)
+	}
+}

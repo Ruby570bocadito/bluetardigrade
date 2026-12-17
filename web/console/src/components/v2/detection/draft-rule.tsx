@@ -10,7 +10,7 @@ import { Check, Copy } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { Severity, SfEvent } from '@/lib/console-types'
 import { ATTACK_TACTICS, type TacticSlug } from '@/lib/soc-metrics'
-import { draftFromTokens, draftYaml, parseTechniques, ruleIdFrom } from '@/lib/v2/detection-model'
+import { draftFromTokens, draftYaml, newRuleId, parseTechniques } from '@/lib/v2/detection-model'
 import { filterEvents, formatQuery, formatToken, parseQuery } from '@/lib/v2/investigate-model'
 import { QueryBar } from '../investigate/query-bar'
 
@@ -27,12 +27,14 @@ export function DraftRule({ q, onQ, events, onNotice }: { q: string; onQ: (q: st
   const [techniques, setTechniques] = useState('')
   const [tactic, setTactic] = useState<TacticSlug | ''>('')
   const [copied, setCopied] = useState(false)
+  // one id per draft, like the shipped rules: renaming does not change it
+  const [ruleId] = useState(newRuleId)
 
   const draft = useMemo(() => draftFromTokens(tokens, 'process.create'), [tokens])
   const matches = useMemo(() => (tokens.length ? filterEvents(events, tokens).length : 0), [events, tokens])
   const title = name.trim() || t.draftNamePlaceholder
   const yaml = draftYaml(draft, {
-    id: ruleIdFrom(title),
+    id: ruleId,
     name: title,
     description: description.trim(),
     severity,

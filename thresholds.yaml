@@ -46,7 +46,8 @@
   event_type: file.write
   conditions:
     - field: file.path
-      operator: startswith
+      # Windows paths come in any casing (c:\users\public\ from some writers)
+      operator: istartswith
       value: "C:\\Users\\Public\\"
   threshold:
     count: 50

@@ -3139,8 +3139,10 @@ h3.v2-eyebrow { margin: 0; font-weight: 500; }
 }
 .v2-battery-list li { display: grid; gap: 2px; }
 .v2-battery-results li { --bc: var(--v2-text-3); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
-.v2-battery-results li[data-status="detected"] { --bc: var(--v2-ok); }
-.v2-battery-results li[data-status="missing"] { --bc: var(--v2-danger); }
+.v2-battery-results li[data-status="detected"],
+.v2-battery-results li[data-status="quiet"] { --bc: var(--v2-ok); }
+.v2-battery-results li[data-status="missing"],
+.v2-battery-results li[data-status="noisy"] { --bc: var(--v2-danger); }
 .v2-battery-results li[data-status="catalog"],
 .v2-battery-results li[data-status="error"] { --bc: var(--v2-accent); }
 .v2-battery-status {

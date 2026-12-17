@@ -81,7 +81,9 @@ func TestStartupUsesCanonicalPathWithoutExtensionMetadata(t *testing.T) {
 		path, ext string
 		want      bool
 	}{
-		{`C:\Users\ana\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\launch.LNK`, "", true},
+		// shortcuts go to the low rule (installers create them too)
+		{`C:\Users\ana\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\launch.LNK`, "", false},
+		{`C:\Users\ana\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\launch.VBS`, "", true},
 		{`C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\launch.exe`, ".exe", true},
 		{`C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\launch.ps1`, "txt", true},
 		{`C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\readme.txt`, "exe", false},
@@ -120,4 +122,21 @@ func TestOfficeParentAlarmSurvivesPartialTelemetry(t *testing.T) {
 		}
 	}
 	t.Fatalf("Office parent detection missed after file telemetry: %v", child.Enrichment)
+}
+
+func TestStartupShortcutIsLowContext(t *testing.T) {
+	e := loadTestEngine(t)
+	ev := testEvent("DropboxInstaller.exe", "")
+	ev.Type = model.TypeFileWrite
+	ev.File = &model.File{Path: `C:\Users\ana\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Dropbox.lnk`}
+	var ids []string
+	for _, h := range e.Evaluate(ev) {
+		ids = append(ids, h.Rule.ID)
+		if h.Rule.ID == "a057b170-fb4d-4c61-9c79-87e5bd820257" && h.Rule.Severity != SevLow {
+			t.Fatalf("the shortcut rule must stay low, got %s", h.Rule.Severity)
+		}
+	}
+	if len(ids) != 1 || ids[0] != "a057b170-fb4d-4c61-9c79-87e5bd820257" {
+		t.Fatalf("a Startup shortcut must raise only the low shortcut rule, got %v", ids)
+	}
 }

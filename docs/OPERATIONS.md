@@ -1126,13 +1126,30 @@ rules. The console exposes it in **Detección -> Probador**.
 
 ### Detection validation (synthetic scenarios)
 
-The `scenarios/` directory ships a detection-validation library (one
-inert, synthetic scenario per shipped rule and per kill-chain, 127
-total). A scenario is a YAML file listing events in the exact schema
-the sensors send (the same JSON field names), the ATT&CK techniques it
-exercises and the alerts the engine MUST raise. Nothing in a scenario
-can execute anywhere: it is pure data, replayed over the wire into a
-LABORATORY engine.
+The `scenarios/` directory ships a detection-validation library: at
+least one inert, synthetic scenario per shipped rule and per
+kill-chain, plus benign scenarios in `scenarios/benign/`. A scenario is
+a YAML file listing events in the exact schema the sensors send (the
+same JSON field names), the ATT&CK techniques it exercises, the alerts
+the engine MUST raise (`expected`) and the rules that must NOT fire on
+that telemetry (`silent`). A benign scenario has only `silent` rules:
+administration that looks like an attack (a `forfiles` cleanup, an
+installer's Startup shortcut, a domain controller replicating), the
+check against false positives. Nothing in a scenario can execute
+anywhere: it is pure data, replayed over the wire into a LABORATORY
+engine.
+
+```yaml
+- name: Limpieza programada con forfiles (benigno)
+  id: sim-benign-forfiles-cleanup
+  description: ...
+  host: LAB-SIM-BENIGN-FORFILES
+  silent:
+  - b2c3d4e5-0004-4b04-9e04-040404040404   # forfiles as an indirect launcher
+  events:
+  - type: process.create
+    process: {pid: 6101, name: forfiles.exe, command_line: 'forfiles /p C:\Logs /m *.log /d -30 /c "cmd /c del @path"'}
+```
 
 Every scenario event is tagged `simulation` by the loader and pinned to
 a `LAB-SIM-*` host, and the engine propagates the tag to every alert
@@ -1166,13 +1183,20 @@ Replay behavior and guardrails:
   clear of the engine's 60 s alert dedup (`-host-suffix none` keeps the
   exact YAML host for single replays);
 - the report prints one line per scenario and exits non-zero when any
-  expectation does not fire (`[FALTA]`) or the engine did not tag its
-  alerts (`[AVISO]`).
+  expectation does not fire (`[FALTA]`), a silent rule fires
+  (`[RUIDO]`, a false positive; scenarios with silent rules are watched
+  two more seconds after their expectations are met, so late alerts
+  count) or the engine did not tag its alerts (`[AVISO]`).
+
+In the console battery (Detección -> Validación) a benign scenario that
+held silent reads **En silencio** and one where a silent rule fired
+reads **Falso positivo**, with the rule and how often it fired; the
+pass rate counts both detections and silences.
 
 CI runs the same battery in-process (`go test ./internal/scenario/`):
-every expectation must fire against the shipped pack, every shipped
-rule and chain must keep its scenario, and every raised alert must
-carry the `simulation` tag. A scenario that stops detecting breaks the
+every expectation must fire against the shipped pack, no silent rule
+may fire, every shipped rule and chain must keep its scenario, and
+every raised alert must carry the `simulation` tag. A scenario that stops detecting breaks the
 build, so detection regressions cannot land silently.
 
 ### Active Directory connector (read-only)
@@ -1552,7 +1576,7 @@ verified in conduct, not just in compilation.
 ### Detection rules
 
 
-Rules live in `rules/` as YAML, are validated at load, and hot-reload every 15 seconds by default (disable with `-reload-every 0`). The loader carries the same house caps as every other config surface: 4 MiB per file (checked before reading), a nesting-depth pre-scan and a 2048 enabled-rules ceiling — enforced fail-loud on startup and on every hot-reload tick, so an oversized or hostile file aborts startup, or keeps the previous set on reload, instead of degrading a running engine. The same fail-loud load rejects a rule without `name` or `id`, an `id` used by two rules (in any file, disabled rules included) and an `event_type` outside the event schema (`process.created` instead of `process.create` used to load and never fire). The shipped pack uses 125 of those 2048 slots. The shared guard also rejects cyclic aliases and caps projected expansion and composed flow depth before typed decoding.
+Rules live in `rules/` as YAML, are validated at load, and hot-reload every 15 seconds by default (disable with `-reload-every 0`). The loader carries the same house caps as every other config surface: 4 MiB per file (checked before reading), a nesting-depth pre-scan and a 2048 enabled-rules ceiling — enforced fail-loud on startup and on every hot-reload tick, so an oversized or hostile file aborts startup, or keeps the previous set on reload, instead of degrading a running engine. The same fail-loud load rejects a rule without `name` or `id`, an `id` used by two rules (in any file, disabled rules included) and an `event_type` outside the event schema (`process.created` instead of `process.create` used to load and never fire). The shipped pack uses 132 of those 2048 slots. The shared guard also rejects cyclic aliases and caps projected expansion and composed flow depth before typed decoding.
 
 ```yaml
 - name: "PowerShell con comando codificado"
@@ -1578,7 +1602,7 @@ every change. Artifact rules have positive/negative fixtures; Windows lab
 validation and environment-specific noise tuning remain separate checks.
 
 <!-- BEGIN RULE INVENTORY -->
-The enabled pack contains **125 rules across 13 event types**: 27 critical / 63 high / 29 medium / 3 low / 3 info.
+The enabled pack contains **132 rules across 13 event types**: 28 critical / 68 high / 29 medium / 4 low / 3 info.
 Full IDs are retained because different rules in a pack can share a UUID prefix.
 
 | ID | Rule | Severity | Event type | ATT&CK | Tactic |
@@ -1601,6 +1625,7 @@ Full IDs are retained because different rules in a pack can share a UUID prefix.
 | `a1b2c3d4-0001-4a01-9e01-010101010101` | Herramienta de volcado Mimikatz | critical | `process.create` | T1003.001 | credential-access |
 | `a7c4e5f1-9d28-4b36-8f47-1e5a9c3d6b33` | Manipulacion de Windows Defender | critical | `process.create` | T1562.001 | defense-evasion |
 | `b9531063-662b-4159-9b37-21bc52655ba1` | Nota de rescate escrita en disco | critical | `file.write` | T1486 | impact |
+| `f8f39d89-bad2-4b39-b9ac-ce7289ea75a1` | Proceso con nombre de Mimikatz | critical | `process.create` | T1003.001 | credential-access |
 | `ca55c08b-ae3e-4e55-a2b0-32bc8c383187` | Proceso hijo de un servidor web o de base de datos | critical | `process.create` | T1190, T1505.003 | initial-access, persistence |
 | `c3d4e5f6-0003-4c03-9e03-030303030303` | Reduccion de almacenamiento VSS con vssadmin o PowerShell | critical | `process.create` | T1490 | impact |
 | `7f3a1c42-9b6d-4e08-a5d1-3c2f84b6e9a7` | Replicacion DCSUAPI desde cuenta no-maquina (DCSync) | critical | `windows.event` | T1003.006 | credential-access |
@@ -1633,7 +1658,7 @@ Full IDs are retained because different rules in a pack can share a UUID prefix.
 | `f3b2d98e-7c15-4a58-8e0a-2c4d6e8f0b22` | Ejecucion de procesos via WMI | high | `process.create` | T1047 | execution |
 | `b2c3d4e5-0001-4b01-9e01-010101010101` | Ejecucion de scripts con mshta | high | `process.create` | T1218.005 | defense-evasion |
 | `5a8c1e37-af69-4d40-b223-7cae5f9a4d77` | Ejecucion de scripts con regsvr32 | high | `process.create` | T1218.010 | defense-evasion |
-| `b2c3d4e5-0003-4b03-9e03-030303030303` | Ejecucion evasiva con InstallUtil | high | `process.create` | T1218.001 | defense-evasion |
+| `b2c3d4e5-0003-4b03-9e03-030303030303` | Ejecucion evasiva con InstallUtil | high | `process.create` | T1218.004 | defense-evasion |
 | `b2c3d4e5-0004-4b04-9e04-040404040404` | Ejecucion indirecta con forfiles | high | `process.create` | T1202 | defense-evasion |
 | `a1b2c3d4-0007-4a07-9e07-070707070707` | Ejecucion remota con CrackMapExec o Impacket | high | `process.create` | T1021 | lateral-movement |
 | `b15c6d84-9eaf-40b1-d2c3-4e5f6a7b8c90` | Ejecutable disfrazado de documento | high | `file.write` | T1036.007 | defense-evasion |
@@ -1642,21 +1667,26 @@ Full IDs are retained because different rules in a pack can share a UUID prefix.
 | `a1b2c3d4-0006-4a06-9e06-060606060606` | Enumeracion de directorio con AdFind | high | `process.create` | T1087.002 | discovery |
 | `f3497a36-89e6-4b5e-b49c-b17ff3105a4f` | Escaner de red o de puertos en el equipo | high | `process.create` | T1046 | discovery |
 | `5e1cbafb-d9a2-4bbf-8f42-7bb9a6760d95` | Escritorio remoto habilitado por registro | high | `registry.set` | T1021.001 | lateral-movement |
+| `bfd8eacc-4502-420f-bde3-aa6e00455896` | Exclusion de Defender anadida con Add-MpPreference | high | `process.create` | T1562.001 | defense-evasion |
 | `9f3a4b62-7c8d-4e9f-b0a1-2c3d4e5f6a70` | Exclusiones de Defender anadidas via registro | high | `registry.set` | T1562.001 | defense-evasion |
 | `c3d4e5f6-0007-4c07-9e07-070707070707` | Falsificacion de marcas de tiempo de ficheros | high | `process.create` | T1070.006 | defense-evasion |
 | `046007e6-8ed6-49e4-87dd-e03963d9c269` | Formato ejecutable inusual lanzado desde Descargas | high | `process.create` | T1204.002, T1566.002 | initial-access |
-| `6b9d2f48-b07a-4e51-8334-8dbf60ab5e88` | Instalacion remota con msiexec | high | `process.create` | T1218.005 | defense-evasion |
+| `6b9d2f48-b07a-4e51-8334-8dbf60ab5e88` | Instalacion remota con msiexec | high | `process.create` | T1218.007 | defense-evasion |
 | `f92d7cee-8ce6-4bf2-bd9a-dec05bcf0b54` | Interprete conectando a un puerto tipico de C2 | high | `network.connect` | T1571 | command-and-control |
 | `b2c3d4e5-0006-4b06-9e06-060606060606` | Interprete de script ejecutando desde staging de usuario | high | `process.create` | T1204.002 | execution |
 | `d4e5f607-1002-4a00-8000-000000000002` | Interprete escribe una DLL en una ruta temporal | high | `file.write` | T1574.001 | defense-evasion |
 | `b2c3d4e5-0009-4b09-9e09-090909090909` | Interprete renombrado por su gramatica de argumentos | high | `process.create` | T1036.005, T1059 | defense-evasion |
+| `426d0110-cf4e-4a04-b3fc-b8db4315d25c` | Inyeccion en un proceso del sistema desde una carpeta de usuario | high | `process.access` | T1055 | defense-evasion, privilege-escalation |
 | `a1b2c3d4-0005-4a05-9e05-050505050505` | Mapeo de dominio con SharpHound | high | `process.create` | T1087.002 | discovery |
 | `afd1638c-f4be-4295-c778-cfa36a4ef92c` | Movimiento lateral con PsExec | high | `process.create` | T1021.002 | lateral-movement |
 | `b2c3d4e5-0008-4b08-9e08-080808080808` | Navegador lanzando un interprete de comandos | high | `process.create` | T1203 | execution |
 | `soc-ndr-public-smb` | NDR: SMB hacia una direccion publica | high | `network.connect` | T1021.002 |  |
 | `d4e5f607-1001-4a00-8000-000000000001` | Office escribe un payload en una ruta de usuario | high | `file.write` | T1204.002 | execution |
+| `4baf312c-0d7c-4f72-b272-26fd900e6579` | Perfil INF ejecutado con CMSTP | high | `process.create` | T1218.003 | defense-evasion |
 | `9ec0527b-e3ad-4184-b667-be92593de81b` | Persistencia en clave Run | high | `process.create` | T1547.001 | persistence |
 | `7d1e2f40-5a6b-4c7d-9e8f-0a1b2c3d4e5f` | Persistencia en clave Run via registro | high | `registry.set` | T1547.001 | persistence |
+| `6b96909b-2a8c-4d12-b21a-8a0e42901cd9` | Persistencia en la clave Run de directivas del Explorador | high | `registry.set` | T1547.001 | persistence |
+| `e2847976-7dcf-417d-8ed5-bcf9240ff1c0` | Persistencia en Winlogon (Shell o Userinit) | high | `registry.set` | T1547.004 | persistence |
 | `9f31c2a4-5d7b-4e18-8a02-3b9c6d1e7f40` | PowerShell con comando codificado | high | `process.create` | T1059.001 | execution |
 | `6a6b145f-34d4-440e-8041-238dde766981` | Reconocimiento lanzado desde un proceso sospechoso | high | `process.create` | T1033, T1082 | discovery |
 | `f000c873-4dbe-485e-8328-120a9e3e8339` | Registro de bloques de PowerShell desactivado | high | `registry.set` | T1562.002 | defense-evasion |
@@ -1702,6 +1732,7 @@ Full IDs are retained because different rules in a pack can share a UUID prefix.
 | `a1b2c3d4-000a-4a0a-9e0a-0a0a0a0a0a0a` | Reconocimiento de dominio con comandos net/nltest | medium | `process.create` | T1087.002 | discovery |
 | `soc-ids-priority-medium` | Suricata: firma de prioridad media | medium | `network.alert` |  |  |
 | `8fb44944-2a7f-4ae6-b8d3-1bd6fcd7490b` | Transferencia FTP con guion de comandos | medium | `process.create` | T1048.003 | exfiltration |
+| `a057b170-fb4d-4c61-9c79-87e5bd820257` | Acceso directo nuevo en la carpeta de Inicio | low | `file.write` | T1547.001 | persistence |
 | `soc-mail-macro-attachment` | Phishing: adjunto Office compatible con macros | low | `email.message` | T1566.001 |  |
 | `soc-mail-html-link-mismatch` | Phishing: enlace HTML muestra otro host | low | `email.message` | T1566.002 |  |
 | `soc-mail-reply-mismatch` | Phishing: Reply-To de otro dominio | low | `email.message` | T1566 |  |
