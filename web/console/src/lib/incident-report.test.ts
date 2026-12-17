@@ -2,7 +2,11 @@ import { expect, test } from 'bun:test'
 import type { SfAlert } from './console-types'
 import { buildEntityGraph } from './entity-graph'
 import type { Incident } from './engine-writes'
-import { buildIncidentHtml, buildIncidentMarkdown, graphSvg, reportFilename, techniques } from './incident-report'
+import { createHash } from 'node:crypto'
+import { buildForensicExport, type ForensicBundle } from './forensic'
+import {
+  MAX_REPORT_BUNDLES, buildIncidentHtml, buildIncidentMarkdown, evidenceCandidates, graphSvg, reportEvidence, reportFilename, techniques,
+} from './incident-report'
 import { PLAYBOOK_TEMPLATES, addChronology, addEvidence, applyPlaybook, toggleCheck, type IncidentPlaybookState } from './incident-playbook'
 
 const ransomware = PLAYBOOK_TEMPLATES.find((t) => t.id === 'ransomware')!
@@ -160,4 +164,73 @@ test('the EN playbook section carries the same structure with translated chrome'
   expect(html).toContain('<h2>Response plan: Ransomware</h2>')
   expect(html).toContain('<span class="ok">Done</span>')
   expect(html).toContain('The response plan lives in the analyst')
+})
+
+// ---- evidence, notes, references and authorship ------------------------------------
+
+const bundle = (id: string, eventId: string): ForensicBundle => ({
+  alert: { id },
+  captured_at: '2026-10-04T10:00:02Z',
+  host: 'PC-CONTA',
+  window: '5m0s',
+  timeline: [
+    { id: 'e-before', timestamp: '2026-10-04T09:58:00Z', type: 'process.create', host: 'PC-CONTA', process: { pid: 10, name: 'winword.exe' } },
+    { id: eventId, timestamp: '2026-10-04T09:59:58Z', type: 'process.create', host: 'PC-CONTA', process: { pid: 42, name: 'rundll32.exe', command_line: 'rundll32 comsvcs.dll MiniDump' } },
+  ],
+  summary: { events: 2, process_creates: 2, network_connects: 0, file_writes: 0, registry_sets: 0, process_accesses: 0, other: 0, distinct_users: 1, distinct_images: [] },
+})
+
+test('the evidence read is the high and critical alerts with an id, newest first, bounded', () => {
+  const many = Array.from({ length: 24 }, (_, i) => alert(i.toString(16).padStart(16, '0'), { timestamp: `2026-10-04T10:${String(i).padStart(2, '0')}:00Z` }))
+  const { read, skipped } = evidenceCandidates([...many, alert('eeeeeeeeeeeeeeee', { severity: 'medium' }), alert('', { severity: 'high' })])
+  expect(read).toHaveLength(MAX_REPORT_BUNDLES)
+  expect(skipped).toBe(4)
+  expect(read[0].id).toBe((23).toString(16).padStart(16, '0'))
+})
+
+test('a bundle is listed with its trigger and the SHA-256 of the file Respuesta hands out', async () => {
+  const b = bundle('aaaaaaaaaaaaaaaa', 'e-aaaaaaaaaaaaaaaa')
+  const ev = await reportEvidence(alert('aaaaaaaaaaaaaaaa'), b, 'es')
+  expect(ev.file).toBe('forensic-aaaaaaaaaaaaaaaa.json')
+  expect(ev.sha256).toBe(createHash('sha256').update(buildForensicExport(b, 'json').contents).digest('hex'))
+  expect(ev.trigger).toContain('2026-10-04 09:59:58 UTC')
+  expect(ev.trigger).toContain('rundll32')
+  expect(ev.events).toBe(2)
+})
+
+test('the report carries the evidence, the notes, the lost references and who made it', async () => {
+  const b = bundle('aaaaaaaaaaaaaaaa', 'e-aaaaaaaaaaaaaaaa')
+  const ev = await reportEvidence(alert('aaaaaaaaaaaaaaaa'), b, 'es')
+  const input = {
+    incident,
+    alerts,
+    gone: ['cccccccccccccccc'],
+    unchecked: 0,
+    forensics: { bundles: [ev], missing: 1, failed: 0, skipped: 0, disabled: false },
+    author: 'ana',
+    now: new Date('2026-10-04T12:00:00Z'),
+  }
+  const md = buildIncidentMarkdown(input)
+  expect(md).toContain('## Evidencia forense')
+  expect(md).toContain(ev.sha256)
+  expect(md).toContain('forensic-aaaaaaaaaaaaaaaa.json')
+  expect(md).toContain('1 alerta alta o crítica no tiene paquete en el motor')
+  expect(md).toContain('## Notas del caso')
+  expect(md).toContain('Aislado el equipo')
+  expect(md).toContain('ya no tiene (borradas o caducadas del almacén): cccccccccccccccc')
+  expect(md).not.toContain('ventana en vivo')
+  expect(md).toContain('Lo generó ana.')
+  const html = buildIncidentHtml(input)
+  expect(html).toContain('<h2>Evidencia forense</h2>')
+  expect(html).toContain(`<code class="hash">${ev.sha256}</code>`)
+  expect(html).toContain('<h2>Notas del caso</h2>')
+  expect(html).toContain('Aislado el equipo &lt;PC-CONTA&gt;')
+  expect(html).toContain('Lo generó ana.')
+})
+
+test('an engine without forensic capture says so, in English too', () => {
+  const md = buildIncidentMarkdown({ incident, alerts, forensics: { bundles: [], missing: 0, failed: 0, skipped: 0, disabled: true }, unchecked: 2, lang: 'en' })
+  expect(md).toContain('start it with -forensic-dir')
+  expect(md).toContain('2 alerts could not be checked in the engine history.')
+  expect(md).toContain('## Case notes')
 })
