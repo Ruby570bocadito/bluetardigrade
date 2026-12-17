@@ -239,4 +239,6 @@ test('offsets count from the trigger on the host clock, never from the detection
   expect(forensicAnchor({ timeline }, { event_id: 'x', timestamp: '2026-12-17T10:03:00Z', event_time: '2026-12-17T10:02:00Z' })).toBe(Date.parse('2026-12-17T10:02:00Z'))
   expect(forensicAnchor({ timeline }, { event_id: 'x', timestamp: '2026-12-17T10:03:00Z' })).toBe(Date.parse('2026-12-17T10:03:00Z'))
   expect(forensicAnchor({ timeline: [] }, { event_id: 'x', timestamp: 'never' })).toBeNaN()
+  // the bundle's own statement of the trigger time comes first
+  expect(forensicAnchor({ timeline, trigger_time: '2026-12-17T10:00:30Z' }, { event_id: 'e-2', timestamp: '2026-12-17T10:03:00Z' })).toBe(Date.parse('2026-12-17T10:00:30Z'))
 })
