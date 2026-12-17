@@ -90,6 +90,10 @@ func runEngine(o *options, interactive bool) error {
 	if err := validateIngestTLS(o); err != nil {
 		return err
 	}
+	reportSpec, err := reportSchedule(o)
+	if err != nil {
+		return err
+	}
 	// before any listener opens: beyond loopback, every listener must
 	// authenticate who talks to it
 	if err := checkBindAuth(o, os.Getenv); err != nil {
@@ -141,6 +145,7 @@ func runEngine(o *options, interactive bool) error {
 		whCancel() // nothing started yet, but the webhook worker may be live
 		return nerr
 	}
+	startReportScheduler(ctx, o, reportSpec, hub, nt)
 	sinkCtx, sinkCancel := context.WithCancel(context.Background())
 	elasticSink := startElastic(o, sinkCtx, hub)
 	splunkSink := startSplunk(o, sinkCtx, hub)

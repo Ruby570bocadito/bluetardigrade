@@ -41,6 +41,7 @@ Everything needed to install, configure and operate the framework: the one-comma
 - [Incidents (cases)](#incidents-cases)
 - [SOC reports and noise (REP-1)](#soc-reports-and-noise-rep-1)
 - [SLA targets and compliance](#sla-targets-and-compliance)
+- [Scheduled reports (REP-2)](#scheduled-reports-rep-2)
 - [Console accounts, roles and audit](#console-accounts-roles-and-audit)
 - [Host groups](#host-groups)
 
@@ -266,6 +267,7 @@ Everything the engine does is a flag with a safe default; everything secret can 
 | `-host-groups` | empty (off) | host groups file (see "Host groups"): `GET /api/groups`, and `PUT /api/settings/groups` with `-api-write`; a missing file is an empty list, a malformed one is fatal at startup |
 | `-lifecycle` | `./alert-lifecycle.json` | alert triage state file (acknowledged/closed + notes; empty keeps statuses in memory only) |
 | `-incidents` | `./incidents.json` | incidents file (cases grouping alerts, with status, owner and timeline; empty keeps them in memory only) |
+| `-report-schedule` / `-report-dir` | `off` / `data/reports` | write the executive report on a schedule — `daily@HH:MM` or `weekly@DAY@HH:MM`, 24-hour local time — as Markdown and JSON into the directory, audited in `reports-audit.jsonl` and announced on the `-notify` channels (see [Scheduled reports](#scheduled-reports-rep-2)); a malformed value is fatal at startup |
 | `-sla` | empty (defaults) | triage service levels per severity — time to first response and to close, measured from detection (see [SLA targets and compliance](#sla-targets-and-compliance)); empty keeps critical 15m/4h, high 1h/24h, medium 4h/72h, low 24h/168h, info not measured; a malformed or missing file is fatal at startup |
 | `-reload-every` | `15s` | hot-reload cadence for rules/sequences/suppressions (`0` disables) |
 | `-token` / `-token-previous` | — | ingest shared token / previous token during a rotation window |
@@ -951,6 +953,71 @@ Two limits are stated, not hidden: the measurement rests on the
 lifecycle file (`-lifecycle`), so a memory-only lifecycle forgets every
 answer at restart, and an alert acknowledged and closed under an engine
 older than the response pair counts its close as its first response.
+
+### Scheduled reports (REP-2)
+
+`-report-schedule` writes the executive report on its own, at a local
+time of day or of the week:
+
+```bash
+sf-engine -report-schedule daily@07:30            # every day at 07:30, over the last 24 h
+sf-engine -report-schedule weekly@mon@08:00 \
+          -report-dir /srv/soc/reports            # Mondays at 08:00, over the last 7 days
+```
+
+Each run builds exactly what `GET /api/reports/executive` would serve
+for the day or week that ends at the due time — the SLA headline, the
+coverage and the previous period included — and writes two files into
+`-report-dir` (default `data/reports`, created `0700`), named after the
+due time in local time: `executive-YYYYMMDD-HHMM.md`, a document for
+people in the console's language, and `executive-YYYYMMDD-HHMM.json`,
+the report itself. Both are written atomically with mode `0600`, and an
+existing file is never overwritten. Rule names and other text that
+comes from events go through the same spreadsheet formula escaping as
+the CSV exports, plus a Markdown escape.
+
+Every run, failed ones included, appends one line to
+`<dir>/reports-audit.jsonl`:
+
+```json
+{"ts":"2026-12-17T06:30:01Z","kind":"executive","due":"2026-12-17T06:30:00Z",
+ "window":{"preset":"24h","from":"2026-12-16T06:30:00Z","until":"2026-12-17T06:30:00Z"},
+ "trigger":"schedule",
+ "files":[{"name":"executive-20261217-0730.md","sha256":"…","bytes":2154},
+          {"name":"executive-20261217-0730.json","sha256":"…","bytes":4810}],
+ "notified":[{"name":"soc-slack","type":"slack","ok":true}]}
+```
+
+With `-notify` channels configured, a run that wrote its files sends
+every channel a short plain-text summary — period, alerts and critical
+plus high against the previous period, the SLA headline and the
+coverage — with the link `<console_url>/informes?vista=ejecutivo` when
+the notify file sets `console_url`. The summary is not an alert: it
+reaches every channel whatever its `min_severity`, does not move the
+alert counters, and its per-channel outcome is what the audit line's
+`notified` records. A run whose report could not be built or written
+announces nothing and records the `error`.
+
+The schedule follows the engine's local clock, daylight saving
+included. Runs missed while the engine was down are not made up: the
+startup log prints the next due time, and a due time found more than
+ten minutes in the past after a suspension is logged as missed and
+skipped. The schedule needs the API (`-api 0` with a schedule stops
+the engine): the report reads the alert data the API holds.
+
+`GET /api/reports/scheduled` lists the schedule, its `next_run` and the
+files the scheduler wrote, newest first, each with its size, its
+sha256 computed from the bytes on disk and `intact: false` if those no
+longer match the hash the audit line recorded.
+`GET /api/reports/scheduled/{name}` downloads one, as an attachment,
+with the sha256 in `X-SF-SHA256`. Only names the audit log records are
+served, a name never leads out of the directory (anything else is a
+`404`), and an altered file answers `409` instead of being passed off
+as the report. With the schedule off the files of earlier runs stay
+available; with none, both routes answer `501`. A scheduled report
+covers the whole engine, so an account limited to host groups gets
+`403`. Old reports are not purged: remove them by hand when the
+directory grows.
 
 ### Console accounts, roles and audit
 
@@ -2050,6 +2117,8 @@ path (no subcommand) and on `engine run`.
 | `-suppressions file` | `./suppressions.yaml` | operator allowlist YAML silencing rule/host pairs (expirations supported); empty disables |
 | `-lifecycle file` | `./alert-lifecycle.json` | JSON file persisting alert triage status (acknowledged/closed + notes); empty keeps statuses in memory only — see [Alert triage](#alert-triage-lifecycle) |
 | `-incidents file` | `./incidents.json` | JSON file persisting incidents (cases grouping alerts, with status, owner and timeline); empty keeps them in memory only — see [Incidents](#incidents-cases) |
+| `-report-schedule spec` | `off` | write the executive report on a schedule: `off`, `daily@HH:MM` or `weekly@DAY@HH:MM` (24-hour local time, `DAY` one of `mon`…`sun`); each run covers the last day or week; anything else stops the engine, and so does a schedule with `-report-dir ""` or `-api 0` — see [Scheduled reports](#scheduled-reports-rep-2) |
+| `-report-dir path` | `data/reports` | directory of the scheduled reports and their audit log (created `0700` on the first run; the default falls back to `<engine dir>/../data/reports` when only that one exists) |
 | `-sla file` | empty | YAML file with the triage service levels per severity (`sla.example.yaml` spells out the defaults: critical 15m/4h, high 1h/24h, medium 4h/72h, low 24h/168h; info is not measured); a malformed or missing file stops the engine — see [SLA targets and compliance](#sla-targets-and-compliance) |
 | `-store path` | empty | SQLite file persisting events and alerts beyond the in-memory rings (e.g. `./sf-store.db`); empty disables — see [Persistent storage](#persistent-storage-sqlite-opt-in) |
 | `-store-retention dur` | `72h` | delete stored events/alerts older than this on a 5-minute ticker; `0` keeps everything |

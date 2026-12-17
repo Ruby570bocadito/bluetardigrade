@@ -7,7 +7,8 @@ package main
 // (POL-1); bodies are the original ones, behavior unchanged — the
 // reload loop's mutable counters (supCount, knownCount, intelErr)
 // travel in a pointer struct exactly because the original closures
-// captured them by reference.
+// captured them by reference. The scheduled report loop (REP-2) lives
+// here too, with the flag checks it needs before anything listens.
 
 import (
 	"context"
@@ -29,6 +30,8 @@ import (
 	"github.com/Ruby570bocadito/bluetardigrade/internal/ingest"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/intel"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/known"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/notify"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/reportsched"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/respond"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/rules"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/store"
@@ -337,6 +340,77 @@ func startStorePruner(ctx context.Context, st *store.Store, retention time.Durat
 			}
 		}()
 	}
+}
+
+// defaultReportDir is where the scheduled reports land unless
+// -report-dir says otherwise (the threat model's data/reports).
+const defaultReportDir = "data/reports"
+
+// reportSchedule parses -report-schedule and checks what a schedule
+// needs before anything listens: a directory to write to and the API,
+// whose data the report reads. Every mistake is a startup error: a
+// report the operator believes is scheduled must not silently never
+// come.
+func reportSchedule(o *options) (reportsched.Spec, error) {
+	spec, err := reportsched.Parse(o.reportSchedule)
+	if err != nil {
+		return reportsched.Spec{}, err
+	}
+	if spec.Off() {
+		return spec, nil
+	}
+	if o.reportDir == "" {
+		return spec, fmt.Errorf("-report-schedule %s needs -report-dir: the reports are written there", spec)
+	}
+	if o.apiAddr == "0" {
+		return spec, fmt.Errorf("-report-schedule %s needs the local API (-api is 0): the report reads the alert data the API holds", spec)
+	}
+	return spec, nil
+}
+
+// reportDirOf resolves -report-dir: the default follows the installed
+// layout like the forensic directory (the Windows launchers run from
+// the install root); a directory the operator named is used as given.
+func reportDirOf(o *options) string {
+	if o.reportDir == defaultReportDir {
+		return resolveDataDir(o.reportDir, defaultReportDir)
+	}
+	return o.reportDir
+}
+
+// startReportScheduler hands the API the report scheduler and, when a
+// schedule is set, starts its loop: at each due time it builds the
+// executive report over the last day or week through the hub (the same
+// figures GET /api/reports/executive serves), writes it, audits the run
+// and announces it on the notification channels. Without a running API
+// there is no data to report on: a schedule is then reported as
+// disabled, loudly.
+func startReportScheduler(ctx context.Context, o *options, spec reportsched.Spec, hub *api.Hub, nt *notify.Live) {
+	if hub == nil {
+		if !spec.Off() {
+			log.Printf("[ENGINE] scheduled reports DISABLED: the API is not running (see above) and the report reads its data")
+		}
+		return
+	}
+	var notifier reportsched.Notifier
+	if nt != nil { // a nil *notify.Live must not become a non-nil interface
+		notifier = nt
+	}
+	dir := ""
+	if o.reportDir != "" {
+		dir = reportDirOf(o)
+	}
+	sched := reportsched.New(reportsched.Config{
+		Spec: spec, Dir: dir, Build: hub.ExecutiveReport, Notify: notifier, Logf: log.Printf,
+	})
+	hub.SetReportScheduler(sched)
+	if spec.Off() {
+		return
+	}
+	next, _ := sched.NextRun()
+	fmt.Printf("[ENGINE] scheduled reports: %s, executive report over the last %s into %s; next run %s (runs missed while the engine is down are not made up)\n",
+		spec, spec.Preset(), dir, next.Format("2006-01-02 15:04 -07:00"))
+	go sched.Run(ctx)
 }
 
 // startShutdownWatch closes the ingest server (which closes the
