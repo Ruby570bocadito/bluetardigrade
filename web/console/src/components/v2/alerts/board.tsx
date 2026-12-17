@@ -8,7 +8,7 @@ import { useRef, useState } from 'react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useConsoleUser } from '@/components/providers/user-session'
 import { alertKey } from '@/lib/engine-client'
-import { formatTime, type SfAlert, type SfAlertStatus } from '@/lib/console-types'
+import { formatWhen, type SfAlert, type SfAlertStatus } from '@/lib/console-types'
 import { boardColumns, statusOf, techniqueIds } from '@/lib/v2/alerts-model'
 import { SEV_COLOR } from '../home/parts'
 import { StatusChip } from './status-chip'
@@ -108,7 +108,7 @@ export function Board({
                           <span className="v2-sev" style={{ ['--c' as string]: SEV_COLOR[a.severity] }}>
                             {dict.v2.sev[a.severity]}
                           </span>
-                          <span className="v2-mono v2-dim">{formatTime(a.timestamp, lang)}</span>
+                          <span className="v2-mono v2-dim">{formatWhen(a.timestamp, lang)}</span>
                         </span>
                         <strong>{a.rule_name}</strong>
                         <span className="v2-q-sub">

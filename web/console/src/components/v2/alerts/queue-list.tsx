@@ -9,7 +9,7 @@ import { useRef, useState, type PointerEvent } from 'react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useConsoleUser } from '@/components/providers/user-session'
 import { alertKey } from '@/lib/engine-client'
-import { formatTime, type SfAlert, type SfAlertStatus } from '@/lib/console-types'
+import { formatWhen, type SfAlert, type SfAlertStatus } from '@/lib/console-types'
 import { statusOf, techniqueIds } from '@/lib/v2/alerts-model'
 import { SEV_COLOR } from '../home/parts'
 import { StatusChip } from './status-chip'
@@ -90,13 +90,13 @@ function SwipeCard({ alert, fresh, onOpen, onSwipe }: { alert: SfAlert; fresh: b
           onClick={() => {
             if (!moved.current) onOpen()
           }}
-          aria-label={t.rowAria(dict.v2.sev[alert.severity], alert.rule_name, alert.host, formatTime(alert.timestamp, lang))}
+          aria-label={t.rowAria(dict.v2.sev[alert.severity], alert.rule_name, alert.host, formatWhen(alert.timestamp, lang))}
         >
           <span className="v2-swipe-top">
             <span className="v2-sev" style={{ ['--c' as string]: SEV_COLOR[alert.severity] }}>
               {dict.v2.sev[alert.severity]}
             </span>
-            <span className="v2-mono v2-dim">{formatTime(alert.timestamp, lang)}</span>
+            <span className="v2-mono v2-dim">{formatWhen(alert.timestamp, lang)}</span>
           </span>
           <strong>{alert.rule_name}</strong>
           <span className="v2-q-sub">

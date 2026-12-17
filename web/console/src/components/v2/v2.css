@@ -977,6 +977,24 @@
   animation-delay: calc(min(var(--i), 12) * 40ms);
 }
 
+/* 6b · repeats folded: one row per burst, a count, and its alerts underneath */
+.v2-grouping { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: -4px 0 12px; font-size: 12.5px; }
+.v2-grouping-label { color: var(--v2-text-2); }
+.v2-grouping .v2-dim { font-size: 12px; }
+.v2-repeat-btn { display: inline-flex; align-items: center; gap: 6px; }
+.v2-repeat-btn svg { flex: none; width: 13px; height: 13px; color: var(--v2-text-3); transition: transform 180ms ease-out; }
+.v2-repeat-row[data-open="true"] .v2-repeat-btn svg { transform: rotate(90deg); }
+.v2-repeat-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--v2-accent-soft);
+  color: var(--v2-accent);
+  font: 600 11.5px var(--v2-mono);
+  line-height: 18px;
+}
+.v2-queue-table td.v2-num .v2-q-sub { font-size: 11px; }
+.v2-queue-table tr[data-member="true"] td.v2-q-main { padding-left: 22px; box-shadow: inset 2px 0 0 var(--v2-line-strong); }
+
 /* 8 · bulk actions slide up; the notice keeps the way back for a few seconds */
 @keyframes v2-bar-up {
   from { transform: translateY(14px); opacity: 0; }
