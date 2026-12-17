@@ -1182,6 +1182,13 @@ Replay behavior and guardrails:
 - the synthetic host gets a per-run suffix so repeated replays stay
   clear of the engine's 60 s alert dedup (`-host-suffix none` keeps the
   exact YAML host for single replays);
+- every run also adds its own suffix to the event ids (printed in the
+  report header), so replaying into an engine with `-store` stores the
+  new evidence instead of refusing it as an id the store already holds;
+- events whose YAML declares no `timestamp` are stamped when their
+  scenario is sent, keeping the order and spacing the loader gives
+  them (10 ms apart; `-interval` only paces the sending); a declared
+  `timestamp` is sent as written;
 - the report prints one line per scenario and exits non-zero when any
   expectation does not fire (`[FALTA]`), a silent rule fires
   (`[RUIDO]`, a false positive; scenarios with silent rules are watched

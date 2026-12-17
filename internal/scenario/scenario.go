@@ -47,6 +47,29 @@ import (
 // half-empty event that matches nothing.
 type Event struct {
 	*model.Event
+
+	// stamped marks an event whose YAML declared no timestamp: the
+	// loader stamped it at load time plus offset, its place in the
+	// scenario's spacing. ReplayAt restamps such events for a live send.
+	stamped bool
+	offset  time.Duration
+}
+
+// ReplayAt returns a copy of the event for a live replay that starts
+// sending its scenario at start. An event whose YAML declared no
+// timestamp is stamped start plus the spacing the loader gave it, so the
+// replay keeps the scenario's order and relative spacing while the event
+// carries the time it is sent, not the time the library was loaded (a
+// library loaded once for a whole run stamped every later scenario older
+// than when it went out). A declared timestamp is the author's and is
+// kept as written. The loaded event is not modified; the copy shares its
+// nested payloads, so callers change only its top-level fields.
+func (e Event) ReplayAt(start time.Time) model.Event {
+	ev := *e.Event
+	if e.stamped {
+		ev.Timestamp = start.Add(e.offset)
+	}
+	return ev
 }
 
 // UnmarshalYAML implements yaml.v3 custom decoding.
@@ -317,7 +340,8 @@ func (s *Scenario) finalize(now time.Time) error {
 			ev.ID = fmt.Sprintf("%s-%04d", s.ID, i)
 		}
 		if ev.Timestamp.IsZero() {
-			ev.Timestamp = base.Add(time.Duration(i) * eventStep)
+			w.stamped, w.offset = true, time.Duration(i)*eventStep
+			ev.Timestamp = base.Add(w.offset)
 		}
 		if ev.Host == "" {
 			ev.Host = s.Host
