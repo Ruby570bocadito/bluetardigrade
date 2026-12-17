@@ -213,6 +213,9 @@ func (h *Hub) alertInput(a alert.Alert) report.AlertInput {
 		Decision:  v.Decision,
 		StatusAt:  v.StatusAt,
 		StatusBy:  v.StatusBy,
+
+		FirstResponseAt: v.FirstResponseAt,
+		ClosedAt:        v.ClosedAt,
 	}
 }
 
@@ -360,6 +363,8 @@ func (h *Hub) reportIncident(w http.ResponseWriter, r *http.Request, format stri
 			missing.Status = string(e.Status)
 			missing.StatusAt = e.At
 			missing.StatusBy = e.By
+			missing.FirstResponseAt = e.FirstResponseAt
+			missing.ClosedAt = e.ClosedAt
 		}
 		rows = append(rows, report.IncidentAlert{AlertInput: missing, Found: false})
 	}

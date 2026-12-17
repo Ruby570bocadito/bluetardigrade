@@ -61,6 +61,11 @@ type alertView struct {
 	StatusNote string `json:"status_note,omitempty"` // operator free-text triage note
 	StatusBy   string `json:"status_by,omitempty"`   // who set it (unauthenticated free text)
 	StatusAt   string `json:"status_at,omitempty"`   // RFC 3339 when the status was set
+	// Response pair: when the alert first left "new" (never moves) and
+	// when it was closed (only while it stays closed). The SLA measures
+	// both from the alert timestamp.
+	FirstResponseAt string `json:"first_response_at,omitempty"`
+	ClosedAt        string `json:"closed_at,omitempty"`
 	// Assignment trio (TEAM-3): present only when the alert is
 	// assigned. assigned_by/assigned_at are the audit trail of the
 	// (re)assignment, not of the triage.
@@ -81,6 +86,8 @@ func (h *Hub) withLifecycle(a alert.Alert) alertView {
 		v.StatusNote = e.Note
 		v.StatusBy = e.By
 		v.StatusAt = e.At
+		v.FirstResponseAt = e.FirstResponseAt
+		v.ClosedAt = e.ClosedAt
 		v.Assignee = e.Assignee
 		v.AssignedBy = e.AssignedBy
 		v.AssignedAt = e.AssignedAt

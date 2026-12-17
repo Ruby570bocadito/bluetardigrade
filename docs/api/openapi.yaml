@@ -973,7 +973,9 @@ paths:
         (`false_positive`, `authorized_activity` or
         `confirmed_incident`, present once a verdict is recorded), and
         `status_note`, `status_by` and `status_at` when the alert has
-        been triaged via `POST /api/alerts/{id}/status`. The assignment
+        been triaged via `POST /api/alerts/{id}/status`, with the
+        response pair the SLA measures: `first_response_at` (the first
+        time it left `new`) and `closed_at` (while it stays closed). The assignment
         overlay (TEAM-3) adds `assignee`, `assigned_by` and
         `assigned_at` once the alert is owned via
         `POST /api/alerts/{id}/assign`.
@@ -1211,7 +1213,11 @@ paths:
 
         The body is the FULL triage record, never a partial patch:
         omitting `decision` (or `note`, or `by`) CLEARS it — two
-        operators cannot accidentally merge their views.
+        operators cannot accidentally merge their views. The response
+        pair is the store's own and never comes from the body: the
+        first write that moves the alert out of `new` stamps
+        `first_response_at` for good, a close stamps `closed_at`, a
+        closed alert saved again keeps it and a reopen clears it.
 
         The lifecycle store is the source of truth for STATUS: the
         target alert does not need to be in the 256-entry ring (an
@@ -4653,6 +4659,24 @@ components:
           type: string
           format: date-time
           description: when the status was recorded
+        first_response_at:
+          type: string
+          format: date-time
+          description: |
+            when the alert first left `new` (acknowledged or closed;
+            read-side overlay). It never moves afterwards, not even
+            across a reopen. Records written before the engine kept it
+            take the time of their status when it was acknowledged or
+            closed. The SLA measures the response from `timestamp` to
+            this instant.
+        closed_at:
+          type: string
+          format: date-time
+          description: |
+            when the alert was closed (read-side overlay), present only
+            while it stays closed: saving a closed alert again (a note,
+            a verdict) keeps it, a reopen clears it. The SLA measures
+            the close from `timestamp` to this instant.
         assignee:
           type: string
           description: |
@@ -4857,6 +4881,19 @@ components:
           type: string
           format: date-time
           description: RFC 3339 UTC timestamp of the decision
+        first_response_at:
+          type: string
+          format: date-time
+          description: first time the alert left `new` (acknowledged or closed); kept by
+            the store across every later write, a reopen included, and never sent by the
+            client. Derived from `at` for records of an older file whose status is
+            acknowledged or closed
+        closed_at:
+          type: string
+          format: date-time
+          description: when the alert was closed; present only while the status is
+            `closed` (a closed alert saved again keeps it, a reopen clears it). Derived
+            from `at` for closed records of an older file
         assignee:
           type: string
           description: operator who owns the triage; the assignment trio changes only
@@ -6418,6 +6455,12 @@ components:
           type: string
         status_by:
           type: string
+        first_response_at:
+          type: string
+          description: first time the alert left `new` (see the lifecycle record)
+        closed_at:
+          type: string
+          description: when the alert was closed, while it stays closed
         found:
           type: boolean
     IncidentReportEntry:

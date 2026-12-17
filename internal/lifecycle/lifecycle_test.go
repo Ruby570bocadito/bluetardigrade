@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestSetGetAndValidation(t *testing.T) {
@@ -422,5 +423,179 @@ func TestAssignBatchPersistsOnceAndSyncs(t *testing.T) {
 	}
 	if _, err := s.AssignBatch(ids, strings.Repeat("x", MaxAssigneeLen+1), "ana"); err == nil {
 		t.Fatal("an oversized assignee was accepted")
+	}
+}
+
+// pinClock makes the store's clock return each instant in turn (the
+// last one repeats), so the response pair can be asserted exactly.
+func pinClock(t *testing.T, instants ...time.Time) {
+	t.Helper()
+	prev := now
+	i := 0
+	now = func() time.Time {
+		at := instants[i]
+		if i < len(instants)-1 {
+			i++
+		}
+		return at
+	}
+	t.Cleanup(func() { now = prev })
+}
+
+func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+
+// Acknowledging and then closing used to keep only the close: the first
+// answer is what the response target measures, so the store now keeps
+// it across every later change, and the close time while the alert
+// stays closed.
+func TestResponseTimesSurviveLaterChanges(t *testing.T) {
+	base := time.Date(2026, 12, 17, 8, 0, 0, 0, time.UTC)
+	ack, closeAt, renote, reopen, reack, reclose := base.Add(5*time.Minute), base.Add(time.Hour),
+		base.Add(2*time.Hour), base.Add(3*time.Hour), base.Add(4*time.Hour), base.Add(5*time.Hour)
+	pinClock(t, ack, closeAt, renote, reopen, reack, reclose)
+	s, _ := New("")
+	id := "abcdef0123456789"
+
+	e, err := s.Set(id, StatusAcknowledged, "", "mirando", "ana")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.FirstResponseAt != stamp(ack) || e.ClosedAt != "" {
+		t.Fatalf("after acknowledge: %+v", e)
+	}
+	e, _ = s.Set(id, StatusClosed, DecisionFalsePositive, "", "ana")
+	if e.FirstResponseAt != stamp(ack) || e.ClosedAt != stamp(closeAt) {
+		t.Fatalf("after close: first response %q closed %q", e.FirstResponseAt, e.ClosedAt)
+	}
+	// a new note on a closed alert is not a second close
+	e, _ = s.Set(id, StatusClosed, DecisionFalsePositive, "nota nueva", "bob")
+	if e.ClosedAt != stamp(closeAt) || e.At != stamp(renote) {
+		t.Fatalf("re-saving a closed alert moved its close: %+v", e)
+	}
+	// a reopen clears the close and keeps the first response
+	e, _ = s.Set(id, StatusNew, "", "", "bob")
+	if e.ClosedAt != "" || e.FirstResponseAt != stamp(ack) {
+		t.Fatalf("after reopen: %+v", e)
+	}
+	e, _ = s.Set(id, StatusAcknowledged, "", "", "bob")
+	if e.FirstResponseAt != stamp(ack) || e.ClosedAt != "" {
+		t.Fatalf("after acknowledging again: %+v", e)
+	}
+	e, _ = s.Set(id, StatusClosed, "", "", "bob")
+	if e.FirstResponseAt != stamp(ack) || e.ClosedAt != stamp(reclose) {
+		t.Fatalf("after closing again: %+v", e)
+	}
+	if got, _ := s.Get(id); got != e {
+		t.Fatalf("stored entry differs from the returned one: %+v vs %+v", got, e)
+	}
+}
+
+// Closing straight from "new" is both the first response and the close.
+func TestCloseFromNewIsTheFirstResponse(t *testing.T) {
+	at := time.Date(2026, 12, 17, 9, 0, 0, 0, time.UTC)
+	pinClock(t, at)
+	s, _ := New("")
+	e, err := s.Set("abcdef0123456789", StatusClosed, "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.FirstResponseAt != stamp(at) || e.ClosedAt != stamp(at) {
+		t.Fatalf("close from new: %+v", e)
+	}
+	// an explicit "new" on an untouched alert is no answer at all
+	e, _ = s.Set("0123456789abcdef", StatusNew, "", "", "")
+	if e.FirstResponseAt != "" || e.ClosedAt != "" {
+		t.Fatalf("an explicit new must not count as a response: %+v", e)
+	}
+}
+
+// Assigning is not answering: neither assigning an untouched alert nor
+// reassigning a closed one touches the response pair.
+func TestAssignLeavesResponseTimesAlone(t *testing.T) {
+	assigned := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
+	closed, reassigned := assigned.Add(time.Hour), assigned.Add(2*time.Hour)
+	pinClock(t, assigned, closed, reassigned)
+	s, _ := New("")
+	e, _ := s.Assign("abcdef0123456789", "ana", "carlos")
+	if e.FirstResponseAt != "" || e.ClosedAt != "" {
+		t.Fatalf("assigning counted as a response: %+v", e)
+	}
+	s2, _ := New("")
+	if _, err := s2.Set("abcdef0123456789", StatusClosed, "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	e, _ = s2.Assign("abcdef0123456789", "bruno", "carlos")
+	if e.FirstResponseAt != stamp(closed) || e.ClosedAt != stamp(closed) || e.AssignedAt != stamp(reassigned) {
+		t.Fatalf("reassignment moved the response pair: %+v", e)
+	}
+}
+
+// A file written before the pair existed loads with the pair derived
+// from the status and its time; present values are kept, and what the
+// store writes back carries them.
+func TestOldFileDerivesResponseTimes(t *testing.T) {
+	old := `{"version":1,"entries":[
+{"alert_id":"0000000000000001","status":"acknowledged","at":"2026-10-05T10:00:00Z"},
+{"alert_id":"0000000000000002","status":"closed","at":"2026-10-05T11:00:00Z"},
+{"alert_id":"0000000000000003","status":"new","at":"2026-10-05T12:00:00Z"},
+{"alert_id":"0000000000000004","status":"closed","at":"2026-10-05T13:00:00Z","first_response_at":"2026-10-05T09:30:00Z","closed_at":"2026-10-05T12:45:00Z"}]}`
+	path := filepath.Join(t.TempDir(), "lifecycle.json")
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(path)
+	if err != nil {
+		t.Fatalf("pre-response-times file rejected: %v", err)
+	}
+	for _, c := range []struct{ id, first, closed string }{
+		{"0000000000000001", "2026-10-05T10:00:00Z", ""},
+		{"0000000000000002", "2026-10-05T11:00:00Z", "2026-10-05T11:00:00Z"},
+		{"0000000000000003", "", ""},
+		{"0000000000000004", "2026-10-05T09:30:00Z", "2026-10-05T12:45:00Z"},
+	} {
+		e, ok := s.Get(c.id)
+		if !ok || e.FirstResponseAt != c.first || e.ClosedAt != c.closed {
+			t.Fatalf("%s: first response %q closed %q, want %q %q", c.id, e.FirstResponseAt, e.ClosedAt, c.first, c.closed)
+		}
+	}
+	// the next write persists the derived pair, so a reload agrees
+	if _, err := s.Set("0000000000000009", StatusNew, "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"first_response_at": "2026-10-05T10:00:00Z"`) {
+		t.Fatalf("derived first response not written back:\n%s", data)
+	}
+	re, err := New(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, _ := re.Get("0000000000000002"); e.ClosedAt != "2026-10-05T11:00:00Z" {
+		t.Fatalf("reloaded entry = %+v", e)
+	}
+}
+
+func TestPersistentAndAtCap(t *testing.T) {
+	mem, _ := New("")
+	if mem.Persistent() {
+		t.Fatal("a memory-only store reports itself persistent")
+	}
+	disk, _ := New(filepath.Join(t.TempDir(), "l.json"))
+	if !disk.Persistent() {
+		t.Fatal("a file-backed store reports itself memory-only")
+	}
+	for i := 1; i <= MaxEntries; i++ {
+		if _, err := mem.Set(fmt.Sprintf("%016x", i), StatusAcknowledged, "", "", ""); err != nil {
+			t.Fatal(err)
+		}
+		if i == MaxEntries-1 && mem.AtCap() {
+			t.Fatal("at cap one entry early")
+		}
+	}
+	if !mem.AtCap() {
+		t.Fatal("a full store does not report its cap")
 	}
 }
