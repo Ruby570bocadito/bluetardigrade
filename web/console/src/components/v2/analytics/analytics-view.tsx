@@ -275,7 +275,22 @@ function TopRulesPanel({ alerts, down }: { alerts: SfAlert[]; down: boolean }) {
 function TriageFlowPanel({ alerts, down }: { alerts: SfAlert[]; down: boolean }) {
   const { dict } = useI18n()
   const p = dict.panel.triageFlow
-  const model = useMemo(() => buildTriageFlow(alerts), [alerts])
+  // the flow's words in the console's language
+  const model = useMemo(
+    () =>
+      buildTriageFlow(alerts, {
+        labels: {
+          state: dict.panel.lifecycle,
+          tacticShort: (slug) => (slug in dict.rules.tacticsShort ? dict.rules.tacticsShort[slug as TacticSlug] : undefined),
+          tacticFull: (slug) => (slug in dict.rules.tactics ? dict.rules.tactics[slug as TacticSlug] : undefined),
+          noSource: dict.panel.sinFuente,
+          noTactic: dict.panel.sinTactica,
+          otherSources: dict.panel.otherSources,
+          otherTactics: dict.panel.otherTactics,
+        },
+      }),
+    [alerts, dict],
+  )
   const stateColors: Record<string, string> = { nuevas: LIFECYCLE_COLORS.nuevas, reconocidas: LIFECYCLE_COLORS.reconocidas, cerradas: LIFECYCLE_COLORS.cerradas }
   const live = model.states.filter((s) => s.value > 0)
   return (

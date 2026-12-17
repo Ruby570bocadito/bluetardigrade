@@ -8,6 +8,7 @@
 import { engineCall, type EngineResult } from './engine-writes'
 import { downloadText } from './chart-export'
 import { engineApiBase } from './engine-client'
+import { engineStatus } from './engine-unarmed'
 
 export type ReportKind = 'executive' | 'incident' | 'fleet' | 'soc'
 
@@ -66,12 +67,18 @@ export type FleetCoverageReport = ReportEnvelope & {
   }[]
 }
 
+/** One handling time over the alerts that reached a state: nearest-rank percentiles, in seconds. */
+export type SocTiming = { samples: number; mean_seconds: number; median_seconds: number; p90_seconds: number }
+
 export type SocActivityReport = ReportEnvelope & {
   kind: 'soc'
   created: number
   backlog: { new: number; acknowledged: number; closed: number }
   mean_time_to_ack_seconds: number
   mean_time_to_close_seconds: number
+  /** the same times as a distribution; absent from engines before it */
+  time_to_ack?: SocTiming
+  time_to_close?: SocTiming
   days: { day: string; created: number; acknowledged: number; closed: number }[]
   by_operator: Record<string, number>
 }
@@ -142,9 +149,10 @@ export async function downloadReport(query: ReportQuery, format: 'json' | 'csv')
     // through the engine proxy, like every other engine read (reportPath is
     // the engine-side path; alone it reached no route of the console)
     const res = await fetch(engineApiBase() + reportPath(query, format), { cache: 'no-store', signal: AbortSignal.timeout(15000) })
-    if (!res.ok) {
+    const status = engineStatus(res)
+    if (!res.ok || status !== res.status) {
       const text = await res.text().catch(() => '')
-      return { ok: false, error: `HTTP ${res.status}${text ? `: ${text.trim().slice(0, 200)}` : ''}` }
+      return { ok: false, error: `HTTP ${status}${text ? `: ${text.trim().slice(0, 200)}` : ''}` }
     }
     const body = format === 'json' ? JSON.stringify(await res.json(), null, 2) : await res.text()
     const filename = `${query.kind}-${downloadStamp()}.${format}`

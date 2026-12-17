@@ -299,7 +299,7 @@ describe('i18n dictionaries', () => {
     expect(DICTS.en.panel.tabs.actividad).toBe('Hosts and activity')
     expect(DICTS.en.panel.hot.title).toBe('Hot hosts')
     expect(DICTS.en.panel.engine.title).toBe('Pipeline health')
-    expect(DICTS.en.panel.donutFleet.silent).toBe('No signal')
+    expect(DICTS.en.panel.donutFleet.silent).toBe('Sensor silent')
     expect(DICTS.en.panel.sevLabels.critical).toBe('Critical')
     expect(DICTS.en.charts.graph.kinds.destination).toBe('Network destination')
     expect(DICTS.en.charts.matrix.validBadge(2)).toBe('2 valid scenarios')
@@ -378,7 +378,7 @@ describe('i18n dictionaries', () => {
 
   test('phase 10 sweep (hosts + fleet + enroll) keeps the spanish copy byte-identical', () => {
     expect(dictEs.hosts.sectionAria).toBe('Equipos')
-    expect(dictEs.hosts.statusTabs.silent).toBe('Sin señal')
+    expect(dictEs.hosts.statusTabs.silent).toBe('Sin señal del sensor')
     expect(dictEs.hosts.cardMeta(3, 1, 40, '12:05')).toBe('3 alertas (1 críticas) · 40 eventos · 12:05')
     expect(dictEs.hosts.incidentTitle('PC-01')).toBe('Actividad sospechosa en PC-01')
     expect(dictEs.fleet.status.online).toBe('en línea')
@@ -394,10 +394,10 @@ describe('i18n dictionaries', () => {
 
   test('phase 10 english copy is a real translation of hosts, fleet and enroll', () => {
     expect(DICTS.en.hosts.sectionAria).toBe('Hosts')
-    expect(DICTS.en.hosts.statusTabs.silent).toBe('No signal')
+    expect(DICTS.en.hosts.statusTabs.silent).toBe('Sensor silent')
     expect(DICTS.en.hosts.cardMeta(3, 1, 40, '12:05')).toBe('3 alerts (1 critical) · 40 events · 12:05')
     expect(DICTS.en.hosts.incidentTitle('PC-01')).toBe('Suspicious activity on PC-01')
-    expect(DICTS.en.fleet.status.silent).toBe('no signal')
+    expect(DICTS.en.fleet.status.silent).toBe('sensor silent')
     expect(DICTS.en.fleet.summary.add).toBe('Add hosts')
     expect(DICTS.en.fleet.sensorCard.beatAgo('3 min', 60)).toBe('3 min ago (every 60 s)')
     expect(DICTS.en.enroll.form.create).toBe('Create enrollment token')
@@ -495,5 +495,16 @@ describe('language toggle framing', () => {
       expect(typeof toEs).toBe('string')
       expect(lang === 'es' ? toEn : toEs).toMatch(/inglés|English|español|Spanish/)
     }
+  })
+
+  test('the hosts tile never says every host reports when none is online', () => {
+    for (const d of [dictEs, DICTS.en]) {
+      const none = d.v2.kpi.hostsSub({ online: 0, silent: 0, idle: 282, total: 282 })
+      const all = d.v2.kpi.hostsSub({ online: 3, silent: 0, idle: 0, total: 3 })
+      expect(none).not.toBe(all)
+      expect(d.v2.kpi.hostsSub({ online: 1, silent: 0, idle: 281, total: 282 })).toContain('281')
+      expect(d.v2.kpi.hostsSub({ online: 1, silent: 2, idle: 0, total: 3 })).toContain('2')
+    }
+    expect(dictEs.v2.kpi.hostsSub({ online: 0, silent: 0, idle: 282, total: 282 })).toBe('Ninguno ha enviado datos en 10 min')
   })
 })

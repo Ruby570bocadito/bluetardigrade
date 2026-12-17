@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { PlatformStatusReport, StatusRow, StatusSection } from '@/lib/platform-status'
-import { balanceColumns, fillShare, publishedRows, sectionsToReview, splitSections } from './platform-model'
+import { balanceColumns, fillShare, publishedRows, sectionTitlesToReview, sectionsToReview, splitSections } from './platform-model'
 
 const row = (key: string, tone: StatusRow['tone'], absent = false): StatusRow => ({ key, label: key, display: absent ? 'no publicado' : '1', tone, absent })
 const section = (key: string, rows: StatusRow[]): StatusSection => ({ key, title: key, rows })
@@ -36,6 +36,9 @@ describe('platform model', () => {
 
   test('sections to review and meter shares', () => {
     expect(sectionsToReview(report)).toBe(2)
+    // the headline names them instead of counting them
+    expect(sectionTitlesToReview(report)).toHaveLength(2)
+    expect(sectionTitlesToReview(report).every((title) => report.sections.some((s) => s.title === title))).toBe(true)
     expect(fillShare({ value: 50, max: 200 })).toBe(25)
     expect(fillShare({ value: 9, max: 0 })).toBe(0)
     expect(fillShare({ value: 300, max: 200 })).toBe(100)

@@ -552,7 +552,7 @@ export const dictEn: Dict = {
       ruleId: 'Rule ID',
       matchedOn: 'Matched fields',
     },
-    sourceNotDeclared: 'not declared',
+    sourceNotDeclared: 'not given by the sender',
     tagsHeading: 'Tags',
     actionsHeading: 'Actions declared by the rule',
     flowHeading: 'Observed flow',
@@ -1276,7 +1276,7 @@ export const dictEn: Dict = {
       colIdentity: 'Identity',
       statusOnline: 'online',
       statusSilent: 'silent',
-      statusIdle: 'idle',
+      statusIdle: 'no recent data',
     },
     soc: {
       kpiCreated: 'Alerts created',
@@ -1351,6 +1351,8 @@ export const dictEn: Dict = {
     lifecycleLower: { nuevas: 'new', reconocidas: 'acknowledged', cerradas: 'closed' },
     sinTactica: 'No tactic',
     sinFuente: 'No source',
+    otherSources: 'Other sources',
+    otherTactics: 'Other tactics',
     unitAlerts: 'alerts',
     unitHosts: 'hosts',
     unitTotal: 'alerts in total',
@@ -1364,8 +1366,8 @@ export const dictEn: Dict = {
       colInterval: 'Interval',
       colEvents: 'Events',
       colAlerts: 'Alerts',
-      bufferA: 'Client buffer sample (last ',
-      bufferB: ' events received)',
+      bufferA: 'Window: the last ',
+      bufferB: ' events the console holds',
       peakA: 'peak ',
       peakB: ' per interval',
       totalA: 'total ',
@@ -1431,8 +1433,8 @@ export const dictEn: Dict = {
     },
     donutFleet: {
       online: 'Online',
-      silent: 'No signal',
-      idle: 'Idle',
+      silent: 'Sensor silent',
+      idle: 'No recent data',
       title: 'Fleet by state',
       subtitleHosts: (n: number): string => `${n} hosts in the engine inventory`,
       subtitleApi: 'Engine inventory',
@@ -1453,12 +1455,12 @@ export const dictEn: Dict = {
       colTactic: 'Tactic',
       colState: 'State',
       colAlerts: 'Alerts',
-      bufferA: 'Client buffer sample (',
-      received: (n: number): string => `${n} alerts received`,
+      bufferA: 'Window: ',
+      received: (n: number): string => `the last ${n} alerts the console holds`,
       foldSources: (n: number): string => ` · ${n} sources in “Other sources”`,
       foldTactics: (n: number): string => ` · ${n} tactics in “Other tactics”`,
-      bufferB: ')',
-      statesNote: 'The engine only publishes three states (new, acknowledged, closed); the false positive will arrive when the API exposes the triage decision.',
+      bufferB: '',
+      statesNote: 'The engine tracks three states: new, acknowledged and closed.',
       emptyTitle: 'No alerts in the window',
       emptyHint: 'The flow is drawn as soon as the console receives detections.',
       singleTitle: (total: number, state: string): string => `The ${total} alerts are in “${state}”`,
@@ -2023,7 +2025,7 @@ export const dictEn: Dict = {
     searchAria: 'Search hosts',
     searchPlaceholder: 'search hosts',
     statusGroupAria: 'Filter hosts by status',
-    statusTabs: { all: 'All', online: 'Online', silent: 'No signal', idle: 'Idle' },
+    statusTabs: { all: 'All', online: 'Online', silent: 'Sensor silent', idle: 'No recent data' },
     groupLabel: 'Group',
     allGroups: 'All groups',
     noGroup: 'No group',
@@ -2087,7 +2089,7 @@ export const dictEn: Dict = {
   // hosts” dialog (fleet-parts.tsx). Engine data (kind/os/capture,
   // identity, peers, enrollment hint) travels verbatim.
   fleet: {
-    status: { online: 'online', silent: 'no signal', idle: 'idle' },
+    status: { online: 'online', silent: 'sensor silent', idle: 'no recent data' },
     // YARA pack (M-3): the sha the sensor declares in its heartbeat
     // against the one the engine publishes. Literal states, no guessing.
     yara: {
@@ -2491,10 +2493,26 @@ export const dictEn: Dict = {
       events: 'Events per minute',
       eventsSub: (total: string): string => `${total} since start`,
       open: 'Open alerts',
-      openCritical: (n: number): string => (n === 1 ? '1 critical' : `${n} critical`),
+      openCritical: (n: number, unreviewed: number): string =>
+        `${n} critical${unreviewed === n ? ' unreviewed' : unreviewed > 0 ? ` · ${unreviewed} unreviewed` : ', all reviewed'}`,
+      window: (held: number, total: number, stored: boolean): string =>
+        held >= total
+          ? stored
+            ? `Figures over the ${total} alerts in the engine store.`
+            : `Figures over the ${total} alerts the engine raised since it started.`
+          : stored
+            ? `Figures over the ${held} most recent of the ${total} alerts in the store; older ones are in Alerts › History.`
+            : `Figures over the ${held} most recent of the ${total} alerts the engine raised since it started.`,
       openNone: 'None critical',
       hosts: 'Hosts online',
-      hostsSub: (silent: number): string => (silent === 0 ? 'All reporting' : silent === 1 ? '1 silent' : `${silent} silent`),
+      hostsSub: (k: { online: number; silent: number; idle: number; total: number }): string =>
+        k.silent > 0
+          ? k.silent === 1 ? '1 with a silent sensor' : `${k.silent} with a silent sensor`
+          : k.online === k.total
+            ? 'All online'
+            : k.online === 0
+              ? 'None sent data in 10 min'
+              : `${k.idle} without recent data`,
       hostsOff: 'Inventory not enabled',
       hostsNone: 'No host connected yet',
       risk: 'Top risk',
@@ -2543,8 +2561,8 @@ export const dictEn: Dict = {
       title: 'Sensors',
       subtitle: 'Hosts sending telemetry to the engine',
       online: 'Online',
-      silent: 'Silent',
-      idle: 'Idle',
+      silent: 'Sensor silent',
+      idle: 'No recent data',
       off: 'The host inventory is not enabled on the engine.',
       none: 'No sensor connected yet',
       noneSub: 'Once you install the sensor on a host, its heartbeat shows up here.',
@@ -2626,7 +2644,7 @@ export const dictEn: Dict = {
       linkedGone: 'The linked alert is neither in the live queue nor in the history.',
       linkedError: 'The linked alert is not in the live queue and the history could not be read.',
       historyLoading: 'Searching the history…',
-      showing: (n: number, total: number): string => (n === total ? `${total} in the queue` : `${n} of ${total}`),
+      showing: (n: number, total: number, open: number): string => `${n === total ? `${total} in the queue` : `${n} of ${total}`} · ${open} open`,
       arrivals: (n: number): string => (n === 1 ? '1 new alert' : `${n} new alerts`),
       views: { lista: 'List', tablero: 'Board', foco: 'Focus' },
       viewAria: 'Queue view',
@@ -2862,7 +2880,7 @@ export const dictEn: Dict = {
       offHint: 'This page shows the counters the engine publishes (/api/stats); without a connection there are no figures.',
       healthy: 'The engine is running normally',
       failing: 'A part of the engine is failing',
-      review: (n: number): string => (n === 1 ? 'One part of the engine needs attention' : `${n} parts of the engine need attention`),
+      review: (parts: string[]): string => `${parts.length === 1 ? 'Needs attention' : 'Need attention'}: ${parts.join(', ')}`,
       read: (t: string): string => `Last read: ${t}`,
       pipeTitle: 'Path of an event',
       pipeHint: 'The stages every event goes through, with the figure the engine publishes for each.',
@@ -2872,7 +2890,6 @@ export const dictEn: Dict = {
       notPublished: 'Not published by the engine: ',
       refresh: 'Refresh',
       refreshing: 'Refreshing…',
-      unavailable: 'The engine does not publish yet: ',
       health: { ok: 'In order', warn: 'Review', bad: 'Failing', off: 'No data' },
     },
     palette: {
@@ -2951,13 +2968,15 @@ export const dictEn: Dict = {
       exTopRules: 'Busiest rules',
       exFleet: 'Fleet status',
       triage: { new: 'New', acknowledged: 'Acknowledged', closed: 'Closed' } as Record<string, string>,
-      fleetStates: { online: 'online', silent: 'silent', idle: 'idle' },
+      fleetStates: { online: 'online', silent: 'sensor silent', idle: 'no recent data' },
       fleetOff: 'The fleet inventory is not active on this engine.',
       notPersistent: 'Cases are not kept on disk by this engine: they are lost when it restarts.',
       noAlerts: 'No alert in the window.',
       socCreated: 'Alerts created',
-      socMtta: 'Mean time to acknowledge',
-      socMttc: 'Mean time to close',
+      socMtta: 'Time to acknowledge',
+      socMttc: 'Time to close',
+      socTiming: (median: boolean, p90: string | null, n: number): string => `${median ? 'median' : 'mean'}${p90 ? ` · p90 ${p90}` : ''} · ${n === 1 ? '1 alert' : `${n} alerts`}`,
+      socSmallSample: 'few alerts: a hint, not a trend',
       socNoAcked: 'none acknowledged in the window',
       socNoClosed: 'none closed in the window',
       socDaily: 'Per day',
@@ -2965,10 +2984,10 @@ export const dictEn: Dict = {
       socByOperator: 'Triage decisions per operator',
       socLegend: { created: 'Created', acknowledged: 'Acknowledged', closed: 'Closed' },
       socDayAria: (day: string, c: number, a: number, cl: number) => `${day}: ${c} created, ${a} acknowledged, ${cl} closed`,
-      flStates: { total: 'Hosts', online: 'Online', silent: 'Silent', idle: 'Idle', quiet: 'No signal in the window' },
+      flStates: { total: 'Hosts', online: 'Online', silent: 'Sensor silent', idle: 'No recent data', quiet: 'No signal in the window' },
       flCols: { host: 'Host', status: 'Status', first: 'First signal', last: 'Last signal', events: 'Events in the window', version: 'Sensor', identity: 'Identity' },
       flQuiet: 'no signal',
-      flStatus: { online: 'Online', silent: 'Silent', idle: 'Idle' } as Record<string, string>,
+      flStatus: { online: 'Online', silent: 'Sensor silent', idle: 'No recent data' } as Record<string, string>,
       incPick: 'Case',
       incNone: 'There are no cases',
       incAlerts: (n: number) => `Alerts of the case (${n})`,
@@ -3392,7 +3411,7 @@ export const dictEn: Dict = {
       pageTitle: 'Hosts · bluetardigrade',
       viewsAria: 'Fleet views',
       views: { inventario: 'Inventory', riesgo: 'Risk map', silenciosos: 'Silent', grupos: 'Groups', relaciones: 'Relationships', alta: 'Enrollment' },
-      status: { online: 'Online', silent: 'Silent', idle: 'Idle', unknown: 'Not in inventory' },
+      status: { online: 'Online', silent: 'Sensor silent', idle: 'No recent data', unknown: 'Not in inventory' },
       statusAll: 'All',
       statusAria: 'Status',
       groupAll: 'All groups',
@@ -3645,6 +3664,8 @@ export const dictEn: Dict = {
       sqlRunning: 'Running…',
       sqlSchema: 'Schema',
       sqlSchemaNote: 'The fields of each event or alert live in the json column: json_extract(json, \'$.process.name\').',
+      sqlTimeHostNote:
+        'Times SQLite computes (datetime, strftime) are in UTC; add \'localtime\' for the engine host\'s time. The host column keeps the name lower-cased for search; as it arrived it is in json_extract(json, \'$.host\').',
       sqlExamples: 'Examples',
       sqlExampleNames: { byType: 'Events by type', byHost: 'Events by host', rareProcs: 'Rare processes', alertsByRule: 'Alerts by rule' },
       sqlHistory: 'History',
@@ -3781,6 +3802,11 @@ export const dictEn: Dict = {
       graphPath: "The alerts' path",
       kinds: { host: 'Host', user: 'User', rule: 'Rule', process: 'Process', destination: 'Destination' },
       outside: (n: number): string => (n === 1 ? '1 case alert is no longer in the live window.' : `${n} case alerts are no longer in the live window.`),
+      lookingUp: (n: number): string => (n === 1 ? 'Looking up 1 alert in the history…' : `Looking up ${n} alerts in the history…`),
+      orphans: (n: number): string =>
+        n === 1
+          ? 'The case cites 1 alert the engine no longer has (deleted or aged out of the store): neither its content nor its host can be checked.'
+          : `The case cites ${n} alerts the engine no longer has (deleted or aged out of the store): neither their content nor their hosts can be checked.`,
       noAlerts: 'The case has no alerts in the live window.',
       planChoose: 'Pick a plan for this case',
       planClassic: 'Evidence and chronology, in Response',

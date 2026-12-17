@@ -1,0 +1,7 @@
+- **Every alert figure says what it counts and over which alerts.** The review saw 96, 105, 108, 111 and 114 for the same reality, 47 "unreviewed critical" next to 48 "critical", and 72 in the queue against 70 in the menu.
+  - The console now holds the same 256 alerts the engine keeps in memory, not 128, and the menu, Inicio and the queue count open alerts (new plus acknowledged) with one definition.
+  - Inicio's open tile reads "48 críticas · 47 sin revisar", and a line under the figures names their window: all the alerts of the store or since the engine started, or the newest 256 of how many, with older ones in Alertas › Histórico.
+  - The queue counter adds how many of the alerts it shows are open.
+  - Analítica names its window instead of "Muestra del búfer del cliente".
+  - Plataforma names the parts that need attention instead of "una parte del motor".
+  - The development notes left in the interface are gone: the promise of a future false-positive state, and the list of metrics the engine "does not publish yet".

@@ -7,7 +7,7 @@
 // a number the engine did not give.
 
 import type { Severity } from '@/lib/console-types'
-import type { ExecutiveReport, FleetCoverageReport, ReportEnvelope, ReportWindowPreset, SocActivityReport } from '@/lib/reports'
+import type { ExecutiveReport, FleetCoverageReport, ReportEnvelope, ReportWindowPreset, SocActivityReport, SocTiming } from '@/lib/reports'
 import { tacticSlug, type TacticSlug } from '@/lib/soc-metrics'
 import type { Decision, SocReport } from '@/lib/soc-report'
 
@@ -109,6 +109,26 @@ export function meanOrNull(seconds: number, samples: number): number | null {
   return samples > 0 && Number.isFinite(seconds) ? seconds : null
 }
 
+/** Below this many alerts a handling time is a hint, not a trend. */
+export const SMALL_SAMPLE = 10
+
+export type HandlingTime = { seconds: number; p90: number | null; samples: number; small: boolean; median: boolean }
+
+/**
+ * The figure a handling time shows: the median with its p90 and sample
+ * size when the engine sends the distribution, the mean otherwise (older
+ * engines), and null when no alert reached the state. One old case
+ * moves a mean of a few alerts by hours; the median does not.
+ */
+export function handlingTime(timing: SocTiming | undefined, mean: number, fallbackSamples: number): HandlingTime | null {
+  if (timing && timing.samples > 0) {
+    return { seconds: timing.median_seconds, p90: timing.p90_seconds, samples: timing.samples, small: timing.samples < SMALL_SAMPLE, median: true }
+  }
+  if (timing) return null
+  const m = meanOrNull(mean, fallbackSamples)
+  return m === null ? null : { seconds: m, p90: null, samples: fallbackSamples, small: fallbackSamples < SMALL_SAMPLE, median: false }
+}
+
 export function ranking(counts: Record<string, number>): { key: string; count: number }[] {
   return Object.entries(counts)
     .filter(([, n]) => n > 0)
@@ -147,7 +167,7 @@ export function deltaPct(today: number | null, base: number | null): number | nu
 }
 
 type ExecLike = Pick<ExecutiveReport, 'alerts_total' | 'by_severity' | 'hosts_affected'>
-type SocLike = Pick<SocActivityReport, 'mean_time_to_ack_seconds' | 'mean_time_to_close_seconds' | 'backlog' | 'days'>
+type SocLike = Pick<SocActivityReport, 'mean_time_to_ack_seconds' | 'mean_time_to_close_seconds' | 'time_to_ack' | 'time_to_close' | 'backlog' | 'days'>
 
 const ackSamples = (s: SocLike) => s.days.reduce((n, d) => n + d.acknowledged, 0)
 const closeSamples = (s: SocLike) => s.days.reduce((n, d) => n + d.closed, 0)
@@ -174,8 +194,9 @@ export function compareToday(
   add('alerts', 'count', count(e24, (r) => r.alerts_total, 1), count(e7, (r) => r.alerts_total, 7), count(e30, (r) => r.alerts_total, 30))
   add('critical', 'count', count(e24, (r) => r.by_severity.critical ?? 0, 1), count(e7, (r) => r.by_severity.critical ?? 0, 7), count(e30, (r) => r.by_severity.critical ?? 0, 30))
   add('high', 'count', count(e24, (r) => r.by_severity.high ?? 0, 1), count(e7, (r) => r.by_severity.high ?? 0, 7), count(e30, (r) => r.by_severity.high ?? 0, 30))
-  const mtta = (s: SocLike | null) => (s ? meanOrNull(s.mean_time_to_ack_seconds, ackSamples(s)) : null)
-  const mttc = (s: SocLike | null) => (s ? meanOrNull(s.mean_time_to_close_seconds, closeSamples(s)) : null)
+  // the median where the engine sends it: a few old cases must not move the comparison by hours
+  const mtta = (s: SocLike | null) => (s ? (handlingTime(s.time_to_ack, s.mean_time_to_ack_seconds, ackSamples(s))?.seconds ?? null) : null)
+  const mttc = (s: SocLike | null) => (s ? (handlingTime(s.time_to_close, s.mean_time_to_close_seconds, closeSamples(s))?.seconds ?? null) : null)
   add('mtta', 'time', mtta(s24), mtta(s7), mtta(s30))
   add('mttc', 'time', mttc(s24), mttc(s7), mttc(s30))
   rows.push({ key: 'hosts', kind: 'count', today: e24 ? e24.hosts_affected : null, avg7: null, avg30: null, delta7: null, delta30: null })

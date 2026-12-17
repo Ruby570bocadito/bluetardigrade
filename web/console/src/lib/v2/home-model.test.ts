@@ -72,6 +72,23 @@ describe('homeKpis', () => {
     expect(k.rules).toBe(125)
   })
 
+  test('open and unreviewed are counted apart, over a window that says where it comes from', () => {
+    const alerts = [
+      alert({ severity: 'critical' }),
+      alert({ severity: 'critical', status: 'acknowledged' }),
+      alert({ severity: 'critical', status: 'closed' }),
+    ]
+    const ring = homeKpis({ ...stats, alerts_total: 9 } as EngineStats, alerts, null, [])
+    expect(ring.openBySeverity.critical).toBe(2)
+    expect(ring.unreviewedBySeverity.critical).toBe(1)
+    expect(ring.alertWindow).toEqual({ held: 3, total: 9, stored: false })
+    const store = homeKpis({ ...stats, alerts_total: 2, store_enabled: true, store_alerts: 400 } as EngineStats, alerts, null, [])
+    expect(store.alertWindow).toEqual({ held: 3, total: 400, stored: true })
+    // a store counter that lags behind never reads as "3 of 2"
+    const lag = homeKpis({ ...stats, alerts_total: 1 } as EngineStats, alerts, null, [])
+    expect(lag.alertWindow.total).toBe(3)
+  })
+
   test('without stats nothing is invented', () => {
     const k = homeKpis(null, [], null, [])
     expect(k.eventsPerMin).toBeNull()

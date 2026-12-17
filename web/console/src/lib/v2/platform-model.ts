@@ -34,6 +34,14 @@ export function sectionHealth(section: StatusSection): Health {
   return rowsHealth(section.rows)
 }
 
+/** The titles of the sections that need a look (warn or bad), in page order. */
+export function sectionTitlesToReview(report: PlatformStatusReport): string[] {
+  return report.sections.filter((s) => {
+    const h = sectionHealth(s)
+    return h === 'warn' || h === 'bad'
+  }).map((s) => s.title)
+}
+
 /** How many sections need a look (warn or bad). */
 export function sectionsToReview(report: PlatformStatusReport): number {
   return report.sections.filter((s) => {

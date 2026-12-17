@@ -296,6 +296,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
+.v2-kpi-window { margin: -6px 0 0; }
 .v2-kpi { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
 .v2-kpi-label {
   display: inline-flex;
@@ -539,8 +540,12 @@
     border-top: 1px solid var(--v2-line);
   }
   .v2-brand { display: none; }
-  .v2-nav { flex-direction: row; overflow-x: auto; width: 100%; }
-  .v2-nav-item { flex: none; width: 48px; height: 44px; }
+  /* more sections than fit: the bar scrolls, and each icon is an exact
+     fraction of its width with snapping, so at rest no icon is cut in
+     half at the edge (it read as a broken layout) */
+  .v2-nav { flex-direction: row; gap: 0; overflow-x: auto; width: 100%; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .v2-nav::-webkit-scrollbar { display: none; }
+  .v2-nav-item { flex: 0 0 calc(100% / 9); width: auto; min-width: 44px; height: 44px; scroll-snap-align: start; }
   .v2-main { padding-bottom: 64px; }
   .v2-topbar { height: 52px; padding: 0 16px; gap: 10px; }
   .v2-clock, .v2-hide-sm { display: none; }
@@ -555,6 +560,13 @@
   .v2-panel { padding: 14px; }
   .v2-log li { grid-template-columns: 64px minmax(0, 96px) minmax(0, 1fr); }
   .v2-log-type { display: none; }
+}
+
+@media (max-width: 640px) {
+  .v2-nav-item { flex-basis: calc(100% / 7); }
+}
+@media (max-width: 400px) {
+  .v2-nav-item { flex-basis: calc(100% / 6); }
 }
 
 /* a phone reads each alert as two lines: severity and detection, then host and time */
@@ -771,6 +783,8 @@
 }
 .v2-facts dt { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--v2-text-3); }
 .v2-facts dd { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--v2-text); }
+.v2-facts [data-wrap] { grid-column: 1 / -1; }
+.v2-facts [data-wrap] dd { white-space: normal; overflow-wrap: anywhere; }
 
 .v2-detail-section h3,
 .v2-box-head h3 { margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--v2-text-3); }
@@ -1555,6 +1569,7 @@
 
 /* alerts of the case */
 .v2-case-alerts { display: flex; flex-direction: column; gap: 8px; }
+.v2-case-orphans { padding: 8px 10px; border-left: 3px solid var(--v2-accent); background: color-mix(in srgb, var(--v2-accent) 8%, transparent); border-radius: 4px; }
 .v2-plain-list { margin: 0; padding: 0; list-style: none; }
 .v2-plain-list li {
   display: flex;

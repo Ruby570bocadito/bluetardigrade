@@ -74,6 +74,28 @@ describe('engine proxy boundary', () => {
 
   const triageUrl = 'http://127.0.0.1:3000/api/engine/api/alerts/0123456789abcdef/status'
 
+  test('a surface the engine was not started with answers 200 and names its status', async () => {
+    const { GET } = await loadRoute()
+    const answer = (status: number) => {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ error: 'x' }), { status, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch
+    }
+    answer(404)
+    for (const path of ['/api/respond/state', '/api/respond/audit']) {
+      const res = await GET(new Request('http://127.0.0.1:3000/api/engine' + path + '?limit=5'))
+      expect(res.status).toBe(200)
+      expect(res.headers.get('x-sf-unarmed')).toBe('404')
+    }
+    // any other 404 is a real "not found"
+    const missing = await GET(new Request('http://127.0.0.1:3000/api/engine/api/alerts/0123456789abcdef'))
+    expect(missing.status).toBe(404)
+    expect(missing.headers.get('x-sf-unarmed')).toBeNull()
+    answer(501)
+    const ad = await GET(new Request('http://127.0.0.1:3000/api/engine/api/settings/ad'))
+    expect(ad.status).toBe(200)
+    expect(ad.headers.get('x-sf-unarmed')).toBe('501')
+    expect(await ad.json()).toEqual({ error: 'x' })
+  })
+
   test('GET loopback is forwarded with no authorization when no token is set', async () => {
     const { GET } = await loadRoute()
     const res = await GET(new Request('http://127.0.0.1:3000/api/engine/api/stats'))

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildAlertGraph, buildEntityGraph, buildProcessTree, layoutGraph } from './entity-graph'
+import { buildAlertGraph, buildEntityGraph, buildProcessTree, layoutGraph, placeLabels } from './entity-graph'
 import type { SfAlert, SfEvent } from './console-types'
 
 const alert = (over: Partial<SfAlert>): SfAlert => ({
@@ -117,4 +117,18 @@ describe('process tree', () => {
     const names = (list: typeof roots): string[] => list.flatMap((n) => [n.name, ...names(n.children)])
     expect(names(roots).sort()).toEqual(['a.exe', 'b.exe', 'self.exe'])
   })
+})
+
+test('labels never overlap: below, then above, then only in the tooltip', () => {
+  // three nodes on one row, so close that their labels collide below
+  const spots = placeLabels([
+    { id: 'a', x: 100, y: 100, r: 8, text: 'Ejecucion de scripts con CORP\\jdoe', priority: 5 },
+    { id: 'b', x: 110, y: 100, r: 8, text: 'Apagon defensivo', priority: 3 },
+    { id: 'c', x: 120, y: 100, r: 8, text: 'Otra regla', priority: 1 },
+    { id: 'far', x: 600, y: 100, r: 8, text: 'Lejos', priority: 0 },
+  ])
+  expect(spots.get('a')).toBe('below')
+  expect(spots.get('b')).toBe('above')
+  expect(spots.get('c')).toBe('hidden')
+  expect(spots.get('far')).toBe('below')
 })

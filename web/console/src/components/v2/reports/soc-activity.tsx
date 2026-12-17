@@ -2,13 +2,13 @@
 
 // Informes · Actividad del SOC: how the queue moved over the window —
 // alerts created, acknowledged and closed on each UTC day (every day of
-// the window, the quiet ones too), the mean times to acknowledge and to
-// close (none when nothing was), the backlog now and the decisions per
+// the window, the quiet ones too), the times to acknowledge and to
+// close as medians with their p90 and sample size (none when nothing was), the backlog now and the decisions per
 // operator.
 import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDuration } from '@/lib/fleet'
 import type { ReportWindowPreset, SocActivityReport } from '@/lib/reports'
-import { fillDays, meanOrNull, ranking, triageShares, WINDOW_DAYS } from '@/lib/v2/reports-model'
+import { fillDays, handlingTime, ranking, triageShares, WINDOW_DAYS, type HandlingTime } from '@/lib/v2/reports-model'
 import { Bars, Figure, ReportActions, ReportStatus, SourceLine, Stacked, useReport, WindowSeg } from './parts'
 import { PrintView } from './print-view'
 
@@ -22,8 +22,11 @@ export function SocBody({ report, win }: { report: SocActivityReport; win: Repor
   const peak = Math.max(1, ...days.flatMap((d) => [d.created, d.acknowledged, d.closed]))
   const acked = days.reduce((s, d) => s + d.acknowledged, 0)
   const closed = days.reduce((s, d) => s + d.closed, 0)
-  const mtta = meanOrNull(report.mean_time_to_ack_seconds, acked)
-  const mttc = meanOrNull(report.mean_time_to_close_seconds, closed)
+  const mtta = handlingTime(report.time_to_ack, report.mean_time_to_ack_seconds, acked)
+  const mttc = handlingTime(report.time_to_close, report.mean_time_to_close_seconds, closed)
+  // the median, its p90 and how many alerts it rests on; few alerts say so
+  const timingNote = (h: HandlingTime) =>
+    t.socTiming(h.median, h.p90 === null ? null : formatDuration(h.p90), h.samples) + (h.small ? ` · ${t.socSmallSample}` : '')
   const dayLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' })
   const every = days.length > 10 ? Math.ceil(days.length / 8) : 1
   const backlog = triageShares(report.backlog)
@@ -33,8 +36,8 @@ export function SocBody({ report, win }: { report: SocActivityReport; win: Repor
     <div className="v2-rep-body">
       <div className="v2-rep-figs">
         <Figure label={t.socCreated} value={n.format(report.created)} />
-        <Figure label={t.socMtta} value={mtta === null ? '—' : formatDuration(mtta)} note={mtta === null ? t.socNoAcked : undefined} />
-        <Figure label={t.socMttc} value={mttc === null ? '—' : formatDuration(mttc)} note={mttc === null ? t.socNoClosed : undefined} />
+        <Figure label={t.socMtta} value={mtta === null ? '—' : formatDuration(mtta.seconds)} note={mtta === null ? t.socNoAcked : timingNote(mtta)} tone={mtta?.small ? 'warn' : undefined} />
+        <Figure label={t.socMttc} value={mttc === null ? '—' : formatDuration(mttc.seconds)} note={mttc === null ? t.socNoClosed : timingNote(mttc)} tone={mttc?.small ? 'warn' : undefined} />
       </div>
       <section className="v2-rep-block">
         <h3 className="v2-eyebrow">{t.socDaily}</h3>

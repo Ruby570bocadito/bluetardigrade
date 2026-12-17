@@ -12,7 +12,7 @@ import { ArrowClockwise } from '@phosphor-icons/react'
 import { useEngine } from '@/components/providers/engine-provider'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { pipelineStages, platformStatus, type Health, type StatusRow, type StatusSection } from '@/lib/platform-status'
-import { balanceColumns, fillShare, publishedRows, sectionHealth, sectionsToReview, splitSections } from '@/lib/v2/platform-model'
+import { balanceColumns, fillShare, publishedRows, sectionHealth, sectionTitlesToReview, splitSections } from '@/lib/v2/platform-model'
 import { Empty } from '../home/parts'
 
 function HealthChip({ health }: { health: Health }) {
@@ -84,8 +84,8 @@ export function PlatformView() {
     )
   }
 
-  const toReview = sectionsToReview(report)
-  const verdict: Health = !report.healthy ? 'bad' : toReview > 0 ? 'warn' : 'ok'
+  const toReview = sectionTitlesToReview(report)
+  const verdict: Health = !report.healthy ? 'bad' : toReview.length > 0 ? 'warn' : 'ok'
   const { detectors, rest } = splitSections(report)
   const [left, right] = balanceColumns(rest)
   const readAt = lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString(lang === 'en' ? 'en-GB' : 'es-ES', { hour12: false }) : null
@@ -156,12 +156,6 @@ export function PlatformView() {
             </div>
           ))}
         </div>
-        {report.unavailable.length > 0 && (
-          <p className="v2-small v2-dim">
-            {t.unavailable}
-            {report.unavailable.join(', ')}
-          </p>
-        )}
       </section>
     </div>
   )

@@ -62,6 +62,7 @@
 
 import { accessToken, principalFor, unauthorizedResponse } from '@/lib/access'
 import { readRole } from '@/lib/engine-reads'
+import { UNARMED_HEADER, unarmedStatus } from '@/lib/engine-unarmed'
 import { LOOPBACK_HOSTS, crossSiteContext, extraHosts, hostAllowed } from '@/lib/request-guard'
 import { ROLE_LABEL, attribute, audit, roleAtLeast, scopeOf, usersFile, type Principal, type Role } from '@/lib/users'
 
@@ -288,7 +289,14 @@ export async function GET(request: Request): Promise<Response> {
   // Not written to the console audit trail: it records writes, and the
   // console polls some of these reads for every signed-in account.
   if (needed && !roleAtLeast(principal.role, needed)) return roleForbidden(principal, needed)
-  return forward(request, principal)
+  const res = await forward(request, principal)
+  // a surface the engine was not started with: 200 plus the engine's
+  // status in a header, so the browser logs no error (lib/engine-unarmed.ts)
+  const unarmed = unarmedStatus(new URL(request.url).pathname.replace(/^\/api\/engine/, '') || '/', res.status)
+  if (unarmed === null) return res
+  const headers = new Headers(res.headers)
+  headers.set(UNARMED_HEADER, String(unarmed))
+  return new Response(res.body, { status: 200, headers })
 }
 
 async function write(request: Request): Promise<Response> {

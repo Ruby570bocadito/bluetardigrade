@@ -6,6 +6,7 @@
 
 import { activeDict } from './i18n'
 import type { Severity, SfEvent } from './console-types'
+import { engineStatus } from './engine-unarmed'
 
 function engineApiBase(): string {
   return process.env.NEXT_PUBLIC_ENGINE_API || '/api/engine'
@@ -35,7 +36,9 @@ export async function engineCall<T>(
     } catch {
       parsed = null
     }
-    if (!res.ok) {
+    // a surface that is not armed arrives as 200 with the engine's status
+    const status = engineStatus(res)
+    if (!res.ok || status !== res.status) {
       // the console's own refusals (role, credentials) carry a sentence
       // for the operator in "hint"; engine errors name the problem
       const body = parsed && typeof parsed === 'object' ? (parsed as { error?: unknown; hint?: unknown }) : null
@@ -45,7 +48,7 @@ export async function engineCall<T>(
           : body && 'error' in body
             ? String(body.error)
             : text.trim() || `HTTP ${res.status}`
-      return { ok: false, status: res.status, error: message }
+      return { ok: false, status, error: message }
     }
     return { ok: true, data: parsed as T }
   } catch (err) {

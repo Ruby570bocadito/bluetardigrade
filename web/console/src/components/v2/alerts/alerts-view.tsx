@@ -39,6 +39,7 @@ import { AlertDetail } from './alert-detail'
 import { Toast, type ToastState } from './toast'
 import { undoWrite, useStatusWriter } from './writes'
 import { useLinkedAlert } from './use-linked-alert'
+import { openAlerts } from '@/lib/v2/home-model'
 
 const VIEWS: readonly QueueView[] = ['lista', 'tablero', 'foco']
 
@@ -229,7 +230,7 @@ export function AlertsView() {
         <div className="v2-panel-head">
           <div>
             <h2 id="v2-queue-title">{t.queueTitle}</h2>
-            <p>{historyMode ? dict.alerts.showingPage(visible.length) : t.showing(visible.length, total)}</p>
+            <p>{historyMode ? dict.alerts.showingPage(visible.length) : t.showing(visible.length, total, openAlerts(alerts).length)}</p>
           </div>
           <div className="v2-actions">
             {isFiltering(lens) && (

@@ -579,7 +579,7 @@ export const dictEs = {
       ruleId: 'ID de regla',
       matchedOn: 'Campos coincidentes',
     },
-    sourceNotDeclared: 'no declarada',
+    sourceNotDeclared: 'el emisor no la indica',
     tagsHeading: 'Etiquetas',
     actionsHeading: 'Acciones declaradas por la regla',
     flowHeading: 'Flujo observado',
@@ -1311,7 +1311,7 @@ export const dictEs = {
       colIdentity: 'Identidad',
       statusOnline: 'en línea',
       statusSilent: 'sin señal',
-      statusIdle: 'inactivo',
+      statusIdle: 'sin datos recientes',
     },
     soc: {
       kpiCreated: 'Alertas creadas',
@@ -1392,6 +1392,8 @@ export const dictEs = {
     lifecycleLower: { nuevas: 'nuevas', reconocidas: 'reconocidas', cerradas: 'cerradas' },
     sinTactica: 'Sin táctica',
     sinFuente: 'Sin fuente',
+    otherSources: 'Otras fuentes',
+    otherTactics: 'Otras tácticas',
     unitAlerts: 'alertas',
     unitHosts: 'equipos',
     unitTotal: 'alertas en total',
@@ -1405,8 +1407,8 @@ export const dictEs = {
       colInterval: 'Intervalo',
       colEvents: 'Eventos',
       colAlerts: 'Alertas',
-      bufferA: 'Muestra del búfer del cliente (últimos ',
-      bufferB: ' eventos recibidos)',
+      bufferA: 'Ventana: los últimos ',
+      bufferB: ' eventos que guarda la consola',
       peakA: 'pico ',
       peakB: ' por intervalo',
       totalA: 'total ',
@@ -1472,8 +1474,8 @@ export const dictEs = {
     },
     donutFleet: {
       online: 'En línea',
-      silent: 'Sin señal',
-      idle: 'Inactivos',
+      silent: 'Sin señal del sensor',
+      idle: 'Sin datos recientes',
       title: 'Flota por estado',
       subtitleHosts: (n: number): string => `${n} equipos en el inventario del motor`,
       subtitleApi: 'Inventario del motor',
@@ -1494,12 +1496,12 @@ export const dictEs = {
       colTactic: 'Táctica',
       colState: 'Estado',
       colAlerts: 'Alertas',
-      bufferA: 'Muestra del búfer del cliente (',
-      received: (n: number): string => `${n} alertas recibidas`,
+      bufferA: 'Ventana: ',
+      received: (n: number): string => `las últimas ${n} alertas que guarda la consola`,
       foldSources: (n: number): string => ` · ${n} fuentes en «Otras fuentes»`,
       foldTactics: (n: number): string => ` · ${n} tácticas en «Otras tácticas»`,
-      bufferB: ')',
-      statesNote: 'El motor solo publica tres estados (nueva, reconocida, cerrada); el falso positivo llegará cuando la API exponga la decisión de triaje.',
+      bufferB: '',
+      statesNote: 'El motor distingue tres estados: nueva, reconocida y cerrada.',
       emptyTitle: 'Sin alertas en la ventana',
       emptyHint: 'El flujo se dibuja en cuanto la consola recibe detecciones.',
       singleTitle: (total: number, state: string): string => `Las ${total} alertas están en «${state}»`,
@@ -2068,7 +2070,7 @@ export const dictEs = {
     searchAria: 'Buscar equipo',
     searchPlaceholder: 'buscar equipo',
     statusGroupAria: 'Filtrar equipos por estado',
-    statusTabs: { all: 'Todos', online: 'En línea', silent: 'Sin señal', idle: 'Inactivos' },
+    statusTabs: { all: 'Todos', online: 'En línea', silent: 'Sin señal del sensor', idle: 'Sin datos recientes' },
     groupLabel: 'Grupo',
     allGroups: 'Todos los grupos',
     noGroup: 'Sin grupo',
@@ -2132,7 +2134,7 @@ export const dictEs = {
   // el diálogo «Añadir equipos» (fleet-parts.tsx). Los datos del motor
   // (kind/os/capture, identidad, peers, hint del alta) viajan literales.
   fleet: {
-    status: { online: 'en línea', silent: 'sin señal', idle: 'inactivo' },
+    status: { online: 'en línea', silent: 'sin señal del sensor', idle: 'sin datos recientes' },
     // Lote YARA (M-3): el sha que el sensor declara en su latido contra
     // el que publica el motor. Estados literales: nada se infiere.
     yara: {
@@ -2539,10 +2541,30 @@ export const dictEs = {
       events: 'Eventos por minuto',
       eventsSub: (total: string): string => `${total} desde el arranque`,
       open: 'Alertas abiertas',
-      openCritical: (n: number): string => (n === 1 ? '1 crítica' : `${n} críticas`),
+      // open = new + acknowledged; unreviewed = still new (the status line counts those)
+      openCritical: (n: number, unreviewed: number): string =>
+        `${n === 1 ? '1 crítica' : `${n} críticas`}${unreviewed === n ? ' sin revisar' : unreviewed > 0 ? ` · ${unreviewed} sin revisar` : ', todas revisadas'}`,
+      // the alerts every counter of the page is computed on
+      window: (held: number, total: number, stored: boolean): string =>
+        held >= total
+          ? stored
+            ? `Cifras sobre las ${total} alertas del almacén del motor.`
+            : `Cifras sobre las ${total} alertas que ha generado el motor desde que arrancó.`
+          : stored
+            ? `Cifras sobre las ${held} alertas más recientes de las ${total} del almacén; las anteriores están en Alertas › Histórico.`
+            : `Cifras sobre las ${held} alertas más recientes de las ${total} que ha generado el motor desde que arrancó.`,
       openNone: 'Ninguna crítica',
       hosts: 'Equipos en línea',
-      hostsSub: (silent: number): string => (silent === 0 ? 'Todos con señal' : silent === 1 ? '1 sin señal' : `${silent} sin señal`),
+      // silent: the sensor promised heartbeats and stopped; idle: no sensor
+      // reports health and nothing arrived in the last 10 minutes
+      hostsSub: (k: { online: number; silent: number; idle: number; total: number }): string =>
+        k.silent > 0
+          ? k.silent === 1 ? '1 con el sensor sin señal' : `${k.silent} con el sensor sin señal`
+          : k.online === k.total
+            ? 'Todos en línea'
+            : k.online === 0
+              ? 'Ninguno ha enviado datos en 10 min'
+              : `${k.idle} sin datos recientes`,
       hostsOff: 'Inventario no activado',
       hostsNone: 'Ningún equipo conectado todavía',
       risk: 'Riesgo máximo',
@@ -2591,8 +2613,8 @@ export const dictEs = {
       title: 'Sensores',
       subtitle: 'Equipos que envían telemetría al motor',
       online: 'En línea',
-      silent: 'Sin señal',
-      idle: 'Inactivos',
+      silent: 'Sin señal del sensor',
+      idle: 'Sin datos recientes',
       off: 'El inventario de equipos no está activado en el motor.',
       none: 'Ningún sensor conectado todavía',
       noneSub: 'Cuando instales el sensor en un equipo, su latido aparecerá aquí.',
@@ -2674,7 +2696,7 @@ export const dictEs = {
       linkedGone: 'La alerta enlazada no aparece ni en la cola en vivo ni en el histórico.',
       linkedError: 'La alerta enlazada no está en la cola en vivo y no se pudo consultar el histórico.',
       historyLoading: 'Buscando en el histórico…',
-      showing: (n: number, total: number): string => (n === total ? `${total} en la cola` : `${n} de ${total}`),
+      showing: (n: number, total: number, open: number): string => `${n === total ? `${total} en la cola` : `${n} de ${total}`} · ${open} abiertas`,
       arrivals: (n: number): string => (n === 1 ? '1 alerta nueva' : `${n} alertas nuevas`),
       views: { lista: 'Lista', tablero: 'Tablero', foco: 'Foco' },
       viewAria: 'Vista de la cola',
@@ -2910,7 +2932,7 @@ export const dictEs = {
       offHint: 'Esta página enseña los contadores que publica el motor (/api/stats); sin conexión no hay cifras.',
       healthy: 'El motor funciona con normalidad',
       failing: 'Hay una parte del motor fallando',
-      review: (n: number): string => (n === 1 ? 'Una parte del motor necesita atención' : `${n} partes del motor necesitan atención`),
+      review: (parts: string[]): string => `${parts.length === 1 ? 'Necesita atención' : 'Necesitan atención'}: ${parts.join(', ')}`,
       read: (t: string): string => `Última lectura: ${t}`,
       pipeTitle: 'Recorrido de un evento',
       pipeHint: 'Las etapas por las que pasa cada evento, con la cifra que publica el motor en cada una.',
@@ -2920,7 +2942,6 @@ export const dictEs = {
       notPublished: 'No publicado por el motor: ',
       refresh: 'Actualizar',
       refreshing: 'Actualizando…',
-      unavailable: 'El motor todavía no publica: ',
       health: { ok: 'En orden', warn: 'Revisar', bad: 'Fallo', off: 'Sin datos' },
     },
     palette: {
@@ -2999,13 +3020,15 @@ export const dictEs = {
       exTopRules: 'Reglas que más saltan',
       exFleet: 'Estado de la flota',
       triage: { new: 'Nuevas', acknowledged: 'Reconocidas', closed: 'Cerradas' } as Record<string, string>,
-      fleetStates: { online: 'en línea', silent: 'silenciosos', idle: 'inactivos' },
+      fleetStates: { online: 'en línea', silent: 'sin señal del sensor', idle: 'sin datos recientes' },
       fleetOff: 'El inventario de la flota no está activo en este motor.',
       notPersistent: 'Los casos no se guardan en disco en este motor: se pierden al reiniciarlo.',
       noAlerts: 'Ninguna alerta en la ventana.',
       socCreated: 'Alertas creadas',
-      socMtta: 'Tiempo medio hasta reconocer',
-      socMttc: 'Tiempo medio hasta cerrar',
+      socMtta: 'Tiempo hasta reconocer',
+      socMttc: 'Tiempo hasta cerrar',
+      socTiming: (median: boolean, p90: string | null, n: number): string => `${median ? 'mediana' : 'media'}${p90 ? ` · p90 ${p90}` : ''} · ${n === 1 ? '1 alerta' : `${n} alertas`}`,
+      socSmallSample: 'pocas alertas: tómalo como orientación, no como tendencia',
       socNoAcked: 'ninguna reconocida en la ventana',
       socNoClosed: 'ninguna cerrada en la ventana',
       socDaily: 'Por día',
@@ -3013,10 +3036,10 @@ export const dictEs = {
       socByOperator: 'Decisiones de triaje por operador',
       socLegend: { created: 'Creadas', acknowledged: 'Reconocidas', closed: 'Cerradas' },
       socDayAria: (day: string, c: number, a: number, cl: number) => `${day}: ${c} creadas, ${a} reconocidas, ${cl} cerradas`,
-      flStates: { total: 'Equipos', online: 'En línea', silent: 'Silenciosos', idle: 'Inactivos', quiet: 'Sin señal en la ventana' },
+      flStates: { total: 'Equipos', online: 'En línea', silent: 'Sin señal del sensor', idle: 'Sin datos recientes', quiet: 'Sin señal en la ventana' },
       flCols: { host: 'Equipo', status: 'Estado', first: 'Primera señal', last: 'Última señal', events: 'Eventos en la ventana', version: 'Sensor', identity: 'Identidad' },
       flQuiet: 'sin señal',
-      flStatus: { online: 'En línea', silent: 'Silencioso', idle: 'Inactivo' } as Record<string, string>,
+      flStatus: { online: 'En línea', silent: 'Sin señal del sensor', idle: 'Sin datos recientes' } as Record<string, string>,
       incPick: 'Caso',
       incNone: 'No hay casos',
       incAlerts: (n: number) => `Alertas del caso (${n})`,
@@ -3441,7 +3464,7 @@ export const dictEs = {
       pageTitle: 'Equipos · bluetardigrade',
       viewsAria: 'Vistas de la flota',
       views: { inventario: 'Inventario', riesgo: 'Mapa de riesgo', silenciosos: 'Silenciosos', grupos: 'Grupos', relaciones: 'Relaciones', alta: 'Alta de equipos' },
-      status: { online: 'En línea', silent: 'Silencioso', idle: 'Inactivo', unknown: 'Sin inventario' },
+      status: { online: 'En línea', silent: 'Sin señal del sensor', idle: 'Sin datos recientes', unknown: 'Sin inventario' },
       statusAll: 'Todos',
       statusAria: 'Estado',
       groupAll: 'Todos los grupos',
@@ -3694,6 +3717,8 @@ export const dictEs = {
       sqlRunning: 'Ejecutando…',
       sqlSchema: 'Esquema',
       sqlSchemaNote: 'Los campos de cada evento o alerta están en la columna json: json_extract(json, \'$.process.name\').',
+      sqlTimeHostNote:
+        'Las horas que calcula SQLite (datetime, strftime) van en UTC; añade \'localtime\' para la hora del equipo del motor. La columna host guarda el nombre en minúsculas para buscar; tal como llegó está en json_extract(json, \'$.host\').',
       sqlExamples: 'Ejemplos',
       sqlExampleNames: { byType: 'Eventos por tipo', byHost: 'Eventos por equipo', rareProcs: 'Procesos raros', alertsByRule: 'Alertas por regla' },
       sqlHistory: 'Historial',
@@ -3830,6 +3855,11 @@ export const dictEs = {
       graphPath: 'Camino de las alertas',
       kinds: { host: 'Equipo', user: 'Usuario', rule: 'Regla', process: 'Proceso', destination: 'Destino' },
       outside: (n: number): string => (n === 1 ? '1 alerta del caso ya no está en la ventana en vivo.' : `${n} alertas del caso ya no están en la ventana en vivo.`),
+      lookingUp: (n: number): string => (n === 1 ? 'Buscando 1 alerta en el histórico…' : `Buscando ${n} alertas en el histórico…`),
+      orphans: (n: number): string =>
+        n === 1
+          ? 'El caso cita 1 alerta que el motor ya no tiene (se borró o caducó del almacén): ni su contenido ni su equipo se pueden comprobar.'
+          : `El caso cita ${n} alertas que el motor ya no tiene (se borraron o caducaron del almacén): ni su contenido ni sus equipos se pueden comprobar.`,
       noAlerts: 'El caso no tiene alertas en la ventana en vivo.',
       planChoose: 'Elige un plan para este caso',
       planClassic: 'Evidencias y cronología, en Respuesta',

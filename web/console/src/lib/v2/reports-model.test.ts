@@ -7,10 +7,12 @@ import {
   fillDays,
   filterLibrary,
   fleetRows,
+  handlingTime,
   meanOrNull,
   ranking,
   reportsTabFromParam,
   severityShares,
+  SMALL_SAMPLE,
   sourceOf,
   tacticBars,
   triageShares,
@@ -119,4 +121,15 @@ describe('exports, library and links', () => {
     expect(v2ReportLink('ejecutivo', { ventana: '30d' })).toBe('/informes?vista=ejecutivo&ventana=30d')
     expect(v2WriteUpLink('a1b2')).toBe('/informes?vista=analista&alerta=a1b2')
   })
+})
+
+test('handling times: the median with its p90 and sample size, the mean only from older engines', () => {
+  const timing = { samples: 5, mean_seconds: 7308, median_seconds: 180, p90_seconds: 36000 }
+  expect(handlingTime(timing, 7308, 5)).toEqual({ seconds: 180, p90: 36000, samples: 5, small: true, median: true })
+  expect(handlingTime({ ...timing, samples: SMALL_SAMPLE }, 7308, 0)?.small).toBe(false)
+  // nothing acknowledged in the window: no figure at all
+  expect(handlingTime({ samples: 0, mean_seconds: 0, median_seconds: 0, p90_seconds: 0 }, 0, 3)).toBeNull()
+  // an engine without the distribution: the mean, marked as such
+  expect(handlingTime(undefined, 600, 2)).toEqual({ seconds: 600, p90: null, samples: 2, small: true, median: false })
+  expect(handlingTime(undefined, 600, 0)).toBeNull()
 })

@@ -13,6 +13,7 @@ import { useConsoleUser } from '@/components/providers/user-session'
 import { postAlertAssign, postAlertStatus } from '@/lib/lifecycle'
 import { formatDateTime, type SfAlert, type SfAlertLifecycle, type SfAlertStatus } from '@/lib/console-types'
 import { statusOf } from '@/lib/v2/alerts-model'
+import type { Notice } from './bulk-bar'
 
 function useWrite() {
   const [busy, setBusy] = useState(false)
@@ -34,7 +35,7 @@ function useWrite() {
   return { busy, error, run }
 }
 
-export function TriageBox({ alert }: { alert: SfAlert }) {
+export function TriageBox({ alert, onNotice }: { alert: SfAlert; onNotice?: (n: Notice) => void }) {
   const { dict, lang } = useI18n()
   const d = dict.alerts
   const me = useConsoleUser()
@@ -45,8 +46,19 @@ export function TriageBox({ alert }: { alert: SfAlert }) {
 
   async function apply(next: SfAlertStatus) {
     if (!alert.id) return
-    const ok = await run(() => postAlertStatus({ alert_id: alert.id!, status: next, note: note.trim(), by: 'consola' }), applyTriage)
-    if (ok) setNote('')
+    const id = alert.id
+    const previous = status
+    const ok = await run(() => postAlertStatus({ alert_id: id, status: next, note: note.trim(), by: 'consola' }), applyTriage)
+    if (!ok) return
+    setNote('')
+    // one click must not be final: the same undo the queue offers
+    onNotice?.({
+      message: dict.v2.alertsView.toast.done[next](1),
+      undo: async () => {
+        const back = await postAlertStatus({ alert_id: id, status: previous, note: '', by: 'consola' })
+        if (back.ok && back.entry) applyTriage(back.entry)
+      },
+    })
   }
 
   return (

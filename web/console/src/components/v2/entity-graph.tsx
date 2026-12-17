@@ -8,7 +8,7 @@
 // nodes it already placed where they were.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '@/components/providers/i18n-provider'
-import { layoutGraph, type EntityGraph, type GraphNode, type NodeKind, type Point } from '@/lib/entity-graph'
+import { layoutGraph, placeLabels, type EntityGraph, type GraphNode, type NodeKind, type Point } from '@/lib/entity-graph'
 import { SEV_COLOR } from './home/parts'
 
 export const NODE_KINDS: readonly NodeKind[] = ['host', 'user', 'rule', 'process', 'destination']
@@ -84,6 +84,20 @@ export function EntityGraphView({
   }, [graph, size])
   const maxWeight = Math.max(1, ...graph.nodes.map((n) => n.weight))
   const radius = (n: GraphNode) => (n.focus ? 14 : 8 + 9 * Math.sqrt(n.weight / maxWeight))
+  const shown = (n: GraphNode) => (n.label.length > labelMax ? `${n.label.slice(0, labelMax - 1)}…` : n.label)
+  // labels never overlap: below, above, or only in the tooltip
+  const spots = useMemo(
+    () =>
+      pos
+        ? placeLabels(
+            graph.nodes.flatMap((n) => {
+              const p = pos.get(n.id)
+              return p ? [{ id: n.id, x: p.x, y: p.y, r: radius(n), text: shown(n), priority: (n.focus ? 1e6 : 0) + n.weight }] : []
+            }),
+          )
+        : null,
+    [graph, pos], // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const neighbours = useMemo(() => {
     const out = new Map<string, number>()
     for (const e of graph.edges) {
@@ -113,9 +127,11 @@ export function EntityGraphView({
               <g key={n.id} transform={`translate(${p.x} ${p.y})`} data-focus={n.focus === true}>
                 <title>{what}</title>
                 <NodeShape kind={n.kind} r={r} tone={tone} />
-                <text y={r + 14} textAnchor="middle" className="v2-graph-label">
-                  {n.label.length > labelMax ? `${n.label.slice(0, labelMax - 1)}…` : n.label}
-                </text>
+                {spots?.get(n.id) !== 'hidden' && (
+                  <text y={spots?.get(n.id) === 'above' ? -r - 6 : r + 14} textAnchor="middle" className="v2-graph-label">
+                    {shown(n)}
+                  </text>
+                )}
               </g>
             )
           })}

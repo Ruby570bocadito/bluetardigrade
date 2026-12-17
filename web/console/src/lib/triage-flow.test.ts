@@ -158,3 +158,26 @@ describe('buildTriageFlow', () => {
     expect(left).toBe(right)
   })
 })
+
+test('an English console gets English words in the flow, Spanish stays the default', () => {
+  const alerts = [
+    { source: 'sysmon', tags: ['attack.execution'], status: 'new' as const },
+    { source: '', tags: [], status: 'closed' as const },
+  ]
+  const en = buildTriageFlow(alerts, {
+    labels: {
+      state: { nuevas: 'New', reconocidas: 'Acknowledged', cerradas: 'Closed' },
+      tacticShort: (slug) => (slug === 'execution' ? 'Execution' : undefined),
+      tacticFull: (slug) => (slug === 'execution' ? 'Execution' : undefined),
+      noSource: 'No source',
+      noTactic: 'No tactic',
+      otherSources: 'Other sources',
+      otherTactics: 'Other tactics',
+    },
+  })
+  expect(en.states.map((s) => s.label)).toEqual(['New', 'Acknowledged', 'Closed'])
+  expect(en.sources.map((s) => s.label).sort()).toEqual(['No source', 'sysmon'])
+  expect(en.tactics.map((s) => s.label).sort()).toEqual(['Execution', 'No tactic'])
+  expect(en.triples.some((t) => t.state === 'Closed' && t.source === 'No source')).toBe(true)
+  expect(buildTriageFlow(alerts).states.map((s) => s.label)).toEqual(['Nuevas', 'Reconocidas', 'Cerradas'])
+})

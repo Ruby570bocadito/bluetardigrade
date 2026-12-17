@@ -10,6 +10,8 @@ import { useI18n } from '@/components/providers/i18n-provider'
 export type ToastState = { id: number; message: string; undo?: () => Promise<void>; link?: { href: string; label: string } } | null
 
 const LIFE_MS = 6000
+// a notice that can undo a write stays longer: a mistaken close needs time to be noticed
+const UNDO_LIFE_MS = 10000
 
 export function Toast({ toast, onClose }: { toast: ToastState; onClose: () => void }) {
   const { dict } = useI18n()
@@ -20,9 +22,9 @@ export function Toast({ toast, onClose }: { toast: ToastState; onClose: () => vo
   const started = useRef(0)
 
   useEffect(() => {
-    left.current = LIFE_MS
+    left.current = toast?.undo ? UNDO_LIFE_MS : LIFE_MS
     setBusy(false)
-  }, [toast?.id])
+  }, [toast?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!toast || paused || busy) return undefined
@@ -69,7 +71,7 @@ export function Toast({ toast, onClose }: { toast: ToastState; onClose: () => vo
       <button type="button" className="v2-icon-btn" aria-label={t.dismiss} onClick={onClose}>
         <X aria-hidden="true" />
       </button>
-      <i className="v2-toast-life" aria-hidden="true" style={{ animationDuration: `${LIFE_MS}ms` }} />
+      <i className="v2-toast-life" aria-hidden="true" style={{ animationDuration: `${toast.undo ? UNDO_LIFE_MS : LIFE_MS}ms` }} />
     </div>
   )
 }
