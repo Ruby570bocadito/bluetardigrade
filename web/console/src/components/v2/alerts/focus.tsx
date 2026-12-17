@@ -12,6 +12,7 @@ import { alertKey } from '@/lib/engine-client'
 import { formatAgo } from '@/lib/soc-metrics'
 import { formatDateTime, type SfAlert, type SfAlertStatus } from '@/lib/console-types'
 import { alertTacticOf, focusStart, statusOf, techniqueIds } from '@/lib/v2/alerts-model'
+import { EventMoment } from './event-moment'
 import { Empty, SEV_COLOR } from '../home/parts'
 import { useNow } from '../use-now'
 import { StatusChip } from './status-chip'
@@ -142,6 +143,7 @@ export function FocusMode({
         </div>
         <h2 className="v2-focus-title">{alert.rule_name}</h2>
         <p className="v2-dim">{t.detected(formatDateTime(alert.timestamp, lang), ago)}</p>
+        <EventMoment alert={alert} />
         {(alert.message || alert.summary) && <blockquote className="v2-quote">{alert.message || alert.summary}</blockquote>}
         <dl className="v2-facts">
           <div>

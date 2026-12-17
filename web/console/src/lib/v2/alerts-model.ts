@@ -70,6 +70,19 @@ export function techniqueIds(tags: readonly string[] | undefined): string[] {
   return out
 }
 
+/** Where an alert sits next to its host's events: the triggering event's own time when the engine sent it (the same clock as the events), else the detection. */
+export function alertMoment(a: Pick<SfAlert, 'timestamp' | 'event_time'>): string {
+  return a.event_time && Number.isFinite(Date.parse(a.event_time)) ? a.event_time : a.timestamp
+}
+
+/** Milliseconds from the triggering event to its detection (negative: the host clock runs ahead of the engine), or null when unknown. */
+export function eventLag(a: Pick<SfAlert, 'timestamp' | 'event_time'>): number | null {
+  if (!a.event_time) return null
+  const happened = Date.parse(a.event_time)
+  const detected = Date.parse(a.timestamp)
+  return Number.isFinite(happened) && Number.isFinite(detected) ? detected - happened : null
+}
+
 /** The tags an alert carries besides its ATT&CK ones. */
 export function otherTags(tags: readonly string[] | undefined): string[] {
   return (tags ?? []).filter((t) => !t.toLowerCase().startsWith('attack.'))

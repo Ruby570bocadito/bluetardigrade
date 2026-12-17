@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { SfAlert } from '@/lib/console-types'
 import {
-  DEFAULT_LENS, boardColumns, bulkChanges, focusStart, groupByHost, groupRepeats, isFiltering, matchesQuery, otherTags, queueAlerts, queueGroupingFromParam,
+  DEFAULT_LENS, alertMoment, boardColumns, bulkChanges, eventLag, focusStart, groupByHost, groupRepeats, isFiltering, matchesQuery, otherTags, queueAlerts, queueGroupingFromParam,
   queueViewFromParam, setSearchParam, severityChips, statusOf, techniqueIds, timelineDots, v2AlertLink, linkedAlertQuery, withLifecycle, suppressionPairs,
   alertsCsv, alertsJsonl, exportStamp,
 } from './alerts-model'
@@ -196,6 +196,19 @@ describe('views of the queue', () => {
       alert({ ...base, id: 'e', tags: ['ATTACK.T1059.003'], host: 'pc-01', timestamp: '2026-11-16T10:03:00Z' }),
     ])
     expect(groups.map((g) => g.alerts.map((a) => a.id))).toEqual([['a'], ['b', 'e'], ['c'], ['d']])
+  })
+
+  test('an alert sits on its event time next to the events, and knows its delay', () => {
+    const late = alert({ timestamp: '2026-11-16T10:00:05Z', event_time: '2026-11-16T10:00:00Z' })
+    expect(alertMoment(late)).toBe('2026-11-16T10:00:00Z')
+    expect(eventLag(late)).toBe(5000)
+    // the host clock ahead of the engine
+    expect(eventLag(alert({ timestamp: '2026-11-16T10:00:00Z', event_time: '2026-11-16T10:03:00Z' }))).toBe(-180_000)
+    // an engine that does not send it, or an unreadable one
+    expect(alertMoment(alert({}))).toBe('2026-11-16T10:00:00Z')
+    expect(eventLag(alert({}))).toBeNull()
+    expect(alertMoment(alert({ event_time: 'later' }))).toBe('2026-11-16T10:00:00Z')
+    expect(eventLag(alert({ event_time: 'later' }))).toBeNull()
   })
 
   test('the grouping comes from the URL, off unless named', () => {

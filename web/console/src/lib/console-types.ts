@@ -68,7 +68,10 @@ export type SfEvent = {
 // timestamp + event_id + rule_id natural key (stable across reconnects).
 export type SfAlert = {
   id?: string
+  /** when the engine raised the alert (engine clock) */
   timestamp: string
+  /** when the triggering event happened, as its host reported it; engines before it was added do not send it */
+  event_time?: string
   rule_id: string
   rule_name: string
   severity: Severity

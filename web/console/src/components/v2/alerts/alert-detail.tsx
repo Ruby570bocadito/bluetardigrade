@@ -15,6 +15,7 @@ import { formatAgo } from '@/lib/soc-metrics'
 import { buildAlertGraph } from '@/lib/entity-graph'
 import { formatDateTime, type SfAlert } from '@/lib/console-types'
 import { alertTacticOf, otherTags, statusOf, techniqueIds } from '@/lib/v2/alerts-model'
+import { EventMoment } from './event-moment'
 import { v2HostLink } from '@/lib/v2/hosts-model'
 import { formatQuery, v2AnalystLink, v2InvestigateLink, v2TreeLink } from '@/lib/v2/investigate-model'
 import { v2WriteUpLink } from '@/lib/v2/reports-model'
@@ -103,6 +104,7 @@ export function AlertDetail({
           {alert.rule_name}
         </h2>
         <p className="v2-dim">{t.detected(formatDateTime(alert.timestamp, lang), ago)}</p>
+        <EventMoment alert={alert} />
         <button type="button" className="v2-icon-btn v2-detail-close" aria-label={t.closeDetail} onClick={onClose}>
           <X aria-hidden="true" />
         </button>
