@@ -20,6 +20,7 @@ import (
 	"github.com/Ruby570bocadito/bluetardigrade/internal/incident"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/lifecycle"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/report"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/sla"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/store"
 	"github.com/Ruby570bocadito/bluetardigrade/pkg/model"
 )
@@ -493,5 +494,52 @@ func TestNoiseCarriesDecisionFromLifecycle(t *testing.T) {
 	}
 	if len(rep.Rules) != 1 || rep.Rules[0].FalsePositivePct != 50.0 {
 		t.Fatalf("rules = %+v", rep.Rules)
+	}
+}
+
+// The SOC report measures the window's alerts against the hub's service
+// levels: an alert never answered is overdue, one answered within its
+// target counts in time, and the CSV carries the SLA rows.
+func TestReportSocServesSLA(t *testing.T) {
+	h, addr := newTestHub(t)
+	seedAlert(t, h, "0123456789abcdef", "R1", "critical", "PC-1", 2*time.Hour)
+	seedAlert(t, h, "0123456789abcdee", "R2", "high", "PC-2", 30*time.Minute)
+	if _, err := h.lifecycle.Set("0123456789abcdee", lifecycle.StatusAcknowledged, "", "", "ana"); err != nil {
+		t.Fatal(err)
+	}
+	p, err := sla.Parse("sla.yaml", []byte("version: 1\ntargets:\n  critical: {respond: 1h, close: 3h}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.SetSLA(p)
+	code, body, _ := get(t, "http://"+addr+"/api/reports/soc?window=24h")
+	if code != http.StatusOK {
+		t.Fatalf("soc = %d: %s", code, body)
+	}
+	var rep report.SocActivity
+	if err := json.Unmarshal([]byte(body), &rep); err != nil {
+		t.Fatal(err)
+	}
+	sec := rep.SLA
+	if sec.Source != "file" || sec.Targets[0].Respond != "1h" || sec.Targets[1].Respond != "1h" {
+		t.Fatalf("targets = %s %+v", sec.Source, sec.Targets)
+	}
+	if sec.OverdueTotal != 1 || sec.Overdue[0].ID != "0123456789abcdef" || sec.Overdue[0].Target != "respond" ||
+		sec.Overdue[0].RuleName != "rule R1" || sec.Overdue[0].OverSeconds < 3500 {
+		t.Fatalf("overdue = %+v", sec.Overdue)
+	}
+	if high := sec.BySeverity[1]; high.Severity != "high" || high.RespondedInTime != 1 || high.OpenWithinTarget != 1 {
+		t.Fatalf("high row = %+v", high)
+	}
+	if sec.Overall.RespondCompliancePct == nil || *sec.Overall.RespondCompliancePct != 50 {
+		t.Fatalf("overall respond compliance = %v", sec.Overall.RespondCompliancePct)
+	}
+	// the raw JSON spells a null compliance as null
+	if !strings.Contains(body, `"close_compliance_pct":null`) {
+		t.Fatalf("a compliance with nothing measured must be null: %s", body)
+	}
+	code, csvBody, _ := get(t, "http://"+addr+"/api/reports/soc?window=24h&format=csv")
+	if code != http.StatusOK || !strings.Contains(csvBody, ",sla_severity,") || !strings.Contains(csvBody, ",,,,all,2,") {
+		t.Fatalf("soc csv = %d:\n%s", code, csvBody)
 	}
 }

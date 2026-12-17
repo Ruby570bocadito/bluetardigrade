@@ -304,6 +304,7 @@ func (h *Hub) reportSoc(w http.ResponseWriter, r *http.Request, window report.Wi
 	s := report.BuildSocActivity(report.SocInputs{
 		Alerts: rows, Lifecycle: lc,
 		Source: h.dataSource(), Truncated: truncated,
+		SLA: h.slaPolicy(),
 	}, window, generated)
 	writeReport(w, format, s.Kind, s, s.CSV())
 }

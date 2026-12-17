@@ -883,6 +883,33 @@ that is not a positive duration — stops the engine with the reason:
 compliance figures measured against a silently different policy would
 be worse than none. The startup log prints the targets in use.
 
+**Compliance in the SOC report.** `GET /api/reports/soc` carries an
+`sla` section: the targets in use (`source: default` or `file`), one
+row per severity plus an `overall` row, and the overdue alerts. Every
+measured alert of the window lands in exactly one respond bucket —
+`responded_in_time`, `responded_late`, `waiting_past_target` (never
+answered and already older than its target as of the report, `as_of`)
+or `waiting_within_target` — and in exactly one close bucket —
+`closed_in_time`, `closed_late`, `open_past_target`,
+`open_within_target` — so each row adds up to its `alerts`.
+`respond_compliance_pct` is answered in time / (answered + still
+waiting past the target): an alert that already missed its target
+counts against compliance before anyone touches it, and the ones still
+within their target are pending, not counted. The same goes for
+`close_compliance_pct`. With nothing measured both are `null`, never a
+0 or a 100 that nothing supports. `not_measured` counts the window's
+informational alerts, `breached` the distinct alerts that missed at
+least one target, and `overdue` lists the oldest 20 alerts past a
+target right now (`overdue_total` counts all of them) with the target
+they are past (`respond` while never answered, `close` otherwise), when
+it fell due and by how much. The CSV keeps its four day columns and
+appends the SLA rows in `sla_` columns of their own.
+
+Two limits are stated, not hidden: the measurement rests on the
+lifecycle file (`-lifecycle`), so a memory-only lifecycle forgets every
+answer at restart, and an alert acknowledged and closed under an engine
+older than the response pair counts its close as its first response.
+
 ### Console accounts, roles and audit
 
 By default the console has no accounts: on loopback, or behind

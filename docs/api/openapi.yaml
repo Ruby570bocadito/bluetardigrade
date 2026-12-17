@@ -6314,7 +6314,7 @@ components:
           type: number
     SocActivityReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, created, backlog, mean_time_to_ack_seconds, mean_time_to_close_seconds, time_to_ack, time_to_close, days, by_operator]
+      required: [kind, generated_at, window, source, truncated, created, backlog, mean_time_to_ack_seconds, mean_time_to_close_seconds, time_to_ack, time_to_close, days, by_operator, sla]
       properties:
         kind:
           type: string
@@ -6375,6 +6375,150 @@ components:
           description: status_by -> latest triage actions inside the window
           additionalProperties:
             type: integer
+        sla:
+          $ref: '#/components/schemas/SLASection'
+    SLASection:
+      type: object
+      description: |
+        The window's alerts measured against the triage service levels
+        (`-sla`, defaults critical 15m/4h, high 1h/24h, medium 4h/72h,
+        low 24h/168h; info is not measured). Response time runs from
+        the alert `timestamp` to its `first_response_at`, close time to
+        its `closed_at`; "waiting" and "open" are judged as of `as_of`.
+        Each measured alert lands in exactly one of the four respond
+        buckets and one of the four close buckets of its row, so the
+        buckets add up to `alerts`; an alert whose response or close
+        time cannot be read stays out of that target's buckets.
+        Compliance is in time / measured, measured being the answered
+        (or closed) alerts plus the ones already past their target;
+        alerts still within their target are pending and stay out of
+        the ratio, and with nothing measured the percentage is null.
+      required: [source, targets, as_of, not_measured, by_severity, overall, breached, overdue_total, overdue]
+      properties:
+        source:
+          type: string
+          enum: [default, file]
+          description: the built-in defaults or the -sla file
+        targets:
+          type: array
+          description: the targets in use, critical to low
+          items:
+            $ref: '#/components/schemas/SLATarget'
+        as_of:
+          type: string
+          format: date-time
+          description: the instant the waiting/open checks were taken at (the generation time)
+        not_measured:
+          type: integer
+          description: window alerts of no measured severity (info or unknown)
+        by_severity:
+          type: array
+          description: always four rows, critical, high, medium, low
+          items:
+            $ref: '#/components/schemas/SLARow'
+        overall:
+          $ref: '#/components/schemas/SLARow'
+        breached:
+          type: integer
+          description: distinct alerts that missed at least one target (answered or closed late, or still past it)
+        overdue_total:
+          type: integer
+          description: alerts of the window past a target right now (every one, not only the listed ones)
+        overdue:
+          type: array
+          maxItems: 20
+          description: the oldest overdue alerts, oldest first
+          items:
+            $ref: '#/components/schemas/SLAOverdue'
+    SLATarget:
+      type: object
+      required: [severity, respond, close, respond_seconds, close_seconds]
+      properties:
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        respond:
+          type: string
+          description: human form of the respond target (15m, 4h, 1d)
+        close:
+          type: string
+          description: human form of the close target
+        respond_seconds:
+          type: number
+        close_seconds:
+          type: number
+    SLARow:
+      type: object
+      required: [severity, alerts, responded_in_time, responded_late, waiting_past_target, waiting_within_target,
+        respond_compliance_pct, closed_in_time, closed_late, open_past_target, open_within_target, close_compliance_pct]
+      properties:
+        severity:
+          type: string
+          enum: [critical, high, medium, low, all]
+        alerts:
+          type: integer
+          description: window alerts measured in this row
+        responded_in_time:
+          type: integer
+        responded_late:
+          type: integer
+        waiting_past_target:
+          type: integer
+          description: never answered and older than the respond target as of the report
+        waiting_within_target:
+          type: integer
+          description: never answered, still within the respond target
+        respond_compliance_pct:
+          type: number
+          nullable: true
+          description: responded_in_time / (responded_in_time + responded_late + waiting_past_target), one decimal; null when that is 0
+        closed_in_time:
+          type: integer
+        closed_late:
+          type: integer
+        open_past_target:
+          type: integer
+          description: not closed and older than the close target as of the report
+        open_within_target:
+          type: integer
+          description: not closed, still within the close target
+        close_compliance_pct:
+          type: number
+          nullable: true
+          description: closed_in_time / (closed_in_time + closed_late + open_past_target), one decimal; null when that is 0
+    SLAOverdue:
+      type: object
+      required: [id, rule_id, rule_name, host, severity, status, detected_at, target, due_at, over_seconds]
+      properties:
+        id:
+          type: string
+        rule_id:
+          type: string
+        rule_name:
+          type: string
+        host:
+          type: string
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        status:
+          type: string
+          enum: [new, acknowledged, closed]
+        detected_at:
+          type: string
+          format: date-time
+          description: the alert timestamp
+        target:
+          type: string
+          enum: [respond, close]
+          description: the target it is past; an alert never answered names respond even when it is past its close target too
+        due_at:
+          type: string
+          format: date-time
+          description: detection plus that target
+        over_seconds:
+          type: number
+          description: how far past it, as of the report
     IncidentReport:
       type: object
       required: [kind, generated_at, incident, alerts, timeline]

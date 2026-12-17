@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strconv"
 	"time"
+
+	"github.com/Ruby570bocadito/bluetardigrade/internal/sla"
 )
 
 // SocActivity is the REP-1 triage-throughput report: how much the
@@ -14,6 +16,12 @@ import (
 // the means and the operator counts describe the latest action of each
 // alert, not a full audit history — the report says what the store
 // knows, nothing more. Without triage activity the report is zeros.
+//
+// The SLA section is the exception that does not depend on the latest
+// action: it measures each alert with the response pair the store keeps
+// across writes (first_response_at, closed_at), so an alert answered
+// and later closed counts its real response time. The older timing
+// fields keep their documented latest-status meaning.
 type SocActivity struct {
 	Kind        string    `json:"kind"`         // "soc"
 	GeneratedAt time.Time `json:"generated_at"` // UTC
@@ -39,6 +47,10 @@ type SocActivity struct {
 
 	Days       []SocDay       `json:"days"`        // one row per UTC day that had activity
 	ByOperator map[string]int `json:"by_operator"` // status_by -> latest triage actions inside the window
+
+	// SLA measures the window's alerts against the triage service
+	// levels (see SLASection).
+	SLA SLASection `json:"sla"`
 }
 
 // SocTiming is the distribution of one handling time, in seconds, over
@@ -100,11 +112,14 @@ type LifecycleEvent struct {
 }
 
 // SocInputs gathers the windowed alerts plus the lifecycle actions.
+// SLA is the policy the section measures against (zero value: the
+// defaults).
 type SocInputs struct {
 	Alerts    []AlertInput
 	Lifecycle []LifecycleEvent
 	Source    string
 	Truncated bool
+	SLA       sla.Policy
 }
 
 // BuildSocActivity buckets creation by UTC day and handling times from
@@ -188,6 +203,7 @@ func BuildSocActivity(in SocInputs, w Window, generated time.Time) SocActivity {
 		out.MeanTimeToCloseSeconds = closeTotal / closeCount
 	}
 	sort.Slice(out.Days, func(i, j int) bool { return out.Days[i].Day < out.Days[j].Day })
+	out.SLA = buildSLA(in.Alerts, w, in.SLA, generated)
 	return out
 }
 
@@ -202,16 +218,31 @@ func (s *SocActivity) day(ts time.Time) *SocDay {
 	return &s.Days[len(s.Days)-1]
 }
 
-// CSV flattens the activity: one row per UTC day.
+// CSV flattens the activity into one rectangular table: one row per
+// UTC day in the first four columns (unchanged since the report
+// began), then the SLA rows — one per severity plus "all" — in the sla_
+// columns appended after them. A day row leaves the sla_ columns
+// empty and an SLA row leaves the day columns empty, so positional
+// readers of the first four columns keep working and a strict CSV
+// reader sees the same number of fields on every line.
 func (s SocActivity) CSV() Tabular {
-	rows := make([][]string, 0, len(s.Days))
+	dayCols := []string{"day", "created", "acknowledged", "closed"}
+	header := append(append([]string{}, dayCols...), slaCSVHeader...)
+	blankSLA := make([]string, len(slaCSVHeader))
+	blankDay := make([]string, len(dayCols))
+	slaRows := s.SLA.csvRows()
+	rows := make([][]string, 0, len(s.Days)+len(slaRows))
 	for _, d := range s.Days {
-		rows = append(rows, []string{
+		row := []string{
 			d.Day,
 			strconv.Itoa(d.Created),
 			strconv.Itoa(d.Acknowledged),
 			strconv.Itoa(d.Closed),
-		})
+		}
+		rows = append(rows, append(row, blankSLA...))
 	}
-	return Tabular{Header: []string{"day", "created", "acknowledged", "closed"}, Rows: rows}
+	for _, r := range slaRows {
+		rows = append(rows, append(append([]string{}, blankDay...), r...))
+	}
+	return Tabular{Header: header, Rows: rows}
 }
