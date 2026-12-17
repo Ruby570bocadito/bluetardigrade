@@ -6,9 +6,7 @@
 // escaping; the console never re-serializes report data).
 
 import { engineCall, type EngineResult } from './engine-writes'
-import { downloadText } from './chart-export'
-import { engineApiBase } from './engine-client'
-import { engineStatus } from './engine-unarmed'
+import { ExportError, saveEngineExport } from './save-export'
 
 export type ReportKind = 'executive' | 'incident' | 'fleet' | 'soc'
 
@@ -140,25 +138,16 @@ export function reportPath(query: ReportQuery, format: 'json' | 'csv' = 'json'):
   return `/api/reports/${encodeURIComponent(query.kind)}${qs ? `?${qs}` : ''}`
 }
 
-/** Download one report keeping the engine's bytes: CSV arrives as the
- * engine's text/csv (its escaping) and JSON as pretty text. The anchor
- * wiring is the shared downloadText helper; this wrapper only owns the
- * fetch and turns every failure into a sentence. */
+/** Download one report with the engine's exact bytes, JSON or CSV,
+ * through the engine proxy like every other engine read: the console
+ * hashes the file on its way and records the export (lib/custody.ts).
+ * Every failure comes back as a sentence. */
 export async function downloadReport(query: ReportQuery, format: 'json' | 'csv'): Promise<{ ok: true; filename: string } | { ok: false; error: string }> {
   try {
-    // through the engine proxy, like every other engine read (reportPath is
-    // the engine-side path; alone it reached no route of the console)
-    const res = await fetch(engineApiBase() + reportPath(query, format), { cache: 'no-store', signal: AbortSignal.timeout(15000) })
-    const status = engineStatus(res)
-    if (!res.ok || status !== res.status) {
-      const text = await res.text().catch(() => '')
-      return { ok: false, error: `HTTP ${status}${text ? `: ${text.trim().slice(0, 200)}` : ''}` }
-    }
-    const body = format === 'json' ? JSON.stringify(await res.json(), null, 2) : await res.text()
-    const filename = `${query.kind}-${downloadStamp()}.${format}`
-    downloadText(body, filename, format === 'json' ? 'application/json' : 'text/csv')
-    return { ok: true, filename }
+    const receipt = await saveEngineExport({ kind: 'report', path: reportPath(query, format), file: `${query.kind}-${downloadStamp()}.${format}` })
+    return { ok: true, filename: receipt.file }
   } catch (err) {
+    if (err instanceof ExportError) return { ok: false, error: `HTTP ${err.status}${err.body ? `: ${err.body.trim().slice(0, 200)}` : ''}` }
     return { ok: false, error: err instanceof Error ? err.message : 'error de red' }
   }
 }

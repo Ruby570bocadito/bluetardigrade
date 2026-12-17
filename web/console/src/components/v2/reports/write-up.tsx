@@ -150,7 +150,7 @@ export function WriteUp({
     if (!draft) return
     try {
       const file = buildReportExport(draft, format, lang)
-      download(file.filename, file.mime, file.contents)
+      download(file.filename, file.mime, file.contents, 'write-up')
     } catch (cause) {
       setError(t.anError(cause instanceof Error ? cause.message : String(cause)))
     }

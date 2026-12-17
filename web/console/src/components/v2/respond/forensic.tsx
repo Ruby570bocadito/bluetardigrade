@@ -67,7 +67,7 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
               <Copy aria-hidden="true" />
               {copied ? t.forCopied : t.forCopy}
             </button>
-            <button type="button" className="v2-btn" onClick={() => download(file.filename, file.mime, file.contents)}>
+            <button type="button" className="v2-btn" onClick={() => download(file.filename, file.mime, file.contents, 'forensic')}>
               <DownloadSimple aria-hidden="true" />
               {t.forExport}
             </button>
@@ -77,7 +77,7 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
               className="v2-btn"
               onClick={() => {
                 const lines = buildForensicExport(bundle, 'jsonl')
-                download(lines.filename, lines.mime, lines.contents)
+                download(lines.filename, lines.mime, lines.contents, 'forensic')
               }}
             >
               <DownloadSimple aria-hidden="true" />

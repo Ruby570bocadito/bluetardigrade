@@ -59,8 +59,16 @@
 //    header is built here from the session, never copied from the
 //    browser, and the engine token must stay with this console: the
 //    header narrows what the token may see, it cannot widen it.
+//
+// 5. Exports. A read the console marks as an export (x-sf-export, sent
+//    by lib/save-export.ts for alert and event exports, reports and
+//    scheduled reports) streams to the browser through a SHA-256, and
+//    once its last byte has passed the console audit trail records who
+//    exported which file, when, its size and its hash (lib/custody.ts).
 
 import { accessToken, principalFor, unauthorizedResponse } from '@/lib/access'
+import { EXPORT_HEADER, isCustodyKind } from '@/lib/custody'
+import { custodied } from '@/lib/custody-server'
 import { readRole } from '@/lib/engine-reads'
 import { UNARMED_HEADER, unarmedStatus } from '@/lib/engine-unarmed'
 import { LOOPBACK_HOSTS, crossSiteContext, extraHosts, hostAllowed } from '@/lib/request-guard'
@@ -290,6 +298,12 @@ export async function GET(request: Request): Promise<Response> {
   // console polls some of these reads for every signed-in account.
   if (needed && !roleAtLeast(principal.role, needed)) return roleForbidden(principal, needed)
   const res = await forward(request, principal)
+  // an export: hashed on its way out and recorded (an error passes as is)
+  const exportKind = request.headers.get(EXPORT_HEADER)
+  if (isCustodyKind(exportKind)) {
+    const { pathname, search } = new URL(request.url)
+    return custodied(res, principal, exportKind, (pathname.replace(/^\/api\/engine/, '') || '/') + search, request.headers.get('x-sf-export-file'))
+  }
   // a surface the engine was not started with: 200 plus the engine's
   // status in a header, so the browser logs no error (lib/engine-unarmed.ts)
   const unarmed = unarmedStatus(new URL(request.url).pathname.replace(/^\/api\/engine/, '') || '/', res.status)

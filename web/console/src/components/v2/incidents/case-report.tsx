@@ -14,18 +14,12 @@ import { buildEntityGraph } from '@/lib/entity-graph'
 import { buildIncidentHtml, buildIncidentMarkdown, reportFilename, techniques } from '@/lib/incident-report'
 import { playbookTemplate, progressOf } from '@/lib/incident-playbook'
 import { caseAlerts, caseEvents } from '@/lib/v2/incidents-model'
+import { saveExport } from '@/lib/save-export'
 import { usePlan } from './case-plan'
 import { useEntryText } from './parts'
 
-function download(filename: string, contents: string, mime: string) {
-  const url = URL.createObjectURL(new Blob([contents], { type: mime }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+function download(filename: string, contents: string, mime: string, detail: string) {
+  void saveExport({ kind: 'case-report', file: filename, mime, content: contents, detail })
 }
 
 export function CaseReport({ incident }: { incident: Incident }) {
@@ -43,8 +37,8 @@ export function CaseReport({ incident }: { incident: Incident }) {
 
   function exportAs(kind: 'md' | 'html') {
     const input = { incident, alerts: list, graph: buildEntityGraph(list, caseEvents(incident, events)), playbook: plan ?? undefined, lang }
-    if (kind === 'md') download(reportFilename(incident, 'md', lang), buildIncidentMarkdown(input), 'text/markdown;charset=utf-8')
-    else download(reportFilename(incident, 'html', lang), buildIncidentHtml(input), 'text/html;charset=utf-8')
+    if (kind === 'md') download(reportFilename(incident, 'md', lang), buildIncidentMarkdown(input), 'text/markdown;charset=utf-8', `case=${incident.id}`)
+    else download(reportFilename(incident, 'html', lang), buildIncidentHtml(input), 'text/html;charset=utf-8', `case=${incident.id}`)
     setDone(kind)
     window.setTimeout(() => setDone((d) => (d === kind ? null : d)), 2500)
   }

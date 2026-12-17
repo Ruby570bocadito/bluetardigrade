@@ -3,6 +3,8 @@
 // Small pieces shared by the views of Respuesta.
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfRespondRecord } from '@/lib/console-types'
+import type { CustodyKind } from '@/lib/custody'
+import { saveExport } from '@/lib/save-export'
 import { formatDuration } from '@/lib/fleet'
 
 export function DecisionPill({ decision }: { decision: SfRespondRecord['decision'] }) {
@@ -39,14 +41,9 @@ export function formatBytes(n: number): string {
   return `${n} B`
 }
 
-/** Hands a text file to the browser (an export the operator asked for). */
-export function download(filename: string, mime: string, contents: string) {
-  const url = URL.createObjectURL(new Blob([contents], { type: mime }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+/** Hands a text file to the browser (an export the operator asked for) and records it in the chain of custody (lib/save-export.ts). */
+export function download(filename: string, mime: string, contents: string, kind: CustodyKind, detail?: string) {
+  void saveExport({ kind, file: filename, mime, content: contents, detail })
 }
 
 /** One attempt in a line: what, on which host, by whom, and the engine's answer. */

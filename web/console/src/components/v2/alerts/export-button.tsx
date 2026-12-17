@@ -21,8 +21,8 @@ export function ExportButton({ alerts, onNotice, up = false }: { alerts: SfAlert
 
   function save(format: 'csv' | 'jsonl') {
     const file = `${dict.alertActions.exportName}-${exportStamp(new Date())}.${format}`
-    if (format === 'csv') download(file, alertsCsv(alerts), 'text/csv;charset=utf-8')
-    else download(file, alertsJsonl(alerts), 'application/x-ndjson')
+    if (format === 'csv') download(file, alertsCsv(alerts), 'text/csv;charset=utf-8', 'alerts-selection', `items=${alerts.length}`)
+    else download(file, alertsJsonl(alerts), 'application/x-ndjson', 'alerts-selection', `items=${alerts.length}`)
     setOpen(false)
     onNotice({ message: t.done(alerts.length, file) })
   }

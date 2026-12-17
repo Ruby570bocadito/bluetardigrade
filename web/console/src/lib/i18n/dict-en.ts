@@ -2593,6 +2593,15 @@ export const dictEn: Dict = {
       attribution: 'IP Geolocation by DB-IP',
       country: (name: string): string => `in ${name}`,
     },
+    custody: {
+      saved: (file: string): string => `Downloaded ${file}`,
+      recorded: 'recorded in the console audit trail, with your account and the time',
+      noTrail: 'this console keeps no audit trail (CONSOLE_AUDIT_FILE): the hash is not recorded',
+      notRecorded: 'could not be recorded in the audit trail',
+      copy: 'Copy hash',
+      copied: 'Hash copied',
+      close: 'Close the notice',
+    },
     alertsView: {
       saved: {
         button: 'Saved searches',
@@ -2822,6 +2831,12 @@ export const dictEn: Dict = {
       auDeclaredTitle: 'Signed in with the shared token: whoever signed in typed this name and nobody verified it.',
       auDeclaredNote: 'With the shared token, each person types a name at sign-in and nobody verifies it: those entries carry “declared name”. To know who really did what, create personal accounts (sf-console -AddUser <name>).',
       auOn: (user: string) => `on ${user}`,
+      auExported: (file: string): string => `Exported ${file}`,
+      auKinds: { alerts: 'engine alerts', events: 'engine events', report: 'report', 'scheduled-report': 'scheduled report', 'alerts-selection': 'alert selection', 'events-view': 'investigation events', 'sql-result': 'SQL query result', forensic: 'forensic evidence', 'case-report': 'case report', 'write-up': 'analyst write-up', 'respond-audit': 'response log', 'console-audit': 'console audit', chart: 'chart' } as Record<string, string>,
+      auHashedBy: { engine: 'hash computed by the console as it served the file', browser: 'hash computed by the browser that built it' } as Record<string, string>,
+      auShow: 'Show',
+      auShowAll: 'Everything',
+      auShowExports: 'Exports',
       auExport: 'Export JSONL',
       auError: (e: string) => `Could not read the audit: ${e}`,
       frTitle: 'First run',

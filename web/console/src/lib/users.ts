@@ -474,6 +474,15 @@ export type AuditEntry = {
   outcome: 'ok' | 'error' | 'denied'
   // the account an administrator acted on (account management)
   target?: string
+  // an export (method EXPORT, lib/custody.ts): what, the file, its size
+  // and SHA-256, and who hashed it (the console server for the engine's
+  // files, the browser for the files it builds)
+  kind?: string
+  file?: string
+  bytes?: number
+  sha256?: string
+  source?: 'engine' | 'browser'
+  detail?: string
 }
 
 export function auditFile(): string {

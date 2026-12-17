@@ -4,6 +4,9 @@
 // — who, with which role, the action in plain words, the account acted on
 // and the outcome — read from the console's own audit file (an
 // administrator's read), filtered by account and outcome, exportable.
+// Exports are part of it (the chain of custody, lib/custody.ts): each one
+// names its file, its size and its full SHA-256, so a file handed on can
+// be checked against the line that recorded it.
 import { useEffect, useState } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -12,7 +15,7 @@ import { formatDateTime } from '@/lib/console-types'
 import { describeAction, fetchAudit, roleText, type ConsoleAuditEntry } from '@/lib/console-user'
 import { auditCounts, auditUsers, filterConsoleAudit, type AuditOutcome } from '@/lib/v2/settings-model'
 import { Empty } from '../home/parts'
-import { download } from '../respond/parts'
+import { download, formatBytes } from '../respond/parts'
 import { Notice } from './parts'
 
 export function ConsoleAudit() {
@@ -22,6 +25,7 @@ export function ConsoleAudit() {
   const [state, setState] = useState<{ enabled: boolean; entries: ConsoleAuditEntry[] } | { error: string } | null>(null)
   const [user, setUser] = useState('')
   const [outcome, setOutcome] = useState<AuditOutcome>('all')
+  const [exportsOnly, setExportsOnly] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -37,7 +41,7 @@ export function ConsoleAudit() {
   if (!state.enabled) return <Empty title={t.auOff}>{t.auOffHint}</Empty>
 
   const counts = auditCounts(state.entries)
-  const shown = filterConsoleAudit(state.entries, user, outcome)
+  const shown = filterConsoleAudit(state.entries, user, outcome, exportsOnly)
   const declared = state.entries.some((e) => e.mode === 'token')
   return (
     <div className="v2-set-stack">
@@ -50,7 +54,7 @@ export function ConsoleAudit() {
           type="button"
           className="v2-btn"
           disabled={shown.length === 0}
-          onClick={() => download('console-audit.jsonl', 'application/x-ndjson;charset=utf-8', shown.map((e) => JSON.stringify(e)).join('\n') + '\n')}
+          onClick={() => download('console-audit.jsonl', 'application/x-ndjson;charset=utf-8', shown.map((e) => JSON.stringify(e)).join('\n') + '\n', 'console-audit', `items=${shown.length}`)}
         >
           <DownloadSimple aria-hidden="true" />
           {t.auExport}
@@ -76,6 +80,14 @@ export function ConsoleAudit() {
             </button>
           ))}
         </div>
+        <div className="v2-seg" role="group" aria-label={t.auShow}>
+          <button type="button" aria-pressed={!exportsOnly} onClick={() => setExportsOnly(false)}>
+            {t.auShowAll}
+          </button>
+          <button type="button" aria-pressed={exportsOnly} onClick={() => setExportsOnly(true)}>
+            {t.auShowExports}
+          </button>
+        </div>
       </div>
       {state.entries.length === 0 ? (
         <Empty title={t.auEmpty} />
@@ -97,8 +109,24 @@ export function ConsoleAudit() {
                 )}
               </span>
               <span className="v2-au-what">
-                {describeAction(e, lang)}
-                {e.target && <span className="v2-dim"> · {t.auOn(e.target)}</span>}
+                {e.method === 'EXPORT' ? (
+                  <>
+                    {t.auExported(e.file ?? '')}
+                    {e.kind && <span className="v2-dim"> · {t.auKinds[e.kind] ?? e.kind}</span>}
+                    {e.sha256 && (
+                      <span className="v2-au-hash v2-small v2-dim">
+                        <span className="v2-mono">SHA-256 {e.sha256}</span>
+                        {typeof e.bytes === 'number' && <> · {formatBytes(e.bytes)}</>}
+                        {e.source && <> · {t.auHashedBy[e.source]}</>}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {describeAction(e, lang)}
+                    {e.target && <span className="v2-dim"> · {t.auOn(e.target)}</span>}
+                  </>
+                )}
               </span>
               <span className="v2-au-outcome" data-outcome={e.outcome}>
                 {t.auOutcomes[e.outcome]}

@@ -224,13 +224,18 @@ export type ExportFilter = { format: 'jsonl' | 'csv'; since: '' | ReportWindowPr
 /** The export's since takes a Go duration (or a timestamp): Go durations have no days. */
 const SINCE: Record<ReportWindowPreset, string> = { '24h': '24h', '7d': '168h', '30d': '720h' }
 
-/** The engine's bulk export of alerts or events, as a same-origin link the browser downloads. */
-export function exportHref(kind: 'alerts' | 'events', f: ExportFilter): string {
+/** The engine's bulk export of alerts or events: the engine path with its filters. */
+export function exportPath(kind: 'alerts' | 'events', f: ExportFilter): string {
   const p = new URLSearchParams({ format: f.format })
   if (f.since) p.set('since', SINCE[f.since])
   if (kind === 'alerts' && f.severity.length) p.set('severity', f.severity.join(','))
   if (f.host.trim()) p.set('host', f.host.trim())
-  return `/api/engine/api/${kind}/export?${p.toString()}`
+  return `/api/${kind}/export?${p.toString()}`
+}
+
+/** The same export as a same-origin address through the console's engine proxy. */
+export function exportHref(kind: 'alerts' | 'events', f: ExportFilter): string {
+  return `/api/engine${exportPath(kind, f)}`
 }
 
 // ---------- the library of write-ups ----------

@@ -232,7 +232,7 @@ export function SqlConsole({ initial }: { initial: string | null }) {
                 className="v2-btn"
                 disabled={result.rows.length === 0}
                 onClick={() =>
-                  download(`consulta-${stamp()}.csv`, tableToCsv(result.columns, result.rows.map((r) => r.map((v) => (typeof v === 'number' ? v : cell(v))))), 'text/csv;charset=utf-8')
+                  download(`consulta-${stamp()}.csv`, tableToCsv(result.columns, result.rows.map((r) => r.map((v) => (typeof v === 'number' ? v : cell(v))))), 'text/csv;charset=utf-8', 'sql-result', `rows=${result.rows.length}`)
                 }
               >
                 <DownloadSimple aria-hidden="true" />

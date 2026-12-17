@@ -86,10 +86,10 @@ export function EventStream({
             </button>
           )}
           <div className="v2-seg" role="group" aria-label={t.exportAria}>
-            <button type="button" disabled={inv.events.length === 0} onClick={() => download(`eventos-${stamp()}.csv`, eventsCsv(inv.events), 'text/csv;charset=utf-8')}>
+            <button type="button" disabled={inv.events.length === 0} onClick={() => download(`eventos-${stamp()}.csv`, eventsCsv(inv.events), 'text/csv;charset=utf-8', 'events-view', `items=${inv.events.length}`)}>
               {t.exportCsv}
             </button>
-            <button type="button" disabled={inv.events.length === 0} onClick={() => download(`eventos-${stamp()}.jsonl`, eventsJsonl(inv.events), 'application/x-ndjson')}>
+            <button type="button" disabled={inv.events.length === 0} onClick={() => download(`eventos-${stamp()}.jsonl`, eventsJsonl(inv.events), 'application/x-ndjson', 'events-view', `items=${inv.events.length}`)}>
               {t.exportJsonl}
             </button>
           </div>

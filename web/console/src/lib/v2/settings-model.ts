@@ -141,9 +141,9 @@ export function previewGroups(patterns: readonly (readonly string[])[], hosts: r
 
 export type AuditOutcome = 'all' | ConsoleAuditEntry['outcome']
 
-export function filterConsoleAudit(entries: readonly ConsoleAuditEntry[], user: string, outcome: AuditOutcome): ConsoleAuditEntry[] {
+export function filterConsoleAudit(entries: readonly ConsoleAuditEntry[], user: string, outcome: AuditOutcome, exportsOnly = false): ConsoleAuditEntry[] {
   return entries
-    .filter((e) => (user === '' || e.user === user) && (outcome === 'all' || e.outcome === outcome))
+    .filter((e) => (user === '' || e.user === user) && (outcome === 'all' || e.outcome === outcome) && (!exportsOnly || e.method === 'EXPORT'))
     .sort((a, b) => b.at.localeCompare(a.at))
 }
 

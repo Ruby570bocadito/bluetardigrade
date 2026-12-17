@@ -2645,6 +2645,15 @@ export const dictEs = {
       attribution: 'IP Geolocation by DB-IP',
       country: (name: string): string => `en ${name}`,
     },
+    custody: {
+      saved: (file: string): string => `Descargado ${file}`,
+      recorded: 'anotado en la auditoría de la consola, con tu cuenta y la hora',
+      noTrail: 'esta consola no guarda auditoría (CONSOLE_AUDIT_FILE): la huella no queda anotada',
+      notRecorded: 'no se pudo anotar en la auditoría',
+      copy: 'Copiar huella',
+      copied: 'Huella copiada',
+      close: 'Cerrar el aviso',
+    },
     alertsView: {
       saved: {
         button: 'Búsquedas guardadas',
@@ -2874,6 +2883,12 @@ export const dictEs = {
       auDeclaredTitle: 'Entró con el token compartido: el nombre lo escribió quien entraba y nadie lo verificó.',
       auDeclaredNote: 'Con el token compartido, cada persona escribe su nombre al entrar y nadie lo verifica: esos registros llevan «nombre declarado». Para saber de verdad quién hizo cada cosa, crea cuentas personales (sf-console -AddUser <nombre>).',
       auOn: (user: string) => `sobre ${user}`,
+      auExported: (file: string): string => `Exportó ${file}`,
+      auKinds: { alerts: 'alertas del motor', events: 'eventos del motor', report: 'informe', 'scheduled-report': 'informe programado', 'alerts-selection': 'selección de alertas', 'events-view': 'eventos de una investigación', 'sql-result': 'resultado de una consulta SQL', forensic: 'evidencia forense', 'case-report': 'informe de caso', 'write-up': 'informe del analista', 'respond-audit': 'registro de respuesta', 'console-audit': 'auditoría de la consola', chart: 'gráfico' } as Record<string, string>,
+      auHashedBy: { engine: 'huella calculada por la consola al servir el fichero', browser: 'huella calculada por el navegador que lo generó' } as Record<string, string>,
+      auShow: 'Mostrar',
+      auShowAll: 'Todo',
+      auShowExports: 'Exportaciones',
       auExport: 'Exportar JSONL',
       auError: (e: string) => `No se pudo leer la auditoría: ${e}`,
       frTitle: 'Puesta en marcha',

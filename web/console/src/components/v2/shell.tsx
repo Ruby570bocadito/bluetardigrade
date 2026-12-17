@@ -31,6 +31,7 @@ import { railCounts } from '@/lib/v2/rail-model'
 import { clockParts, demoInWindow, readClockUtc, writeClockUtc } from '@/lib/v2/shell-model'
 import { CommandLayer, PaletteButton } from './command-layer'
 import { CriticalAlerts } from './critical-alerts'
+import { CustodyNotice } from './custody-notice'
 import { TardigradeMark } from './logo'
 import { useNow } from './use-now'
 
@@ -193,6 +194,7 @@ export function V2Shell({ current, title, children }: { current: SectionId; titl
             </main>
           </div>
         </div>
+        <CustodyNotice />
       </div>
     </MotionConfig>
   )
