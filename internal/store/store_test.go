@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -193,6 +194,56 @@ func TestInsertAndQueryAlerts(t *testing.T) {
 	e, a := s.Counts()
 	if e != 0 || a != 3 {
 		t.Fatalf("counts: events=%d alerts=%d, want 0/3", e, a)
+	}
+}
+
+// The store keeps the alert as JSON, so the triggering event's own time
+// survives every read path next to the detection time, and an alert
+// without one reads back without one.
+func TestAlertEventTimeRoundTrips(t *testing.T) {
+	s := openTestStore(t)
+	withTime := alert.Alert{
+		ID:        "0123456789abcdef",
+		Timestamp: "2026-12-17T10:00:03.5Z",
+		EventTime: "2026-12-17T09:59:58.125Z",
+		RuleID:    "r-event-time", Severity: "high", Host: "LAB-ONE",
+		EventID: "ev-1", EventType: model.TypeProcessCreate, Summary: "x",
+	}
+	silent := alert.Alert{
+		ID:        "fedcba9876543210",
+		Timestamp: "2026-12-17T10:00:04Z",
+		RuleID:    "fleet-sensor-silent", Severity: "high", Host: "LAB-TWO",
+	}
+	for _, a := range []alert.Alert{withTime, silent} {
+		if err := s.InsertAlert(a); err != nil {
+			t.Fatalf("InsertAlert %s: %v", a.ID, err)
+		}
+	}
+	listed, err := s.QueryAlerts(AlertQuery{Limit: 10})
+	if err != nil || len(listed) != 2 {
+		t.Fatalf("QueryAlerts: %d alerts, err %v", len(listed), err)
+	}
+	byID := map[string]alert.Alert{}
+	for _, a := range listed {
+		byID[a.ID] = a
+	}
+	if got := byID[withTime.ID]; got.EventTime != withTime.EventTime || got.Timestamp != withTime.Timestamp {
+		t.Fatalf("list: event_time %q / timestamp %q, want %q / %q", got.EventTime, got.Timestamp, withTime.EventTime, withTime.Timestamp)
+	}
+	if got := byID[silent.ID]; got.EventTime != "" {
+		t.Fatalf("list: an alert without event time read back %q", got.EventTime)
+	}
+	one, ok, err := s.AlertByID(context.Background(), withTime.ID)
+	if err != nil || !ok || one.EventTime != withTime.EventTime {
+		t.Fatalf("AlertByID: ok=%v err=%v event_time %q", ok, err, one.EventTime)
+	}
+	fence, err := s.MaxAlertSequence(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := s.QueryAlertPage(context.Background(), AlertQuery{RuleID: withTime.RuleID, Limit: 10}, 0, fence)
+	if err != nil || len(page) != 1 || page[0].Alert.EventTime != withTime.EventTime {
+		t.Fatalf("QueryAlertPage: %+v, err %v", page, err)
 	}
 }
 

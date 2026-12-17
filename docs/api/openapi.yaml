@@ -4563,6 +4563,23 @@ components:
         timestamp:
           type: string
           format: date-time
+          description: |
+            detection time: when the engine raised the alert, read from
+            the ENGINE's clock (RFC 3339 with nanoseconds, UTC)
+        event_time:
+          type: string
+          format: date-time
+          description: |
+            original time of the triggering event (the one `event_id`
+            names) as the HOST reported it in the event's own
+            `timestamp` (RFC 3339 with nanoseconds, UTC). It comes from
+            the host's clock, so it can differ from `timestamp` by the
+            transport delay, a sensor backlog delivered late or clock
+            skew between the endpoint and the engine, in either
+            direction; it is kept as reported, never clamped. Order a
+            host's timeline by this field. Absent when the alert has no
+            triggering event (a silent sensor, `fleet-sensor-silent`)
+            or the event carried no time.
         rule_id:
           type: string
         rule_name:

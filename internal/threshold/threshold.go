@@ -568,6 +568,7 @@ func (d *Detector) fireLocked(c *compiled, ev *model.Event, group string, st *ke
 	}
 	a := alert.Alert{
 		Timestamp:  now.UTC().Format(time.RFC3339Nano),
+		EventTime:  alert.EventTimeOf(ev), // the event that tripped the threshold
 		RuleID:     c.def.ID,
 		RuleName:   c.def.Name,
 		Severity:   c.def.Severity,
