@@ -20,12 +20,13 @@ func TestCoverageCompleteAndPartial(t *testing.T) {
 	// a 30-day window over a store that holds 72 hours
 	month := Window{Preset: "30d", From: w.Until.Add(-30 * 24 * time.Hour), Until: w.Until}
 	c = holdingsFrom(w.Until.Add(-72*time.Hour)).Coverage(month, true)
-	if c.Complete || !strings.Contains(c.Reason, "the store holds records from") || !strings.Contains(c.Reason, "the window starts") {
+	if c.Complete || !strings.Contains(c.Reason, "the store holds records from") || !strings.Contains(c.Reason, "the window starts") ||
+		c.Cause != CauseDataStartsLater {
 		t.Fatalf("30d over 72h = %+v", c)
 	}
 	// nothing held vouches for nothing
 	c = Holdings{Source: SourceStore}.Coverage(w, false)
-	if c.Complete || !strings.Contains(c.Reason, "no records yet") || c.TriageComplete != nil || c.DataFrom != "" || c.OldestRecord != "" {
+	if c.Complete || !strings.Contains(c.Reason, "no records yet") || c.Cause != CauseNoRecords || c.TriageComplete != nil || c.DataFrom != "" || c.OldestRecord != "" {
 		t.Fatalf("empty store = %+v", c)
 	}
 }
@@ -35,7 +36,7 @@ func TestCoverageTriage(t *testing.T) {
 	h := holdingsFrom(w.From.Add(-time.Hour))
 	h.TriageFrom, h.TriageNote = w.From.Add(time.Hour), "triage statuses live in memory only"
 	c := h.Coverage(w, true)
-	if !c.Complete || *c.TriageComplete || c.TriageReason != "triage statuses live in memory only" {
+	if !c.Complete || *c.TriageComplete || c.TriageReason != "triage statuses live in memory only" || c.TriageCause != CauseTriageMemoryOnly || c.Cause != "" {
 		t.Fatalf("memory-only triage restarted inside the window = %+v", c)
 	}
 	h.TriageFrom = w.From.Add(-time.Minute)
@@ -43,7 +44,7 @@ func TestCoverageTriage(t *testing.T) {
 		t.Fatalf("triage that started before the window = %+v", c)
 	}
 	h.TriageCapped, h.TriageNote = true, "cap"
-	if c = h.Coverage(w, true); *c.TriageComplete || c.TriageReason != "cap" {
+	if c = h.Coverage(w, true); *c.TriageComplete || c.TriageReason != "cap" || c.TriageCause != CauseTriageCapped {
 		t.Fatalf("capped triage = %+v", c)
 	}
 }
@@ -104,30 +105,31 @@ func TestSocPreviousFigures(t *testing.T) {
 func TestPreviousUnavailableSaysWhy(t *testing.T) {
 	w := testWindow()
 	cases := []struct {
-		name string
-		in   SocInputs
-		want string
+		name  string
+		in    SocInputs
+		want  string
+		cause string
 	}{
 		{"data starts inside the previous window", SocInputs{
-			Holdings: holdingsFrom(w.From.Add(-time.Hour)), Previous: &PreviousInputs{}}, "the previous window starts"},
+			Holdings: holdingsFrom(w.From.Add(-time.Hour)), Previous: &PreviousInputs{}}, "the previous window starts", CauseDataStartsLater},
 		{"current scan capped", SocInputs{Truncated: true,
-			Holdings: holdingsFrom(w.From.Add(-48 * time.Hour)), Previous: &PreviousInputs{}}, "this window's scan reached"},
+			Holdings: holdingsFrom(w.From.Add(-48 * time.Hour)), Previous: &PreviousInputs{}}, "this window's scan reached", CauseCurrentTruncated},
 		{"previous scan capped", SocInputs{
-			Holdings: holdingsFrom(w.From.Add(-48 * time.Hour)), Previous: &PreviousInputs{Truncated: true}}, "more than the 10000 records"},
-		{"not read", SocInputs{Holdings: holdingsFrom(w.From.Add(-48 * time.Hour))}, "was not read"},
+			Holdings: holdingsFrom(w.From.Add(-48 * time.Hour)), Previous: &PreviousInputs{Truncated: true}}, "more than the 10000 records", CausePreviousTruncated},
+		{"not read", SocInputs{Holdings: holdingsFrom(w.From.Add(-48 * time.Hour))}, "was not read", CauseNotRead},
 		{"triage lost", SocInputs{Holdings: func() Holdings {
 			h := holdingsFrom(w.From.Add(-48 * time.Hour))
 			h.TriageFrom, h.TriageNote = w.From.Add(-time.Hour), "triage statuses live in memory only"
 			return h
-		}(), Previous: &PreviousInputs{}}, "memory only"},
+		}(), Previous: &PreviousInputs{}}, "memory only", CauseTriageMemoryOnly},
 	}
 	for _, c := range cases {
 		prev := BuildSocActivity(c.in, w, w.Until).Previous
-		if prev.Available || prev.Figures != nil || !strings.Contains(prev.Reason, c.want) {
-			t.Fatalf("%s: previous = %+v, want unavailable saying %q", c.name, prev, c.want)
+		if prev.Available || prev.Figures != nil || !strings.Contains(prev.Reason, c.want) || prev.Cause != c.cause {
+			t.Fatalf("%s: previous = %+v, want unavailable saying %q (%s)", c.name, prev, c.want, c.cause)
 		}
 		e := BuildExecutive(ExecutiveInputs{Truncated: c.in.Truncated, Holdings: c.in.Holdings, Previous: c.in.Previous}, w, w.Until).Previous
-		if e.Available || e.Figures != nil || !strings.Contains(e.Reason, c.want) {
+		if e.Available || e.Figures != nil || !strings.Contains(e.Reason, c.want) || e.Cause != c.cause {
 			t.Fatalf("%s: executive previous = %+v", c.name, e)
 		}
 	}

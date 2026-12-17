@@ -65,6 +65,7 @@ type SocActivity struct {
 type SocPrevious struct {
 	Available bool        `json:"available"`
 	Reason    string      `json:"reason,omitempty"`
+	Cause     string      `json:"cause,omitempty"` // see the Cause constants
 	Window    Window      `json:"window"`
 	Figures   *SocFigures `json:"figures,omitempty"`
 }
@@ -221,8 +222,8 @@ func BuildSocActivity(in SocInputs, w Window, generated time.Time) SocActivity {
 func buildSocPrevious(in SocInputs, w Window, generated time.Time) SocPrevious {
 	p := PreviousWindow(w)
 	out := SocPrevious{Window: p}
-	if why := previousAvailability(in.Holdings, p, in.Previous, in.Truncated); why != "" {
-		out.Reason = why
+	if cause, why := previousAvailability(in.Holdings, p, in.Previous, in.Truncated); cause != "" {
+		out.Cause, out.Reason = cause, why
 		return out
 	}
 	alerts := previousAlerts(in.Previous.Alerts, p)

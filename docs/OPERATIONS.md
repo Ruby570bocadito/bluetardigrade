@@ -863,7 +863,11 @@ and to close, the overall SLA row and its breaches). The comparison is
 made only when it is honest: `available: false` with a `reason` when
 the data does not reach back that far, when either window's scan hit
 the 10000-record cap or when the triage history behind it is partial.
-A comparison is never filled in with zeros.
+A comparison is never filled in with zeros. Next to every `reason`
+a `cause` code (`no_records`, `data_starts_later`, `current_truncated`,
+`previous_truncated`, `not_read`, `triage_memory_only`,
+`triage_capped`; `triage_cause` for the triage flag) lets a console say
+it in its own language.
 
 `GET /api/noise` is the tuning companion: the processes (grouped by
 executable image, case-insensitive), DNS domains (by queried name) and

@@ -75,6 +75,7 @@ func (s SLASection) headline() ExecutiveSLA {
 type ExecutivePrevious struct {
 	Available bool              `json:"available"`
 	Reason    string            `json:"reason,omitempty"`
+	Cause     string            `json:"cause,omitempty"` // see the Cause constants
 	Window    Window            `json:"window"`
 	Figures   *ExecutiveFigures `json:"figures,omitempty"`
 }
@@ -262,8 +263,8 @@ func executiveFigures(alerts []AlertInput, w Window, policy sla.Policy, asOf tim
 func buildExecutivePrevious(in ExecutiveInputs, w Window, generated time.Time) ExecutivePrevious {
 	p := PreviousWindow(w)
 	out := ExecutivePrevious{Window: p}
-	if why := previousAvailability(in.Holdings, p, in.Previous, in.Truncated); why != "" {
-		out.Reason = why
+	if cause, why := previousAvailability(in.Holdings, p, in.Previous, in.Truncated); cause != "" {
+		out.Cause, out.Reason = cause, why
 		return out
 	}
 	f := executiveFigures(previousAlerts(in.Previous.Alerts, p), p, in.SLA, generated)

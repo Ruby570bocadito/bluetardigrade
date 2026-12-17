@@ -33,6 +33,19 @@ type Holdings struct {
 	TriageNote   string
 }
 
+// Causes name, for a program, why a window is not covered or a
+// comparison is not made: the reason fields say it in words, the cause
+// fields let a console say it in its own language.
+const (
+	CauseNoRecords         = "no_records"         // the source holds nothing yet
+	CauseDataStartsLater   = "data_starts_later"  // data_from is after the window start
+	CauseCurrentTruncated  = "current_truncated"  // the report's own scan hit the cap
+	CausePreviousTruncated = "previous_truncated" // the previous window's scan hit the cap
+	CauseNotRead           = "not_read"           // the previous window was not scanned
+	CauseTriageMemoryOnly  = "triage_memory_only" // memory-only lifecycle restarted inside the window
+	CauseTriageCapped      = "triage_capped"      // lifecycle store at its record cap
+)
+
 // Coverage is the honesty block of a window report: how far back the
 // data really reaches and whether that covers the window.
 type Coverage struct {
@@ -40,14 +53,17 @@ type Coverage struct {
 	OldestRecord string `json:"oldest_record,omitempty"` // RFC 3339: the oldest record held (absent: none)
 	DataFrom     string `json:"data_from,omitempty"`     // RFC 3339: every record since then is held (absent: nothing vouched for)
 	// Complete is true only when DataFrom is at or before the window
-	// start; Reason says why not otherwise.
+	// start; Reason and Cause say why not otherwise.
 	Complete bool   `json:"complete"`
 	Reason   string `json:"reason,omitempty"`
+	Cause    string `json:"cause,omitempty"` // no_records | data_starts_later
 	// TriageComplete (alert reports only) is false when the triage
 	// history of some of the window's alerts may be lost, which makes
-	// response times and SLA figures partial; TriageReason says why.
+	// response times and SLA figures partial; TriageReason and
+	// TriageCause say why.
 	TriageComplete *bool  `json:"triage_complete,omitempty"`
 	TriageReason   string `json:"triage_reason,omitempty"`
+	TriageCause    string `json:"triage_cause,omitempty"` // triage_memory_only | triage_capped
 }
 
 func stampOf(t time.Time) string {
@@ -63,24 +79,24 @@ func (h Holdings) covers(from time.Time) bool {
 }
 
 // gap explains why the source does not reach back to from.
-func (h Holdings) gap(from time.Time, what string) string {
+func (h Holdings) gap(from time.Time, what string) (cause, reason string) {
 	if h.DataFrom.IsZero() {
-		return fmt.Sprintf("the %s holds no records yet, so nothing before now can be vouched for", h.Source)
+		return CauseNoRecords, fmt.Sprintf("the %s holds no records yet, so nothing before now can be vouched for", h.Source)
 	}
-	return fmt.Sprintf("the %s holds records from %s only (%s); %s starts at %s",
+	return CauseDataStartsLater, fmt.Sprintf("the %s holds records from %s only (%s); %s starts at %s",
 		h.Source, stampOf(h.DataFrom), h.DataFromNote, what, stampOf(from))
 }
 
 // triageCovers reports whether the triage records of alerts raised
 // since from are whole, and why not.
-func (h Holdings) triageCovers(from time.Time) (bool, string) {
+func (h Holdings) triageCovers(from time.Time) (ok bool, cause, reason string) {
 	if h.TriageCapped {
-		return false, h.TriageNote
+		return false, CauseTriageCapped, h.TriageNote
 	}
 	if !h.TriageFrom.IsZero() && h.TriageFrom.After(from) {
-		return false, h.TriageNote
+		return false, CauseTriageMemoryOnly, h.TriageNote
 	}
-	return true, ""
+	return true, "", ""
 }
 
 // Coverage renders the block for window w; triage adds the triage
@@ -93,12 +109,12 @@ func (h Holdings) Coverage(w Window, triage bool) Coverage {
 		Complete:     h.covers(w.From),
 	}
 	if !c.Complete {
-		c.Reason = h.gap(w.From, "the window")
+		c.Cause, c.Reason = h.gap(w.From, "the window")
 	}
 	if triage {
-		ok, why := h.triageCovers(w.From)
+		ok, cause, why := h.triageCovers(w.From)
 		c.TriageComplete = &ok
-		c.TriageReason = why
+		c.TriageCause, c.TriageReason = cause, why
 	}
 	return c
 }
@@ -121,22 +137,22 @@ type PreviousInputs struct {
 // previousAvailability decides whether a comparison with the previous
 // window can be honest: the source must hold all of it, the triage of
 // its alerts must be whole, and neither scan may have hit its cap.
-// Reason is empty when it is available.
-func previousAvailability(h Holdings, p Window, prev *PreviousInputs, currentTruncated bool) string {
+// Cause and reason are empty when it is available.
+func previousAvailability(h Holdings, p Window, prev *PreviousInputs, currentTruncated bool) (cause, reason string) {
 	switch {
 	case !h.covers(p.From):
 		return h.gap(p.From, "the previous window")
 	case currentTruncated:
-		return fmt.Sprintf("this window's scan reached its %d-record cap, so its own figures are partial and a comparison would be too", ScanCap)
+		return CauseCurrentTruncated, fmt.Sprintf("this window's scan reached its %d-record cap, so its own figures are partial and a comparison would be too", ScanCap)
 	case prev == nil:
-		return "the previous window was not read"
+		return CauseNotRead, "the previous window was not read"
 	case prev.Truncated:
-		return fmt.Sprintf("the previous window holds more than the %d records one scan reads, so its figures would be partial", ScanCap)
+		return CausePreviousTruncated, fmt.Sprintf("the previous window holds more than the %d records one scan reads, so its figures would be partial", ScanCap)
 	}
-	if ok, why := h.triageCovers(p.From); !ok {
-		return why
+	if ok, cause, why := h.triageCovers(p.From); !ok {
+		return cause, why
 	}
-	return ""
+	return "", ""
 }
 
 // inPrevious is the half-open membership of the previous window.

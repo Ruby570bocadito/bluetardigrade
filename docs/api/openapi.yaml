@@ -6243,10 +6243,24 @@ components:
           type: boolean
         reason:
           type: string
+        cause:
+          $ref: '#/components/schemas/ReportPreviousCause'
         window:
           $ref: '#/components/schemas/ReportWindow'
         figures:
           $ref: '#/components/schemas/ExecutiveFigures'
+    ReportPreviousCause:
+      type: string
+      description: |
+        Why a comparison with the previous window is not made, as a code
+        a console can word in its own language (`reason` says it in
+        words): the source holds no records (`no_records`) or starts
+        after the previous window (`data_starts_later`), the report's
+        own scan or the previous one hit the 10000-record cap
+        (`current_truncated`, `previous_truncated`), the previous window
+        was not read (`not_read`), or its triage history may be partial
+        (`triage_memory_only`, `triage_capped`).
+      enum: [no_records, data_starts_later, current_truncated, previous_truncated, not_read, triage_memory_only, triage_capped]
     ExecutiveFigures:
       type: object
       description: key figures of one window; compliance follows the SLA section's definition and is judged as of the report's generation
@@ -6303,12 +6317,20 @@ components:
           type: boolean
         reason:
           type: string
-          description: why the window is not covered (present when complete is false)
+          description: why the window is not covered, in words (present when complete is false)
+        cause:
+          type: string
+          enum: [no_records, data_starts_later]
+          description: the same reason as a code a console can word in its own language
         triage_complete:
           type: boolean
           description: alert reports only
         triage_reason:
           type: string
+        triage_cause:
+          type: string
+          enum: [triage_memory_only, triage_capped]
+          description: why the triage history may be partial, as a code
     ReportWindow:
       type: object
       required: [preset, from, until]
@@ -6523,6 +6545,8 @@ components:
           type: boolean
         reason:
           type: string
+        cause:
+          $ref: '#/components/schemas/ReportPreviousCause'
         window:
           $ref: '#/components/schemas/ReportWindow'
         figures:
