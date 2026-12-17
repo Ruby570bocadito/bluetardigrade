@@ -40,6 +40,7 @@ Everything needed to install, configure and operate the framework: the one-comma
 - [Alert triage (lifecycle)](#alert-triage-lifecycle)
 - [Incidents (cases)](#incidents-cases)
 - [SOC reports and noise (REP-1)](#soc-reports-and-noise-rep-1)
+- [SLA targets and compliance](#sla-targets-and-compliance)
 - [Console accounts, roles and audit](#console-accounts-roles-and-audit)
 - [Host groups](#host-groups)
 
@@ -265,6 +266,7 @@ Everything the engine does is a flag with a safe default; everything secret can 
 | `-host-groups` | empty (off) | host groups file (see "Host groups"): `GET /api/groups`, and `PUT /api/settings/groups` with `-api-write`; a missing file is an empty list, a malformed one is fatal at startup |
 | `-lifecycle` | `./alert-lifecycle.json` | alert triage state file (acknowledged/closed + notes; empty keeps statuses in memory only) |
 | `-incidents` | `./incidents.json` | incidents file (cases grouping alerts, with status, owner and timeline; empty keeps them in memory only) |
+| `-sla` | empty (defaults) | triage service levels per severity — time to first response and to close, measured from detection (see [SLA targets and compliance](#sla-targets-and-compliance)); empty keeps critical 15m/4h, high 1h/24h, medium 4h/72h, low 24h/168h, info not measured; a malformed or missing file is fatal at startup |
 | `-reload-every` | `15s` | hot-reload cadence for rules/sequences/suppressions (`0` disables) |
 | `-token` / `-token-previous` | — | ingest shared token / previous token during a rotation window |
 | `-ingest-identities` | — | per-sensor ingest identities (own token + bound hosts); see [Per-sensor ingest identities](#per-sensor-ingest-identities) |
@@ -845,6 +847,41 @@ max 50), fleet-wide by default and narrowed to one machine with
 proxy until a triage decision field exists; the JSON names exactly
 what it measures. It answers JSON only because the console renders it
 and adds the tuning buttons (known software, suppressions).
+
+### SLA targets and compliance
+
+The SOC commits to two times per alert severity, both measured from the
+alert's own `timestamp` (the engine clock at detection): **respond**,
+until the alert first leaves `new` (acknowledged or closed — the
+lifecycle's `first_response_at`), and **close**, until it is closed
+(`closed_at`). Informational alerts are not measured. Without `-sla` the
+engine applies these defaults:
+
+| Severity | Respond | Close |
+|----------|---------|-------|
+| critical | 15m | 4h |
+| high | 1h | 24h |
+| medium | 4h | 72h |
+| low | 24h | 168h |
+
+`-sla <file>` changes any of the four severities; the ones the file
+leaves out keep their default. [`sla.example.yaml`](../sla.example.yaml)
+spells out the defaults, so a copy changes nothing until it is edited:
+
+```yaml
+version: 1
+targets:
+  critical: {respond: 10m, close: 2h}
+  high:     {respond: 30m, close: 12h}
+```
+
+Values are durations (`90s`, `15m`, `4h`, `7d`); each listed severity
+needs both, `respond` can never be longer than `close`, and no target
+goes beyond a year. The file is read once at startup and every mistake
+— a missing file, an unknown key or severity, an `info` entry, a value
+that is not a positive duration — stops the engine with the reason:
+compliance figures measured against a silently different policy would
+be worse than none. The startup log prints the targets in use.
 
 ### Console accounts, roles and audit
 
@@ -1944,6 +1981,7 @@ path (no subcommand) and on `engine run`.
 | `-suppressions file` | `./suppressions.yaml` | operator allowlist YAML silencing rule/host pairs (expirations supported); empty disables |
 | `-lifecycle file` | `./alert-lifecycle.json` | JSON file persisting alert triage status (acknowledged/closed + notes); empty keeps statuses in memory only — see [Alert triage](#alert-triage-lifecycle) |
 | `-incidents file` | `./incidents.json` | JSON file persisting incidents (cases grouping alerts, with status, owner and timeline); empty keeps them in memory only — see [Incidents](#incidents-cases) |
+| `-sla file` | empty | YAML file with the triage service levels per severity (`sla.example.yaml` spells out the defaults: critical 15m/4h, high 1h/24h, medium 4h/72h, low 24h/168h; info is not measured); a malformed or missing file stops the engine — see [SLA targets and compliance](#sla-targets-and-compliance) |
 | `-store path` | empty | SQLite file persisting events and alerts beyond the in-memory rings (e.g. `./sf-store.db`); empty disables — see [Persistent storage](#persistent-storage-sqlite-opt-in) |
 | `-store-retention dur` | `72h` | delete stored events/alerts older than this on a 5-minute ticker; `0` keeps everything |
 | `-forensic` | `true` | freeze evidence bundles (alert + 5-minute host timeline, measured back from the triggering event's own timestamp so a skewed endpoint clock or an imported backlog still yields its context) for high/critical alerts; the timeline is ordered by the events' own times (equal times keep their arrival order) and the bundle states the trigger's time as `trigger_time` next to the engine's `captured_at`; `-forensic=false` disables capture and the API answers `501` |

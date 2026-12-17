@@ -34,6 +34,7 @@ import (
 	"github.com/Ruby570bocadito/bluetardigrade/internal/risk"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/rules"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/scenrun"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/sla"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/store"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/suppress"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/tlsutil"
@@ -79,6 +80,7 @@ type Hub struct {
 	sequences   *correlate.Manager              // kill-chain sequences (read-only view)
 	store       *store.Store                    // optional SQLite persistence (nil = rings only)
 	lifecycle   *lifecycle.Store                // alert triage state (status overlay)
+	sla         sla.Policy                      // triage service levels the reports measure (zero = defaults)
 	incidents   *incident.Store                 // investigation cases grouping alerts
 	fleet       *fleet.Tracker                  // machines reporting to the engine (nil = no inventory)
 	intel       *intel.Matcher                  // offline threat-intel lists (nil = none)

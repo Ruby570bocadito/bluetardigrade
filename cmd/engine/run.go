@@ -100,6 +100,8 @@ func runEngine(o *options, interactive bool) error {
 
 	incStore := openIncidents(o)
 
+	slaPolicy := loadSLA(o)
+
 	server, enrollReg, ingestToken, identitiesPath := startIngest(o, events)
 	if server == nil {
 		// another engine instance already owns the port; the
@@ -121,6 +123,7 @@ func runEngine(o *options, interactive bool) error {
 		fleetTracker: fleetTracker, enrollReg: enrollReg, intelM: intelM,
 		yaraStore:   yaraStore,
 		baseTracker: baseTracker, fore: fore, latTracker: latTracker,
+		sla: slaPolicy,
 	})
 	if stopAD != nil {
 		defer stopAD()

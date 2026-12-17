@@ -1,0 +1,35 @@
+# Triage service levels (bluetardigrade engine, -sla) — example.
+#
+#   Copy me (for example to tools\config\sla.yaml), change the targets
+#   your SOC commits to and start the engine with -sla <file>. Without
+#   -sla the engine applies exactly the values below.
+#
+# Per severity, two targets measured from the alert's own timestamp
+# (the engine clock when it was detected):
+#   respond  until the alert first leaves "new" (acknowledged or closed)
+#   close    until it is closed
+#
+# The SOC and executive reports measure every alert of their window
+# against these targets: answered or closed in time, late, or still
+# waiting past the target right now. Informational alerts are not
+# measured, so "info" is not accepted here.
+#
+# Values are durations: 90s, 15m, 4h, 7d. Each listed severity needs
+# both targets, respond can never be longer than close, and no target
+# goes beyond a year. Severities left out keep the defaults below. The
+# file is read once at startup and a mistake stops the engine with the
+# reason: a service level must not silently fall back to another one.
+version: 1
+targets:
+  critical:
+    respond: 15m
+    close: 4h
+  high:
+    respond: 1h
+    close: 24h
+  medium:
+    respond: 4h
+    close: 72h
+  low:
+    respond: 24h
+    close: 168h

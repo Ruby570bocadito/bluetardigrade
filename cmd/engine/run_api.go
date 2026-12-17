@@ -36,6 +36,7 @@ import (
 	"github.com/Ruby570bocadito/bluetardigrade/internal/reputation"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/rules"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/scenrun"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/sla"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/store"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/suppress"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/threshold"
@@ -66,6 +67,7 @@ type apiBoot struct {
 	baseTracker  *baseline.Tracker
 	fore         *forensic.Recorder
 	latTracker   *alertLatencyTracker
+	sla          sla.Policy
 }
 
 // startAPIHub builds and wires the API hub and serves it in the
@@ -176,6 +178,7 @@ func startAPIHub(b apiBoot) (*api.Hub, string, string, func()) {
 			hub.SetSequences(b.corr)
 			hub.SetLifecycle(b.lifeStore)
 			hub.SetIncidents(b.incStore)
+			hub.SetSLA(b.sla)
 			hub.SetFleet(b.fleetTracker)
 			if b.o.hostGroupsFile != "" {
 				groups, sum, err := hostgroup.Load(b.o.hostGroupsFile)

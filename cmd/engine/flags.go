@@ -47,6 +47,7 @@ type options struct {
 	knownFile        string
 	lifecycleFile    string
 	incidentsFile    string
+	slaFile          string
 	storePath        string
 	storeRetention   time.Duration
 	forensic         bool
@@ -162,6 +163,8 @@ func newRunFlagSet(name string, o *options, interactive *bool, errMode flag.Erro
 		"JSON file persisting alert triage status (acknowledged/closed + notes); empty keeps statuses in memory only")
 	fs.StringVar(&o.incidentsFile, "incidents", "./incidents.json",
 		"JSON file persisting incidents (cases grouping alerts, with status, owner and timeline); empty keeps them in memory only")
+	fs.StringVar(&o.slaFile, "sla", "",
+		"YAML file with the triage service levels per severity (time to first response and to close, measured from detection); empty keeps the defaults critical 15m/4h, high 1h/24h, medium 4h/72h, low 24h/168h, info not measured; a malformed or missing file stops the engine")
 	fs.StringVar(&o.storePath, "store", "",
 		"SQLite file persisting events and alerts beyond the in-memory rings (e.g. ./sf-store.db); empty disables")
 	fs.DurationVar(&o.storeRetention, "store-retention", 72*time.Hour,
