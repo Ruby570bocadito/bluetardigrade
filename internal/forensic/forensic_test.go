@@ -81,6 +81,9 @@ func TestCaptureWithoutTriggerUsesAlertTime(t *testing.T) {
 	}
 }
 
+// The trigger and the latest events survive the cap. The trigger
+// arrived first but happened last, so in event-time order it closes
+// the timeline, right after the newest of the events that came late.
 func TestTruncationRetainsObservedTrigger(t *testing.T) {
 	r := New(t.TempDir())
 	r.ObserveEvent(mkEvent("ev-0123456789abcdef", "lab-01", model.TypeProcessCreate, base))
@@ -95,8 +98,30 @@ func TestTruncationRetainsObservedTrigger(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(b.Timeline) != timelineCap || b.Timeline[0].ID != a.EventID || b.Timeline[timelineCap-1].ID != "e209" {
-		t.Fatalf("truncated evidence lost the trigger/latest event: %+v", b.Timeline)
+	if len(b.Timeline) != timelineCap || b.Timeline[timelineCap-1].ID != a.EventID || b.Timeline[timelineCap-2].ID != "e209" {
+		t.Fatalf("truncated evidence lost the trigger/latest event: %v", timelineIDs(b))
+	}
+}
+
+// A trigger that shares its instant with events that arrived after it
+// sorts before them (equal times keep arrival order) and so falls in
+// the head the cap drops: it is still kept, first.
+func TestTruncationRetainsATriggerTiedWithLaterArrivals(t *testing.T) {
+	r := New(t.TempDir())
+	r.ObserveEvent(mkEvent("ev-0123456789abcdef", "lab-01", model.TypeProcessCreate, base))
+	for i := 0; i < timelineCap+10; i++ {
+		r.ObserveEvent(mkEvent(fmt.Sprintf("e%d", i), "lab-01", model.TypeNetworkConnect, base))
+	}
+	a := mkAlert("0123456789abcdef", "lab-01", "high", base.Format(time.RFC3339))
+	if _, ok, err := r.Capture(a, base); err != nil || !ok {
+		t.Fatalf("Capture: ok=%v err=%v", ok, err)
+	}
+	b, err := r.Load(a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Timeline) != timelineCap || b.Timeline[0].ID != a.EventID || b.Timeline[1].ID != "e11" || b.Timeline[timelineCap-1].ID != "e209" {
+		t.Fatalf("a trigger tied with later arrivals was lost: %v", timelineIDs(b))
 	}
 }
 

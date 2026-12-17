@@ -1116,9 +1116,9 @@ paths:
         The forensic layer of the engine: when a `high` or `critical`
         alert fires, the engine freezes an evidence bundle — the alert
         itself plus the host's event timeline for the 5 minutes that
-        preceded detection — to `<forensics>/<id>.json` at detection
-        time (atomic write, directory capped at 256 bundles,
-        oldest-first eviction).
+        preceded the triggering event, ordered by event time — to
+        `<forensics>/<id>.json` at detection time (atomic write,
+        directory capped at 256 bundles, oldest-first eviction).
 
         The bundle exists independently of the in-memory ring, of
         `-store` and of engine restarts within retention: an
@@ -4759,10 +4759,17 @@ components:
       description: |
         The evidence document frozen at detection time by the engine's
         flight recorder: the alert plus the host's event timeline that
-        preceded it (window `-5m` to the alert, plus the triggering
-        event itself; the newest `200` events are kept when the window
-        overflows). Written atomically, readable back for the lifetime
-        of the bundle directory.
+        preceded it (the 5 minutes before the triggering event's own
+        time, plus the triggering event itself; without a triggering
+        event, the 5 minutes before the alert; the `200` events closest
+        to the trigger are kept when the window overflows). Written
+        atomically, readable back for the lifetime of the bundle
+        directory.
+
+        Two clocks meet here and each field says which one it reads:
+        `captured_at` is the engine's clock, `trigger_time` and every
+        timeline `timestamp` are the host's, so a reader never has to
+        compare the engine clock with the sensor clock.
       required: [alert, captured_at, host, window, timeline, summary]
       properties:
         alert:
@@ -4770,19 +4777,34 @@ components:
         captured_at:
           type: string
           format: date-time
-          description: RFC 3339 (nanosecond) capture moment.
+          description: RFC 3339 (nanosecond) capture moment, read from
+            the ENGINE's clock.
+        trigger_time:
+          type: string
+          format: date-time
+          description: |
+            original time of the triggering event as the HOST reported
+            it (RFC 3339 with nanoseconds, UTC): the instant the window
+            reaches back from. Same instant as the alert's `event_time`.
+            Absent when the alert has no triggering event (a silent
+            sensor) or its time is unknown; the window then reaches back
+            from the alert's `timestamp`.
         host:
           type: string
           description: Host whose timeline was frozen.
         window:
           type: string
           description: Human-readable window description (e.g. "5m0s
-            before alert (plus the triggering event)").
+            before the triggering event (before the alert when it has
+            none)").
         timeline:
           type: array
-          description: Host events inside the window, oldest first,
-            capped at 200 entries (the tail closest to the alert is
-            the evidence an investigator reads first).
+          description: Host events inside the window, ordered by their
+            own `timestamp` (the host's clock, oldest first), not by
+            arrival; events with the same time keep the order they
+            arrived in. Capped at 200 entries (the events closest in
+            time to the trigger are the evidence an investigator reads
+            first; the trigger itself is always kept).
           items:
             $ref: '#/components/schemas/Event'
         summary:

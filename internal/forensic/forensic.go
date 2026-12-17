@@ -31,6 +31,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -116,13 +117,24 @@ const (
 )
 
 // Bundle is the on-disk and on-the-wire evidence document.
+//
+// It holds instants from two clocks and says which is which, so a
+// reader never has to compare them: CapturedAt is the engine's clock
+// when the bundle was frozen, TriggerTime the host's clock when the
+// triggering event happened (the instant the window is measured back
+// from), and the Timeline is ordered by the host's own event times.
 type Bundle struct {
-	Alert      alert.Alert    `json:"alert"`
-	CapturedAt string         `json:"captured_at"`
-	Host       string         `json:"host"`
-	Window     string         `json:"window"`
-	Timeline   []*model.Event `json:"timeline"`
-	Summary    Summary        `json:"summary"`
+	Alert      alert.Alert `json:"alert"`
+	CapturedAt string      `json:"captured_at"`
+	// TriggerTime is the original time of the triggering event as the
+	// host reported it (RFC 3339 with nanoseconds, UTC). Empty when the
+	// alert has no triggering event or its time is unknown; the window
+	// then reaches back from the alert instead.
+	TriggerTime string         `json:"trigger_time,omitempty"`
+	Host        string         `json:"host"`
+	Window      string         `json:"window"`
+	Timeline    []*model.Event `json:"timeline"`
+	Summary     Summary        `json:"summary"`
 }
 
 // Summary is the counted shape of the timeline: what an operator
@@ -313,15 +325,12 @@ func (r *Recorder) Capture(a alert.Alert, now time.Time) (string, bool, error) {
 	// a skewed endpoint clock or an imported backlog the two disagree
 	// by hours and a window measured from the engine's time holds
 	// nothing but the trigger. The triggering event carries the
-	// sensor's own notion of "when": anchor on it whenever it is known.
+	// sensor's own notion of "when": anchor on it whenever it is known,
+	// and write it down so the reader never has to reconcile the two.
 	anchor := alerted
-	if a.EventID != "" {
-		for _, ev := range ring {
-			if ev.ID == a.EventID && !ev.Timestamp.IsZero() {
-				anchor = ev.Timestamp
-				break
-			}
-		}
+	if at, ok := triggerTime(ring, a); ok {
+		anchor = at
+		b.TriggerTime = at.UTC().Format(time.RFC3339Nano)
 	}
 	cutoff := anchor.Add(-CaptureWindow)
 	for _, ev := range ring {
@@ -330,6 +339,18 @@ func (r *Recorder) Capture(a alert.Alert, now time.Time) (string, bool, error) {
 		}
 	}
 	r.mu.Unlock()
+
+	// The ring is in arrival order, and arrival is not when things
+	// happened: a batching sensor, a backlog delivered late or two
+	// sources with different delays interleave it, and read in that
+	// order an effect can precede its cause. Order by the events' own
+	// times; the sort is stable, so events stamped with the same instant
+	// keep the order they arrived in. Only a trigger can lack a time
+	// here (the window keeps no other): it sorts at the anchor, where
+	// the window ends.
+	slices.SortStableFunc(b.Timeline, func(x, y *model.Event) int {
+		return timelineTime(x, anchor).Compare(timelineTime(y, anchor))
+	})
 
 	// Keep the tail: the events closest to the alert are the ones an
 	// investigator reads; the head of the window is context.
@@ -357,6 +378,36 @@ func (r *Recorder) Capture(a alert.Alert, now time.Time) (string, bool, error) {
 	}
 	r.noteBundle(path)
 	return path, true, nil
+}
+
+// triggerTime is the original time of the alert's triggering event: the
+// event_time the alert carries, else the time of the newest ring event
+// with the trigger's id (the event loop records an event right before
+// evaluating it, so a stale duplicate of the id can only be older). ok
+// is false when neither knows: no triggering event, or one without a
+// time.
+func triggerTime(ring []*model.Event, a alert.Alert) (time.Time, bool) {
+	if at, err := time.Parse(time.RFC3339Nano, a.EventTime); err == nil {
+		return at, true
+	}
+	if a.EventID == "" {
+		return time.Time{}, false
+	}
+	for i := len(ring) - 1; i >= 0; i-- {
+		if ev := ring[i]; ev.ID == a.EventID && !ev.Timestamp.IsZero() {
+			return ev.Timestamp, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// timelineTime is the instant an event sorts at in a bundle timeline:
+// its own time, or anchor when it carries none.
+func timelineTime(ev *model.Event, anchor time.Time) time.Time {
+	if ev.Timestamp.IsZero() {
+		return anchor
+	}
+	return ev.Timestamp
 }
 
 // summarize counts the shape of the timeline in one pass.
