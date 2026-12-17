@@ -6142,7 +6142,7 @@ components:
             enum: [json, csv]
     ExecutiveReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, alerts_total, by_severity, by_status, by_tactic, hosts_affected, top_rules, incidents, fleet, coverage, previous]
+      required: [kind, generated_at, window, source, truncated, alerts_total, by_severity, by_status, by_tactic, hosts_affected, top_rules, incidents, fleet, critical_high, sla, coverage, previous]
       properties:
         kind:
           type: string
@@ -6190,10 +6190,44 @@ components:
           $ref: '#/components/schemas/ReportIncidentTotals'
         fleet:
           $ref: '#/components/schemas/ReportFleetTotals'
+        critical_high:
+          type: integer
+          description: alerts of severity critical or high in the window (the figure `previous` compares)
+        sla:
+          $ref: '#/components/schemas/ExecutiveSLA'
         coverage:
           $ref: '#/components/schemas/ReportCoverage'
         previous:
           $ref: '#/components/schemas/ExecutivePrevious'
+    ExecutiveSLA:
+      type: object
+      description: |
+        The service-level headline of the window: the overall row of
+        the SOC report's `sla` section (same definitions), the distinct
+        alerts that missed a target and the alerts past a target as of
+        the report.
+      required: [source, targets, measured, respond_compliance_pct, close_compliance_pct, breached, overdue_now]
+      properties:
+        source:
+          type: string
+          enum: [default, file]
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SLATarget'
+        measured:
+          type: integer
+          description: window alerts of a measured severity (critical, high, medium, low)
+        respond_compliance_pct:
+          type: number
+          nullable: true
+        close_compliance_pct:
+          type: number
+          nullable: true
+        breached:
+          type: integer
+        overdue_now:
+          type: integer
     ExecutivePrevious:
       type: object
       description: |

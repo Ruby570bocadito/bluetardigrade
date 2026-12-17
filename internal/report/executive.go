@@ -29,11 +29,44 @@ type Executive struct {
 	Incidents     IncidentTotals `json:"incidents"`      // opened/closed in window and open now
 	Fleet         FleetTotals    `json:"fleet"`          // snapshot at generation time
 
+	// CriticalHigh counts the window's critical and high alerts, the
+	// figure the previous period compares against.
+	CriticalHigh int `json:"critical_high"`
+	// SLA is the service-level headline of the window.
+	SLA ExecutiveSLA `json:"sla"`
+
 	// Coverage says how far back the data reaches and whether that
 	// covers the window; Previous holds the key figures of the window
 	// before, or why no honest comparison exists.
 	Coverage Coverage          `json:"coverage"`
 	Previous ExecutivePrevious `json:"previous"`
+}
+
+// ExecutiveSLA is the service-level headline of an executive summary:
+// the overall compliance of the SOC report's SLA section, how many
+// alerts missed a target and how many are past one right now. The
+// definitions are the section's (see SLASection).
+type ExecutiveSLA struct {
+	Source               string      `json:"source"`  // default | file
+	Targets              []SLATarget `json:"targets"` // the targets in use, critical..low
+	Measured             int         `json:"measured"`
+	RespondCompliancePct *float64    `json:"respond_compliance_pct"`
+	CloseCompliancePct   *float64    `json:"close_compliance_pct"`
+	Breached             int         `json:"breached"`    // distinct alerts that missed a target
+	OverdueNow           int         `json:"overdue_now"` // alerts past a target as of the report
+}
+
+// headline condenses an SLA section into the executive form.
+func (s SLASection) headline() ExecutiveSLA {
+	return ExecutiveSLA{
+		Source:               s.Source,
+		Targets:              s.Targets,
+		Measured:             s.Overall.Alerts,
+		RespondCompliancePct: s.Overall.RespondCompliancePct,
+		CloseCompliancePct:   s.Overall.CloseCompliancePct,
+		Breached:             s.Breached,
+		OverdueNow:           s.OverdueTotal,
+	}
 }
 
 // ExecutivePrevious is the window immediately before the report's, of
@@ -136,14 +169,20 @@ func BuildExecutive(in ExecutiveInputs, w Window, generated time.Time) Executive
 	}
 	hosts := map[string]bool{}
 	rules := map[string]*RuleCount{}
+	var windowed []AlertInput
 	for _, a := range in.Alerts {
 		ts, ok := a.Time()
 		if !ok || ts.Before(w.From) || ts.After(w.Until) {
 			continue
 		}
+		windowed = append(windowed, a)
 		e.AlertsTotal++
 		if a.Severity != "" {
 			e.BySeverity[a.Severity]++
+		}
+		switch strings.ToLower(a.Severity) {
+		case "critical", "high":
+			e.CriticalHigh++
 		}
 		e.ByStatus[a.Status]++
 		if t := tacticOf(a.Tags); t != "" {
@@ -190,6 +229,7 @@ func BuildExecutive(in ExecutiveInputs, w Window, generated time.Time) Executive
 			e.Fleet.Idle++
 		}
 	}
+	e.SLA = buildSLA(windowed, w, in.SLA, generated).headline()
 	e.Coverage = in.Holdings.Coverage(w, true)
 	e.Previous = buildExecutivePrevious(in, w, generated)
 	return e
@@ -294,5 +334,40 @@ func (e Executive) CSV() Tabular {
 		[]string{"window_preset", e.Window.Preset},
 		[]string{"source", e.Source},
 	)
+	// Appended after the original rows, so their positions never move.
+	rows = append(rows,
+		[]string{"critical_high", strconv.Itoa(e.CriticalHigh)},
+		[]string{"sla_source", e.SLA.Source},
+		[]string{"sla_measured", strconv.Itoa(e.SLA.Measured)},
+		[]string{"sla_respond_compliance_pct", pctCell(e.SLA.RespondCompliancePct)},
+		[]string{"sla_close_compliance_pct", pctCell(e.SLA.CloseCompliancePct)},
+		[]string{"sla_breached", strconv.Itoa(e.SLA.Breached)},
+		[]string{"sla_overdue_now", strconv.Itoa(e.SLA.OverdueNow)},
+		[]string{"coverage_complete", strconv.FormatBool(e.Coverage.Complete)},
+		[]string{"coverage_data_from", e.Coverage.DataFrom},
+		[]string{"coverage_oldest_record", e.Coverage.OldestRecord},
+	)
+	if e.Coverage.Reason != "" {
+		rows = append(rows, []string{"coverage_reason", e.Coverage.Reason})
+	}
+	if e.Coverage.TriageComplete != nil {
+		rows = append(rows, []string{"coverage_triage_complete", strconv.FormatBool(*e.Coverage.TriageComplete)})
+	}
+	if e.Coverage.TriageReason != "" {
+		rows = append(rows, []string{"coverage_triage_reason", e.Coverage.TriageReason})
+	}
+	rows = append(rows, []string{"previous_available", strconv.FormatBool(e.Previous.Available)})
+	if f := e.Previous.Figures; f != nil {
+		rows = append(rows,
+			[]string{"previous_alerts_total", strconv.Itoa(f.AlertsTotal)},
+			[]string{"previous_critical_high", strconv.Itoa(f.CriticalHigh)},
+			[]string{"previous_hosts_affected", strconv.Itoa(f.HostsAffected)},
+			[]string{"previous_respond_compliance_pct", pctCell(f.RespondCompliancePct)},
+			[]string{"previous_close_compliance_pct", pctCell(f.CloseCompliancePct)},
+			[]string{"previous_breached", strconv.Itoa(f.Breached)},
+		)
+	} else {
+		rows = append(rows, []string{"previous_reason", e.Previous.Reason})
+	}
 	return Tabular{Header: []string{"metric", "value"}, Rows: rows}
 }

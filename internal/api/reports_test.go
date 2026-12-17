@@ -586,6 +586,12 @@ func TestReportCoverageAndPreviousFromTheRing(t *testing.T) {
 	if !exec.Coverage.Complete || !exec.Previous.Available || f == nil || f.AlertsTotal != 2 || f.CriticalHigh != 1 || f.HostsAffected != 2 {
 		t.Fatalf("executive coverage %+v previous %+v figures %+v", exec.Coverage, exec.Previous, f)
 	}
+	// the headline: both current alerts unanswered and past their
+	// respond targets (the high one by a hair past its hour)
+	if exec.CriticalHigh != 2 || exec.SLA.Measured != 2 || exec.SLA.OverdueNow != 2 || exec.SLA.Breached != 2 ||
+		exec.SLA.RespondCompliancePct == nil || *exec.SLA.RespondCompliancePct != 0 || exec.SLA.CloseCompliancePct != nil {
+		t.Fatalf("executive SLA = %+v (critical_high %d)", exec.SLA, exec.CriticalHigh)
+	}
 }
 
 // Once the ring has dropped alerts it vouches only for what it still

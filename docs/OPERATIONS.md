@@ -933,6 +933,14 @@ they are past (`respond` while never answered, `close` otherwise), when
 it fell due and by how much. The CSV keeps its four day columns and
 appends the SLA rows in `sla_` columns of their own.
 
+**The headline in the executive report.** `GET /api/reports/executive`
+condenses the same measurement into `sla`: the targets, how many alerts
+were measured, the overall respond and close compliance, `breached`
+(distinct alerts that missed a target) and `overdue_now`, next to
+`critical_high` (critical plus high alerts of the window). Its CSV
+appends these metrics, the coverage and the previous period after the
+original rows, whose positions never move.
+
 Two limits are stated, not hidden: the measurement rests on the
 lifecycle file (`-lifecycle`), so a memory-only lifecycle forgets every
 answer at restart, and an alert acknowledged and closed under an engine
