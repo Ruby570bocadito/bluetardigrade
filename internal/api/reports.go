@@ -32,6 +32,11 @@ const reportScanLimit = report.ScanCap
 func (h *Hub) registerReports(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/reports", h.handleReportCatalog)
 	mux.HandleFunc("GET /api/reports/{kind}", h.handleReport)
+	// scheduled reports (reports_scheduled.go): the literal path wins
+	// over {kind}; engine-wide, so never for a scoped account
+	const what = "Los informes programados"
+	mux.HandleFunc("GET /api/reports/scheduled", unscopedOnly(what, h.handleScheduledReports))
+	mux.HandleFunc("GET /api/reports/scheduled/{name}", unscopedOnly(what, h.handleScheduledReportFile))
 }
 
 type reportCatalog struct {

@@ -63,8 +63,8 @@ info:
         scope.
       - An alert, incident or bundle outside the scope answers `404`,
         and writes naming foreign machines are refused.
-      - Active Directory, `/metrics`, enrollment writes, group edits
-        and the scenario battery answer `403`.
+      - Active Directory, `/metrics`, enrollment writes, group edits,
+        the scenario battery and the scheduled reports answer `403`.
       - `/api/respond/state` reports only `armed` and `signal`.
       - A group name the engine does not have matches nothing.
 
@@ -2567,6 +2567,134 @@ paths:
             text/csv:
               schema:
                 type: string
+  /api/reports/scheduled:
+    get:
+      tags: [reports]
+      operationId: listScheduledReports
+      summary: Scheduled executive reports (REP-2) with the schedule and its next run
+      security:
+        - bearerAuth: []
+        - {}
+      description: |
+        The executive reports the engine writes on `-report-schedule`
+        (`off`, `daily@HH:MM` or `weekly@DAY@HH:MM`, 24-hour local
+        time): each run covers the last day or week, lands in
+        `-report-dir` (default `data/reports`) as Markdown and JSON
+        named `executive-YYYYMMDD-HHMM` (the due time, local) and is
+        recorded in `<dir>/reports-audit.jsonl`. Only files that log
+        records the scheduler writing are listed, newest first (at most
+        500, `truncated` says there were more); `sha256` is computed
+        from the bytes on disk and `intact` is false when they no
+        longer match the hash recorded when the file was written.
+
+        With the schedule off the reports earlier runs left stay listed
+        (no `next_run`); with none either, the route answers 501. A
+        scheduled report covers the whole engine, so an account limited
+        to host groups (X-SF-Scope) gets 403.
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The caller is scoped to host groups (X-SF-Scope); scheduled reports are engine-wide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: The report directory or its audit log could not be read (details in the engine log)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '501':
+          description: Scheduling is off and the report directory holds no report; the body says how to arm it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: The schedule and the files, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledReportList'
+  /api/reports/scheduled/{name}:
+    get:
+      tags: [reports]
+      operationId: getScheduledReport
+      summary: Download one scheduled report file, with its sha256
+      security:
+        - bearerAuth: []
+        - {}
+      description: |
+        Serves a file the scheduler wrote, as an attachment, with its
+        sha256 in `X-SF-SHA256`. The name must follow the scheduler's
+        pattern and be recorded in its audit log; anything else — a
+        name it never wrote, one whose file is gone, a path that would
+        leave the report directory, a link — answers 404 like a name
+        that does not exist. A file whose bytes no longer match the hash
+        recorded when it was written answers 409 and is not served.
+        Same 403 and 501 rules as the list.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: file name as listed (executive-YYYYMMDD-HHMM.md or .json)
+          schema:
+            type: string
+            pattern: '^executive-[0-9]{8}-[0-9]{4}\.(md|json)$'
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The caller is scoped to host groups (X-SF-Scope); scheduled reports are engine-wide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No scheduled report by that name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The file no longer matches the hash recorded when the scheduler wrote it; it is not served
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: The file could not be read (details in the engine log)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '501':
+          description: Scheduling is off and the report directory holds no report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: The file bytes
+          headers:
+            X-SF-SHA256:
+              description: hex sha256 of the body, equal to the hash the audit log recorded
+              schema:
+                type: string
+                pattern: '^[0-9a-f]{64}$'
+            Content-Disposition:
+              description: attachment; filename="<name>"
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutiveReport'
   /api/noise:
     get:
       tags: [noise]
@@ -6199,6 +6327,52 @@ components:
           $ref: '#/components/schemas/ReportCoverage'
         previous:
           $ref: '#/components/schemas/ExecutivePrevious'
+    ScheduledReportList:
+      type: object
+      required: [schedule, dir_configured, files, truncated]
+      properties:
+        schedule:
+          type: string
+          description: the -report-schedule value in its canonical form (off, daily@HH:MM, weekly@DAY@HH:MM)
+          example: daily@07:30
+        next_run:
+          type: string
+          format: date-time
+          description: the next due time, in the engine's local time with its offset; absent while the schedule is off
+        dir_configured:
+          type: boolean
+          description: whether the engine has a report directory (-report-dir)
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduledReportFile'
+        truncated:
+          type: boolean
+          description: there are more files than one listing returns (500)
+    ScheduledReportFile:
+      type: object
+      required: [name, kind, created, bytes, sha256, intact]
+      properties:
+        name:
+          type: string
+          example: executive-20261217-0730.md
+        kind:
+          type: string
+          enum: [executive]
+        created:
+          type: string
+          format: date-time
+          description: when the scheduler wrote it (its audit line)
+        bytes:
+          type: integer
+          format: int64
+          description: size on disk now
+        sha256:
+          type: string
+          description: hex sha256 of the bytes on disk now
+        intact:
+          type: boolean
+          description: false when those bytes no longer match the hash recorded when the file was written (the download is then refused)
     ExecutiveSLA:
       type: object
       description: |

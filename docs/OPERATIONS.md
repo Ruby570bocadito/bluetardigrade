@@ -347,7 +347,7 @@ The engine serves a small read-only API used by the web console and handy for SI
 | `GET /api/noise?window=24h&host=&limit=10` | the noise report: processes, DNS domains and rules that most generate events or alerts, each with its triage overlay; JSON only, fleet-wide by default, `host=` narrows to one machine — see [SOC reports and noise](#soc-reports-and-noise-rep-1) |
 
 <!-- BEGIN API REFERENCE -->
-Complete operation index generated from `api/openapi.yaml` (POL-5): **53 routes, 59 operations**. The guard `scripts/dev-tests/check_api_reference.py` fails CI when the spec and this index drift; regenerate in the same round as the spec change with `python3 scripts/dev-tests/check_api_reference.py --write`.
+Complete operation index generated from `api/openapi.yaml` (POL-5): **55 routes, 61 operations**. The guard `scripts/dev-tests/check_api_reference.py` fails CI when the spec and this index drift; regenerate in the same round as the spec change with `python3 scripts/dev-tests/check_api_reference.py --write`.
 
 | Method | Route | Summary | Tags |
 |--------|-------|---------|------|
@@ -385,6 +385,8 @@ Complete operation index generated from `api/openapi.yaml` (POL-5): **53 routes,
 | GET | /api/noise | Processes, DNS domains and rules that most generate events or alerts (§2.4) | noise |
 | POST | /api/notify/test | Send a test message to one channel or to every channel (F3) | notify |
 | GET | /api/reports | REP-1 report catalog (kinds, parameters, formats) | reports |
+| GET | /api/reports/scheduled | Scheduled executive reports (REP-2) with the schedule and its next run | reports |
+| GET | /api/reports/scheduled/{name} | Download one scheduled report file, with its sha256 | reports |
 | GET | /api/reports/{kind} | One report of the catalog (JSON or CSV) | reports |
 | GET | /api/reputation | Configured providers, or one indicator's reputation | reputation |
 | GET | /api/respond/audit | Most recent active-response attempts from the audit JSONL (newest first) | respond |

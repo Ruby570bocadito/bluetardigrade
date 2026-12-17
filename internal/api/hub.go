@@ -29,6 +29,7 @@ import (
 	"github.com/Ruby570bocadito/bluetardigrade/internal/known"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/lifecycle"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/notify"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/reportsched"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/reputation"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/respond"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/risk"
@@ -137,6 +138,10 @@ type Hub struct {
 	// F3 notification settings (notify_settings.go): armed only with
 	// -notify, handlers additionally demand -api-write.
 	notifySettings *notifySettings
+
+	// scheduled reports (reports_scheduled.go): nil = none configured,
+	// the routes answer 501 with the arming hint.
+	reportSched *reportsched.Scheduler
 
 	// AD-7 domain sign-in (domain_auth.go): armed only with
 	// -domain-auth. domainAuthMu guards the per-remote failure
