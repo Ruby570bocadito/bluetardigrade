@@ -12,6 +12,7 @@ import (
 	"crypto/x509"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"strings"
@@ -38,6 +39,10 @@ var (
 	burstEvery  = flag.Duration("burst-interval", 20*time.Millisecond, "delay between burst writes")
 )
 
+// scenario is the canned script in send order: the telemetry of each
+// event, without identity or time. The emitter stamps a copy of each
+// event at the moment it sends it, so the engine sees the script the
+// way a sensor would report it: in order and spaced by -interval.
 var scenario = []*model.Event{
 	benign(&model.Event{
 		Type: model.TypeProcessCreate,
@@ -210,27 +215,16 @@ func main() {
 		fmt.Println("[DEVSENSOR] ingest auth accepted")
 	}
 
+	out := &emitter{w: conn, now: time.Now, sleep: time.Sleep}
 	fmt.Printf("[DEVSENSOR] connected to %s - streaming %d events\n", *addr, len(scenario))
 	fmt.Println("[DEVSENSOR] NOTE: this is the SIMULATED demo scenario - not your host. Real telemetry: sf-sensor")
-	for i, ev := range scenario {
-		line, err := ev.Encode()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "[DEVSENSOR] encode: %v\n", err)
-			os.Exit(1)
-		}
-		if _, err := conn.Write(append(line, '\n')); err != nil {
-			fmt.Fprintf(os.Stderr, "[DEVSENSOR] send: %v\n", err)
-			os.Exit(1)
-		}
-		marker := "benign"
-		for _, t := range ev.Tags {
-			if t == "ttp:offensive" {
-				marker = "OFFENSIVE"
-			}
-		}
+	err = out.sendScript(scenario, *interval, func(i int, ev *model.Event) {
 		fmt.Printf("[DEVSENSOR] %2d/%d %-9s %-18s %s\n",
-			i+1, len(scenario), marker, ev.Type, describe(ev))
-		time.Sleep(*interval)
+			i+1, len(scenario), marker(ev), ev.Type, describe(ev))
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[DEVSENSOR] %v\n", err)
+		os.Exit(1)
 	}
 	// Simulated C2 call-home (A3): the implant from the scenario
 	// (powershell.exe PID 6612) phones home to the offensive C2 IP at
@@ -238,52 +232,29 @@ func main() {
 	// runs; 0 by default so every existing scenario stays byte-identical.
 	if *beaconN > 0 {
 		fmt.Printf("[DEVSENSOR] beacon mode: %d connections to 185.220.101.47:443 every %s\n", *beaconN, *beaconEvery)
-		for i := 0; i < *beaconN; i++ {
-			ev := offensive(&model.Event{
-				Type:    model.TypeNetworkConnect,
-				Process: &model.Process{PID: 6612, Name: "powershell.exe"},
-				Network: &model.Network{Protocol: "tcp", SourceIP: "10.0.4.42",
-					SourcePort: 51000 + i%1000, DestinationIP: "185.220.101.47", DestinationPort: 443},
-			})
-			bline, err := ev.Encode()
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "[DEVSENSOR] encode beacon: %v\n", err)
-				os.Exit(1)
-			}
-			if _, err := conn.Write(append(bline, '\n')); err != nil {
-				fmt.Fprintf(os.Stderr, "[DEVSENSOR] send beacon: %v\n", err)
-				os.Exit(1)
-			}
+		err := out.sendEvery(*beaconN, *beaconEvery, beaconEvent, func(i int, _ *model.Event) {
 			fmt.Printf("[DEVSENSOR] beacon %2d/%d (OFFENSIVE, simulated)\n", i+1, *beaconN)
-			if i < *beaconN-1 {
-				time.Sleep(*beaconEvery)
-			}
+		})
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[DEVSENSOR] beacon %v\n", err)
+			os.Exit(1)
 		}
 	}
 
 	// Simulated mass staging (A2): a burst of file writes into the
-	// public folder. Feeds the engine's threshold detector in E2E
-	// runs; 0 by default so every existing scenario stays byte-identical.
+	// public folder, -burst-interval apart. Feeds the engine's threshold
+	// detector in E2E runs; 0 by default so every existing scenario
+	// stays byte-identical.
 	if *burstN > 0 {
 		fmt.Printf("[DEVSENSOR] burst mode: %d file.write events into C:\\Users\\Public every %s\n", *burstN, *burstEvery)
-		for i := 0; i < *burstN; i++ {
-			ev := offensive(&model.Event{
-				Type:    model.TypeFileWrite,
-				Process: &model.Process{PID: 6612, Name: "powershell.exe"},
-				File:    &model.File{Path: fmt.Sprintf("C:\\Users\\Public\\stage_%03d.dll", i)},
-			})
-			bline, err := ev.Encode()
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "[DEVSENSOR] encode burst: %v\n", err)
-				os.Exit(1)
-			}
-			if _, err := conn.Write(append(bline, '\n')); err != nil {
-				fmt.Fprintf(os.Stderr, "[DEVSENSOR] send burst: %v\n", err)
-				os.Exit(1)
-			}
+		err := out.sendEvery(*burstN, *burstEvery, burstEvent, func(i int, _ *model.Event) {
 			if (i+1)%10 == 0 || i == *burstN-1 {
 				fmt.Printf("[DEVSENSOR] burst %d/%d (OFFENSIVE, simulated)\n", i+1, *burstN)
 			}
+		})
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[DEVSENSOR] burst %v\n", err)
+			os.Exit(1)
 		}
 	}
 
@@ -326,9 +297,10 @@ func describe(ev *model.Event) string {
 	return "-"
 }
 
+// benign fills the lab identity every simulated event shares (source,
+// host, user). The id and the time are the emitter's: they are set when
+// the event is sent.
 func benign(ev *model.Event) *model.Event {
-	ev.ID = newUUID()
-	ev.Timestamp = time.Now().UTC()
 	ev.Source = "simulate"
 	ev.Host = "LAB-WKS-01"
 	ev.User = `CORP\jdoe`
@@ -339,6 +311,88 @@ func offensive(ev *model.Event) *model.Event {
 	ev = benign(ev)
 	ev.Tags = append(ev.Tags, "ttp:offensive")
 	return ev
+}
+
+// marker labels an event in the progress lines.
+func marker(ev *model.Event) string {
+	for _, t := range ev.Tags {
+		if t == "ttp:offensive" {
+			return "OFFENSIVE"
+		}
+	}
+	return "benign"
+}
+
+// beaconEvent is the i-th call-home of the scenario's implant
+// (powershell.exe PID 6612) to the offensive C2 address.
+func beaconEvent(i int) *model.Event {
+	return offensive(&model.Event{
+		Type:    model.TypeNetworkConnect,
+		Process: &model.Process{PID: 6612, Name: "powershell.exe"},
+		Network: &model.Network{Protocol: "tcp", SourceIP: "10.0.4.42",
+			SourcePort: 51000 + i%1000, DestinationIP: "185.220.101.47", DestinationPort: 443},
+	})
+}
+
+// burstEvent is the i-th file the implant stages in the public folder.
+func burstEvent(i int) *model.Event {
+	return offensive(&model.Event{
+		Type:    model.TypeFileWrite,
+		Process: &model.Process{PID: 6612, Name: "powershell.exe"},
+		File:    &model.File{Path: fmt.Sprintf("C:\\Users\\Public\\stage_%03d.dll", i)},
+	})
+}
+
+// emitter stamps and writes the simulated events. Every event gets a
+// fresh id and the clock reading at the moment it is sent, so the times
+// the engine sees follow the send order and the pauses between sends.
+// The command runs on the real clock; the tests drive a fake one.
+type emitter struct {
+	w     io.Writer
+	now   func() time.Time
+	sleep func(time.Duration)
+}
+
+// send stamps ev and writes it as one NDJSON line.
+func (e *emitter) send(ev *model.Event) error {
+	ev.ID = newUUID()
+	ev.Timestamp = e.now().UTC()
+	line, err := ev.Encode()
+	if err != nil {
+		return fmt.Errorf("encode: %w", err)
+	}
+	if _, err := e.w.Write(append(line, '\n')); err != nil {
+		return fmt.Errorf("send: %w", err)
+	}
+	return nil
+}
+
+// sendEvery sends n events built by next, every apart (no pause after
+// the last), and reports each one once it is on the wire.
+func (e *emitter) sendEvery(n int, every time.Duration, next func(i int) *model.Event, sent func(i int, ev *model.Event)) error {
+	for i := 0; i < n; i++ {
+		ev := next(i)
+		if err := e.send(ev); err != nil {
+			return err
+		}
+		sent(i, ev)
+		if i < n-1 {
+			e.sleep(every)
+		}
+	}
+	return nil
+}
+
+// sendScript sends the scripted events in order, interval apart, and
+// pauses one more interval after the last before any extra phase.
+func (e *emitter) sendScript(evs []*model.Event, interval time.Duration, sent func(i int, ev *model.Event)) error {
+	// each event goes out as a stamped copy: the script stays pristine
+	copyOf := func(i int) *model.Event { ev := *evs[i]; return &ev }
+	if err := e.sendEvery(len(evs), interval, copyOf, sent); err != nil {
+		return err
+	}
+	e.sleep(interval)
+	return nil
 }
 
 // newUUID returns a RFC 4122 v4 UUID without external dependencies.
