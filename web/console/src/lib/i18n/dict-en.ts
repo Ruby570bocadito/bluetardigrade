@@ -3177,6 +3177,7 @@ export const dictEn: Dict = {
       forCounts: { process_creates: 'processes', network_connects: 'connections', file_writes: 'files', registry_sets: 'registry', process_accesses: 'accesses' } as Record<string, string>,
       forTrigger: 'alert event',
       forBefore: (s: string) => `−${s}`,
+      forCaptured: (when: string) => `frozen by the engine ${when}`,
       forCopy: 'Copy',
       forCopied: 'Copied',
       forExport: 'Export JSON',

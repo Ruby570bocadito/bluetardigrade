@@ -148,6 +148,21 @@ export async function readForensicBundle(alertId: string): Promise<ForensicResul
   }
 }
 
+/**
+ * The moment a bundle's offsets count from: the triggering event's own
+ * time, on the host clock every event of the bundle shares; else the
+ * alert's event time; else its detection. Counting from the detection
+ * would mix the engine's clock with the host's.
+ */
+export function forensicAnchor(bundle: Pick<ForensicBundle, 'timeline'>, alert: { event_id: string; timestamp: string; event_time?: string }): number {
+  const trigger = bundle.timeline.find((ev) => ev.id === alert.event_id)
+  for (const candidate of [trigger?.timestamp, alert.event_time, alert.timestamp]) {
+    const at = candidate ? Date.parse(candidate) : NaN
+    if (Number.isFinite(at)) return at
+  }
+  return NaN
+}
+
 // JSON contains the whole frozen bundle. JSONL starts with one metadata
 // envelope (including the full alert), followed by one envelope per event.
 // Nesting avoids collisions with telemetry's own type/id fields.

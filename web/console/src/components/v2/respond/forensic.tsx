@@ -6,9 +6,9 @@
 import { useState } from 'react'
 import { Copy, DownloadSimple } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
-import type { SfAlert } from '@/lib/console-types'
+import { formatDateTime, type SfAlert } from '@/lib/console-types'
 import { formatDuration } from '@/lib/fleet'
-import { buildForensicExport, forensicEventLine, type ForensicResult } from '@/lib/forensic'
+import { buildForensicExport, forensicAnchor, forensicEventLine, type ForensicResult } from '@/lib/forensic'
 import { goDurationSeconds } from '@/lib/v2/respond-model'
 import { download } from './parts'
 
@@ -40,7 +40,8 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
     )
   else {
     const { bundle } = slot
-    const at = Date.parse(alert.timestamp)
+    // offsets on the host clock: from the triggering event's own time
+    const at = forensicAnchor(bundle, alert)
     const timeline = [...bundle.timeline].sort((a, b) => a.timestamp.localeCompare(b.timestamp))
     const counts = Object.entries(t.forCounts)
       .map(([key, label]) => ({ key, label, n: (bundle.summary as Record<string, unknown>)[key] as number }))
@@ -52,7 +53,10 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
     body = (
       <>
         <div className="v2-for-head">
-          <p className="v2-small">{t.forSummary(bundle.summary.events, windowText)}</p>
+          <p className="v2-small">
+            {t.forSummary(bundle.summary.events, windowText)}
+            {bundle.captured_at && <span className="v2-dim"> · {t.forCaptured(formatDateTime(bundle.captured_at, lang))}</span>}
+          </p>
           <div className="v2-for-actions">
             <button
               type="button"

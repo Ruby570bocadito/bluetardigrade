@@ -3230,6 +3230,7 @@ export const dictEs = {
       forCounts: { process_creates: 'procesos', network_connects: 'conexiones', file_writes: 'ficheros', registry_sets: 'registro', process_accesses: 'accesos' } as Record<string, string>,
       forTrigger: 'evento de la alerta',
       forBefore: (s: string) => `−${s}`,
+      forCaptured: (when: string) => `congelada por el motor ${when}`,
       forCopy: 'Copiar',
       forCopied: 'Copiado',
       forExport: 'Exportar JSON',
