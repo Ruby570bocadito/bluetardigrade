@@ -23,6 +23,33 @@ export type ReportCatalog = { reports: ReportCatalogEntry[] }
 
 export type ReportWindow = { preset: string; from: string; until: string }
 
+/** What the engine vouches for: since when every record of the window is
+ * still held (retention prunes the store), and whether the triage history
+ * behind the handling times is whole. Engines before it send none. */
+export type ReportCoverage = {
+  source: 'store' | 'ring'
+  oldest_record?: string
+  data_from?: string
+  complete: boolean
+  reason?: string
+  /** no_records | data_starts_later */
+  cause?: string
+  triage_complete?: boolean
+  triage_reason?: string
+  /** triage_memory_only | triage_capped */
+  triage_cause?: string
+}
+
+/** The window just before, only when the data reaches that far back. */
+export type ReportPrevious<F> = {
+  available: boolean
+  reason?: string
+  /** no_records | data_starts_later | current_truncated | previous_truncated | not_read | triage_memory_only | triage_capped */
+  cause?: string
+  window: ReportWindow
+  figures?: F
+}
+
 /** Envelope every report carries so the console can say where the numbers
  * came from and whether the window is really covered. */
 export type ReportEnvelope = {
@@ -32,6 +59,72 @@ export type ReportEnvelope = {
   source?: 'store' | 'ring'
   truncated?: boolean
   oldest_record?: string
+  coverage?: ReportCoverage
+}
+
+/** The triage targets per severity (engine -sla, or its defaults). */
+export type SlaTarget = { severity: string; respond: string; close: string; respond_seconds: number; close_seconds: number }
+
+/** One severity's (or all four's, severity "all") outcome against its targets. */
+export type SlaRow = {
+  severity: string
+  alerts: number
+  responded_in_time: number
+  responded_late: number
+  waiting_past_target: number
+  waiting_within_target: number
+  respond_compliance_pct: number | null
+  closed_in_time: number
+  closed_late: number
+  open_past_target: number
+  open_within_target: number
+  close_compliance_pct: number | null
+}
+
+export type SlaOverdue = {
+  id: string
+  rule_id: string
+  rule_name: string
+  host: string
+  severity: string
+  status: string
+  detected_at: string
+  /** respond | close */
+  target: string
+  due_at: string
+  over_seconds: number
+}
+
+export type SlaSection = {
+  /** default | file */
+  source: string
+  targets: SlaTarget[]
+  as_of: string
+  not_measured: number
+  by_severity: SlaRow[]
+  overall: SlaRow
+  breached: number
+  overdue_total: number
+  overdue: SlaOverdue[]
+}
+
+export type ExecutiveSla = {
+  source: string
+  targets: SlaTarget[]
+  measured: number
+  respond_compliance_pct: number | null
+  close_compliance_pct: number | null
+  breached: number
+  overdue_now: number
+}
+
+export type ExecutiveFigures = {
+  alerts_total: number
+  critical_high: number
+  hosts_affected: number
+  respond_compliance_pct: number | null
+  close_compliance_pct: number | null
+  breached: number
 }
 
 export type ReportRuleCount = { rule_id: string; rule_name: string; count: number }
@@ -46,6 +139,10 @@ export type ExecutiveReport = ReportEnvelope & {
   top_rules: ReportRuleCount[]
   incidents: { opened_in_window: number; closed_in_window: number; open: number; persistent: boolean }
   fleet: { enabled: boolean; total: number; online: number; silent: number; idle: number }
+  /** absent from engines before the service levels */
+  critical_high?: number
+  sla?: ExecutiveSla
+  previous?: ReportPrevious<ExecutiveFigures>
 }
 
 export type FleetCoverageReport = ReportEnvelope & {
@@ -79,6 +176,9 @@ export type SocActivityReport = ReportEnvelope & {
   time_to_close?: SocTiming
   days: { day: string; created: number; acknowledged: number; closed: number }[]
   by_operator: Record<string, number>
+  /** absent from engines before the service levels */
+  sla?: SlaSection
+  previous?: ReportPrevious<{ created: number; time_to_ack: SocTiming; time_to_close: SocTiming; sla: SlaRow; breached: number }>
 }
 
 export type IncidentReport = ReportEnvelope & {
@@ -114,6 +214,35 @@ export type IncidentReport = ReportEnvelope & {
 }
 
 export type ReportData = ExecutiveReport | FleetCoverageReport | SocActivityReport | IncidentReport
+
+/** One executive report the engine wrote on its schedule (-report-schedule). */
+export type ScheduledReportFile = {
+  name: string
+  kind: string
+  created: string
+  bytes: number
+  sha256: string
+  /** false when the bytes no longer match the hash recorded when the file was written (the engine refuses to serve it) */
+  intact: boolean
+}
+
+export type ScheduledReports = {
+  /** off | daily@HH:MM | weekly@day@HH:MM */
+  schedule: string
+  next_run?: string
+  dir_configured: boolean
+  files: ScheduledReportFile[]
+  truncated: boolean
+}
+
+export function fetchScheduledReports(): Promise<EngineResult<ScheduledReports>> {
+  return engineCall<ScheduledReports>('GET', '/api/reports/scheduled')
+}
+
+/** The engine path of one scheduled report, for its download. */
+export function scheduledReportPath(name: string): string {
+  return `/api/reports/scheduled/${encodeURIComponent(name)}`
+}
 
 export const INCIDENT_ID_RE = /^[0-9a-f]{16}$/
 

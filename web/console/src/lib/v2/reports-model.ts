@@ -7,7 +7,7 @@
 // a number the engine did not give.
 
 import type { Severity } from '@/lib/console-types'
-import type { ExecutiveReport, FleetCoverageReport, ReportEnvelope, ReportWindowPreset, SocActivityReport, SocTiming } from '@/lib/reports'
+import type { ExecutiveReport, FleetCoverageReport, ReportEnvelope, ReportPrevious, ReportWindowPreset, SocActivityReport, SocTiming } from '@/lib/reports'
 import { tacticSlug, type TacticSlug } from '@/lib/soc-metrics'
 import type { Decision, SocReport } from '@/lib/soc-report'
 
@@ -39,21 +39,69 @@ export const WINDOW_DAYS: Record<ReportWindowPreset, number> = { '24h': 1, '7d':
 
 // ---------- where the numbers come from ----------
 
-export type SourceInfo = { from: 'store' | 'ring' | 'unknown'; complete: boolean; oldest?: string }
+export type SourceInfo = {
+  from: 'store' | 'ring' | 'unknown'
+  complete: boolean
+  oldest?: string
+  /** every record since then is still held (engines that state their coverage) */
+  dataFrom?: string
+  /** nothing held for the window */
+  empty?: boolean
+  /** the triage history behind the handling times is not whole */
+  triage?: 'memory' | 'capped'
+}
 
 /**
- * Whether a report covers its whole window: the evidence database does
- * (within its retention); the engine's memory does only while its oldest
- * record is older than the window start, and a truncated scan never does.
+ * Whether a report covers its whole window. An engine that states its
+ * coverage is believed: the store prunes after its retention, so a 30-day
+ * report over a 72-hour store is not complete. Older engines: the
+ * evidence database counts as complete, the engine's memory only while
+ * its oldest record is older than the window start. A truncated scan
+ * never is.
  */
-export function sourceOf(env: Pick<ReportEnvelope, 'source' | 'truncated' | 'oldest_record' | 'window'>): SourceInfo {
+export function sourceOf(env: Pick<ReportEnvelope, 'source' | 'truncated' | 'oldest_record' | 'window' | 'coverage'>): SourceInfo {
   const from = env.source === 'store' || env.source === 'ring' ? env.source : 'unknown'
-  if (env.truncated) return { from, complete: false, oldest: env.oldest_record || undefined }
+  const c = env.coverage
+  const triage = c?.triage_complete === false ? (c.triage_cause === 'triage_capped' ? 'capped' : 'memory') : undefined
+  if (env.truncated) return { from, complete: false, oldest: env.oldest_record || undefined, triage }
+  if (c) return { from, complete: c.complete, oldest: c.oldest_record || undefined, dataFrom: c.data_from || undefined, empty: c.cause === 'no_records', triage }
   if (from === 'store') return { from, complete: true }
   const oldest = env.oldest_record ? Date.parse(env.oldest_record) : NaN
   const start = env.window ? Date.parse(env.window.from) : NaN
   const complete = Number.isFinite(oldest) && Number.isFinite(start) ? oldest <= start : false
   return { from, complete, oldest: env.oldest_record || undefined }
+}
+
+// ---------- service levels and the previous period ----------
+
+/** A compliance share as people read it: "93,3 %" / "93.3%", or a dash when nothing was measured. */
+export function pctText(p: number | null | undefined, lang: 'es' | 'en' = 'es'): string {
+  if (p === null || p === undefined || !Number.isFinite(p)) return '—'
+  const text = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(p)
+  return lang === 'es' ? `${text} %` : `${text}%`
+}
+
+export type Trend = { delta: number; better: boolean | null }
+
+/** How a figure moved since the previous window, and whether that is better (null: it did not move); null when either side is unknown. */
+export function trend(now: number | null | undefined, before: number | null | undefined, higherIsBetter: boolean): Trend | null {
+  if (now === null || now === undefined || before === null || before === undefined || !Number.isFinite(now) || !Number.isFinite(before)) return null
+  const delta = Math.round((now - before) * 10) / 10
+  return { delta, better: delta === 0 ? null : delta > 0 === higherIsBetter }
+}
+
+/** The previous window's figures, only when the engine could compare honestly. */
+export function previousFigures<F>(prev: ReportPrevious<F> | undefined): F | null {
+  return prev?.available && prev.figures ? prev.figures : null
+}
+
+/** A -report-schedule value in parts: off, every day at a time, or every week on a day at a time. */
+export function scheduleParts(spec: string): { every: 'off' } | { every: 'daily'; at: string } | { every: 'weekly'; day: string; at: string } {
+  const daily = /^daily@(\d{2}:\d{2})$/.exec(spec)
+  if (daily) return { every: 'daily', at: daily[1] }
+  const weekly = /^weekly@(mon|tue|wed|thu|fri|sat|sun)@(\d{2}:\d{2})$/.exec(spec)
+  if (weekly) return { every: 'weekly', day: weekly[1], at: weekly[2] }
+  return { every: 'off' }
 }
 
 // ---------- executive summary ----------

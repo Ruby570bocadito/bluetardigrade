@@ -4988,3 +4988,17 @@ a.v2-matrix-cell:hover, a.v2-matrix-cell:focus-visible { outline: 2px solid var(
 @media (max-width: 640px) {
   .v2-custody { left: 16px; right: 16px; width: auto; transform: none; bottom: 84px; }
 }
+
+/* ---------- reports: service levels ---------- */
+.v2-sla .v2-rep-figs { margin: 10px 0 8px; }
+.v2-sla-table th[scope="row"] { font-weight: 500; }
+.v2-sla-table tr[data-all="true"] th,
+.v2-sla-table tr[data-all="true"] td { border-top: 1px solid var(--v2-line-strong); font-weight: 600; }
+.v2-sla-table td[data-warn="true"] { color: var(--v2-warn); }
+.v2-sla-overdue { display: grid; gap: 6px; margin: 6px 0 10px; padding: 0; list-style: none; }
+.v2-sla-overdue li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; }
+.v2-sched { margin-top: 18px; }
+.v2-sched-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.v2-sched-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--v2-line); border-radius: var(--v2-radius-sm); }
+.v2-sched-list li[data-intact="false"] { border-color: color-mix(in srgb, var(--v2-warn) 50%, var(--v2-line)); }
+.v2-sched-file { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
