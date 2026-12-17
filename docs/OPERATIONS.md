@@ -837,6 +837,34 @@ longer resolve stay listed with `found: false` rather than dropped.
 escaping; JSON is the default. All three routes are bearer-gated like
 every other `/api/*` read.
 
+**Coverage and the previous period.** Every window report (`executive`,
+`fleet`, `soc`) carries a `coverage` block that says how far back the
+data really reaches: `data_from` is the instant from which the source
+holds every record it received — with `-store`, the earliest reception
+the store still holds (retention prunes by reception time, so
+everything after it is there); without it, the engine start while the
+in-memory ring has dropped nothing, and the oldest record the ring
+still holds once it has. `complete` is true only when `data_from` is at
+or before the window start: a 30-day report over a store that keeps 72
+hours answers `complete: false` with a `reason` naming both instants,
+instead of presenting three days as a month. `oldest_record` is the
+oldest record held. The alert reports add `triage_complete`: false
+when the answers behind some of the window's alerts may be lost (a
+memory-only lifecycle that restarted after the window start, or a
+lifecycle store at its 10000-record cap), which makes response times
+and SLA figures partial. The engine's own downtime is not visible to
+any of this.
+
+The `executive` and `soc` reports also carry `previous`: the same key
+figures for the window immediately before, of the same length
+(executive: alerts, critical plus high, hosts affected, respond and
+close compliance, breaches; SOC: alerts created, time to acknowledge
+and to close, the overall SLA row and its breaches). The comparison is
+made only when it is honest: `available: false` with a `reason` when
+the data does not reach back that far, when either window's scan hit
+the 10000-record cap or when the triage history behind it is partial.
+A comparison is never filled in with zeros.
+
 `GET /api/noise` is the tuning companion: the processes (grouped by
 executable image, case-insensitive), DNS domains (by queried name) and
 rules (by id) that most generate events or alerts over `window`

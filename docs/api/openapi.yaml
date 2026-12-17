@@ -2496,6 +2496,15 @@ paths:
         so a consumer can see whether the window is actually covered.
         A scan capped at 10000 records flags `truncated`.
 
+        The window reports (executive, fleet, soc) carry a `coverage`
+        block: where the data really starts (`data_from`) and whether
+        that covers the window (`complete`, with the `reason` when it
+        does not), so a 30d report over a 72h store never reads as a
+        month. The executive and SOC reports add `previous`, the same
+        key figures for the window before, only when the data supports
+        the comparison (`available: false` and a `reason` otherwise),
+        and the SOC report measures the service levels in `sla`.
+
         The `incident` kind takes `?id=` (16 hex) instead of a window:
         a case bundle is point in time, and alert ids the engine can no
         longer resolve stay listed with `found: false`. CSV answers
@@ -6133,7 +6142,7 @@ components:
             enum: [json, csv]
     ExecutiveReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, alerts_total, by_severity, by_status, by_tactic, hosts_affected, top_rules, incidents, fleet]
+      required: [kind, generated_at, window, source, truncated, alerts_total, by_severity, by_status, by_tactic, hosts_affected, top_rules, incidents, fleet, coverage, previous]
       properties:
         kind:
           type: string
@@ -6181,6 +6190,91 @@ components:
           $ref: '#/components/schemas/ReportIncidentTotals'
         fleet:
           $ref: '#/components/schemas/ReportFleetTotals'
+        coverage:
+          $ref: '#/components/schemas/ReportCoverage'
+        previous:
+          $ref: '#/components/schemas/ExecutivePrevious'
+    ExecutivePrevious:
+      type: object
+      description: |
+        The window immediately before the report's, of the same length
+        (half-open: a record exactly at the report's `from` belongs to
+        the report only). `figures` is present only when `available`;
+        otherwise `reason` says why no honest comparison exists: the
+        data does not reach back to the previous window, a scan hit its
+        10000-record cap, or the triage history behind it is partial.
+      required: [available, window]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: string
+        window:
+          $ref: '#/components/schemas/ReportWindow'
+        figures:
+          $ref: '#/components/schemas/ExecutiveFigures'
+    ExecutiveFigures:
+      type: object
+      description: key figures of one window; compliance follows the SLA section's definition and is judged as of the report's generation
+      required: [alerts_total, critical_high, hosts_affected, respond_compliance_pct, close_compliance_pct, breached]
+      properties:
+        alerts_total:
+          type: integer
+        critical_high:
+          type: integer
+          description: alerts of severity critical or high
+        hosts_affected:
+          type: integer
+        respond_compliance_pct:
+          type: number
+          nullable: true
+        close_compliance_pct:
+          type: number
+          nullable: true
+        breached:
+          type: integer
+          description: distinct alerts that missed a target
+    ReportCoverage:
+      type: object
+      description: |
+        How far back the data behind a window report really reaches.
+        `data_from` is the instant from which the source holds every
+        record it received: with `-store`, the earliest reception the
+        store still holds (retention prunes by reception, so everything
+        after it is there); without it, the engine start while the
+        in-memory ring has dropped nothing, the oldest record the ring
+        still holds after that. `complete` is true only when
+        `data_from` is at or before the window start; a 30d report over
+        a store that keeps 72h answers false with the `reason`. The
+        engine's own downtime is not visible here. Alert reports add
+        `triage_complete`: false when the triage history of some of the
+        window's alerts may be lost (a memory-only `-lifecycle` that
+        restarted after the window start, or a lifecycle store at its
+        10000-record cap), which makes response times and SLA figures
+        partial.
+      required: [source, complete]
+      properties:
+        source:
+          type: string
+          enum: [store, ring]
+        oldest_record:
+          type: string
+          format: date-time
+          description: the oldest record the source holds for the caller (absent when none)
+        data_from:
+          type: string
+          format: date-time
+          description: every record since this instant is held (absent when the source vouches for nothing yet)
+        complete:
+          type: boolean
+        reason:
+          type: string
+          description: why the window is not covered (present when complete is false)
+        triage_complete:
+          type: boolean
+          description: alert reports only
+        triage_reason:
+          type: string
     ReportWindow:
       type: object
       required: [preset, from, until]
@@ -6235,7 +6329,7 @@ components:
           type: integer
     FleetCoverageReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, enabled, summary, hosts]
+      required: [kind, generated_at, window, source, truncated, enabled, summary, hosts, coverage]
       properties:
         kind:
           type: string
@@ -6271,6 +6365,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FleetCoverageHost'
+        coverage:
+          $ref: '#/components/schemas/ReportCoverage'
     FleetCoverageHost:
       type: object
       required: [host, status, first_seen, last_seen, events, events_in_window]
@@ -6314,7 +6410,7 @@ components:
           type: number
     SocActivityReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, created, backlog, mean_time_to_ack_seconds, mean_time_to_close_seconds, time_to_ack, time_to_close, days, by_operator, sla]
+      required: [kind, generated_at, window, source, truncated, created, backlog, mean_time_to_ack_seconds, mean_time_to_close_seconds, time_to_ack, time_to_close, days, by_operator, sla, coverage, previous]
       properties:
         kind:
           type: string
@@ -6377,6 +6473,39 @@ components:
             type: integer
         sla:
           $ref: '#/components/schemas/SLASection'
+        coverage:
+          $ref: '#/components/schemas/ReportCoverage'
+        previous:
+          $ref: '#/components/schemas/SocPrevious'
+    SocPrevious:
+      type: object
+      description: |
+        The window immediately before the report's, of the same length,
+        with the same rules as the executive report's `previous`:
+        `figures` only when `available`, a `reason` otherwise.
+      required: [available, window]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: string
+        window:
+          $ref: '#/components/schemas/ReportWindow'
+        figures:
+          type: object
+          description: the report's own key figures computed for that window (created, time_to_ack, time_to_close, and the overall SLA row with its breached count, judged as of the report's generation)
+          required: [created, time_to_ack, time_to_close, sla, breached]
+          properties:
+            created:
+              type: integer
+            time_to_ack:
+              $ref: '#/components/schemas/SocTiming'
+            time_to_close:
+              $ref: '#/components/schemas/SocTiming'
+            sla:
+              $ref: '#/components/schemas/SLARow'
+            breached:
+              type: integer
     SLASection:
       type: object
       description: |

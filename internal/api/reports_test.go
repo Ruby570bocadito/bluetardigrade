@@ -543,3 +543,138 @@ func TestReportSocServesSLA(t *testing.T) {
 		t.Fatalf("soc csv = %d:\n%s", code, csvBody)
 	}
 }
+
+// An engine that has run for a month without dropping anything from
+// its ring vouches for the window and the one before it: the report is
+// complete and compares with the previous period.
+func TestReportCoverageAndPreviousFromTheRing(t *testing.T) {
+	h, addr := newTestHub(t)
+	h.mu.Lock()
+	h.started = time.Now().Add(-30 * 24 * time.Hour)
+	h.mu.Unlock()
+	seedAlert(t, h, "0123456789abcdef", "R1", "high", "PC-1", time.Hour)
+	seedAlert(t, h, "0123456789abcdee", "R1", "critical", "PC-1", 2*time.Hour)
+	seedAlert(t, h, "0123456789abcded", "R2", "low", "PC-2", 30*time.Hour)
+	seedAlert(t, h, "0123456789abcdec", "R2", "critical", "PC-3", 40*time.Hour)
+	seedAlert(t, h, "0123456789abcdeb", "R3", "low", "PC-3", 50*time.Hour)
+
+	code, body, _ := get(t, "http://"+addr+"/api/reports/soc?window=24h")
+	if code != http.StatusOK {
+		t.Fatalf("soc = %d: %s", code, body)
+	}
+	var soc report.SocActivity
+	if err := json.Unmarshal([]byte(body), &soc); err != nil {
+		t.Fatal(err)
+	}
+	c := soc.Coverage
+	if c.Source != report.SourceRing || !c.Complete || c.Reason != "" || c.DataFrom == "" || c.TriageComplete == nil || !*c.TriageComplete {
+		t.Fatalf("coverage = %+v", c)
+	}
+	if !soc.Previous.Available || soc.Previous.Figures == nil || soc.Previous.Figures.Created != 2 {
+		t.Fatalf("soc previous = %+v", soc.Previous)
+	}
+
+	code, body, _ = get(t, "http://"+addr+"/api/reports/executive?window=24h")
+	if code != http.StatusOK {
+		t.Fatalf("executive = %d: %s", code, body)
+	}
+	var exec report.Executive
+	if err := json.Unmarshal([]byte(body), &exec); err != nil {
+		t.Fatal(err)
+	}
+	f := exec.Previous.Figures
+	if !exec.Coverage.Complete || !exec.Previous.Available || f == nil || f.AlertsTotal != 2 || f.CriticalHigh != 1 || f.HostsAffected != 2 {
+		t.Fatalf("executive coverage %+v previous %+v figures %+v", exec.Coverage, exec.Previous, f)
+	}
+}
+
+// Once the ring has dropped alerts it vouches only for what it still
+// holds, and a report reaching further back says so instead of
+// comparing.
+func TestReportCoverageAfterTheRingDrops(t *testing.T) {
+	h, addr := newTestHub(t)
+	h.mu.Lock()
+	h.started = time.Now().Add(-30 * 24 * time.Hour)
+	h.mu.Unlock()
+	for i := 0; i < maxAlerts+4; i++ {
+		seedAlert(t, h, fmt.Sprintf("%016x", i+1), "R1", "low", "PC-1", time.Duration(maxAlerts+4-i)*time.Minute)
+	}
+	code, body, _ := get(t, "http://"+addr+"/api/reports/soc?window=24h")
+	if code != http.StatusOK {
+		t.Fatalf("soc = %d: %s", code, body)
+	}
+	var soc report.SocActivity
+	if err := json.Unmarshal([]byte(body), &soc); err != nil {
+		t.Fatal(err)
+	}
+	if soc.Coverage.Complete || !strings.Contains(soc.Coverage.Reason, "oldest record still in the in-memory ring") {
+		t.Fatalf("coverage after drops = %+v", soc.Coverage)
+	}
+	if soc.Previous.Available || soc.Previous.Figures != nil || !strings.Contains(soc.Previous.Reason, "the previous window starts") {
+		t.Fatalf("previous after drops = %+v", soc.Previous)
+	}
+	// the in-memory triage started with the engine: whole for this window
+	if soc.Coverage.TriageComplete == nil || !*soc.Coverage.TriageComplete {
+		t.Fatalf("triage = %+v", soc.Coverage)
+	}
+}
+
+// A 30-day report over a store that holds a few minutes says it is
+// partial, names where the data starts and makes no comparison; a
+// memory-only triage that started after the window start is flagged
+// too.
+func TestReportCoverageOverAYoungStore(t *testing.T) {
+	h, addr := newTestHub(t)
+	st, err := store.Open(t.TempDir() + "/coverage.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	h.SetStore(st)
+	seedAlert(t, h, "0123456789abcdef", "R1", "high", "PC-1", 3*time.Hour)
+	seedAlert(t, h, "0123456789abcdee", "R1", "high", "PC-2", time.Hour)
+
+	for _, kind := range []string{"soc", "executive"} {
+		code, body, _ := get(t, "http://"+addr+"/api/reports/"+kind+"?window=30d")
+		if code != http.StatusOK {
+			t.Fatalf("%s = %d: %s", kind, code, body)
+		}
+		var rep struct {
+			Coverage report.Coverage `json:"coverage"`
+			Previous struct {
+				Available bool            `json:"available"`
+				Reason    string          `json:"reason"`
+				Figures   json.RawMessage `json:"figures"`
+			} `json:"previous"`
+		}
+		if err := json.Unmarshal([]byte(body), &rep); err != nil {
+			t.Fatal(err)
+		}
+		c := rep.Coverage
+		if c.Source != report.SourceStore || c.Complete || !strings.Contains(c.Reason, "the store holds records from") || c.DataFrom == "" {
+			t.Fatalf("%s coverage = %+v", kind, c)
+		}
+		oldest, err := time.Parse(time.RFC3339Nano, c.OldestRecord)
+		if err != nil || time.Since(oldest) < 2*time.Hour {
+			t.Fatalf("%s oldest record = %q: want the oldest stored alert", kind, c.OldestRecord)
+		}
+		if c.TriageComplete == nil || *c.TriageComplete || !strings.Contains(c.TriageReason, "memory only") {
+			t.Fatalf("%s triage = %+v", kind, c)
+		}
+		if rep.Previous.Available || rep.Previous.Figures != nil || rep.Previous.Reason == "" {
+			t.Fatalf("%s previous = %+v", kind, rep.Previous)
+		}
+	}
+
+	code, body, _ := get(t, "http://"+addr+"/api/reports/fleet?window=24h")
+	if code != http.StatusOK {
+		t.Fatalf("fleet = %d: %s", code, body)
+	}
+	var fleetRep report.FleetCoverage
+	if err := json.Unmarshal([]byte(body), &fleetRep); err != nil {
+		t.Fatal(err)
+	}
+	if fleetRep.Coverage.Source != report.SourceStore || fleetRep.Coverage.TriageComplete != nil {
+		t.Fatalf("fleet coverage = %+v", fleetRep.Coverage)
+	}
+}

@@ -9,6 +9,7 @@
 package api
 
 import (
+	"context"
 	"encoding/csv"
 	"fmt"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/Ruby570bocadito/bluetardigrade/internal/alert"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/incident"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/lifecycle"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/report"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/store"
 	"github.com/Ruby570bocadito/bluetardigrade/pkg/model"
@@ -25,7 +27,7 @@ import (
 // reportScanLimit is the per-request record cap: one windowed scan of
 // up to 10k records aggregates in milliseconds and bounds a hostile
 // request's cost; reports whose scan hits the cap say so (truncated).
-const reportScanLimit = 10000
+const reportScanLimit = report.ScanCap
 
 func (h *Hub) registerReports(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/reports", h.handleReportCatalog)
@@ -96,7 +98,17 @@ func (h *Hub) handleReport(w http.ResponseWriter, r *http.Request) {
 // A caller limited to host groups (scope.go) gets its machines only,
 // here and in windowedEvents.
 func (h *Hub) windowedAlerts(w http.ResponseWriter, r *http.Request, window report.Window) (rows []report.AlertInput, truncated bool, oldest string, ok bool) {
-	sc := scopeFrom(r)
+	rows, truncated, oldest, err := h.alertRows(r.Context(), scopeFrom(r), window)
+	if err != nil {
+		h.storeQueryError(w, err)
+		return nil, false, "", false
+	}
+	return rows, truncated, oldest, true
+}
+
+// alertRows is windowedAlerts without the HTTP answer: the scheduled
+// reports call it too, unscoped (nil).
+func (h *Hub) alertRows(ctx context.Context, sc *scope, window report.Window) (rows []report.AlertInput, truncated bool, oldest string, err error) {
 	h.mu.Lock()
 	st := h.store
 	ring := h.alerts
@@ -119,25 +131,147 @@ func (h *Hub) windowedAlerts(w http.ResponseWriter, r *http.Request, window repo
 		if !oldestAt.IsZero() {
 			oldest = oldestAt.UTC().Format(time.RFC3339Nano)
 		}
-		return rows, false, oldest, true
+		return rows, false, oldest, nil
 	}
-	q, err := h.scopeAlertQuery(r.Context(), sc, store.AlertQuery{
+	q, err := h.scopeAlertQuery(ctx, sc, store.AlertQuery{
 		Since: window.From, Until: window.Until, Limit: reportScanLimit,
 	})
 	if err != nil {
-		h.storeQueryError(w, err)
-		return nil, false, "", false
+		return nil, false, "", err
 	}
 	got, err := st.QueryAlerts(q)
 	if err != nil {
-		h.storeQueryError(w, err)
-		return nil, false, "", false
+		return nil, false, "", err
 	}
 	rows = make([]report.AlertInput, 0, len(got))
 	for _, a := range got {
 		rows = append(rows, h.alertInput(a))
 	}
-	return rows, len(got) >= reportScanLimit, "", true
+	return rows, len(got) >= reportScanLimit, "", nil
+}
+
+// ringStartNote and storeStartNote name what DataFrom is in the
+// coverage block.
+const (
+	ringStartNote    = "the engine start: the in-memory ring has dropped nothing since"
+	ringOldestNote   = "the oldest record still in the in-memory ring, which drops the oldest ones when full"
+	storeHorizonNote = "the earliest record the store still holds; older ones were pruned by -store-retention or predate the store"
+)
+
+// alertHoldings says what the alert source can vouch for: the store's
+// reception horizon, or the ring's (the engine start until the ring
+// first drops an alert, the oldest alert it holds after that), plus
+// whether the triage history behind the alerts is whole.
+func (h *Hub) alertHoldings(ctx context.Context, sc *scope) (report.Holdings, error) {
+	h.mu.Lock()
+	st := h.store
+	ring := h.alerts
+	dropped := h.alertsTotal > len(h.alerts)
+	started := h.started
+	lc := h.lifecycle
+	h.mu.Unlock()
+
+	var hold report.Holdings
+	if st == nil {
+		hold.Source = report.SourceRing
+		hold.DataFrom, hold.DataFromNote = started.UTC(), ringStartNote
+		for i, a := range ring {
+			ts, ok := alertTimestamp(a)
+			if !ok {
+				continue
+			}
+			if i == 0 && dropped {
+				hold.DataFrom, hold.DataFromNote = ts.UTC(), ringOldestNote
+			}
+			if sc.allows(a.Host) && (hold.OldestRecord.IsZero() || ts.Before(hold.OldestRecord)) {
+				hold.OldestRecord = ts.UTC()
+			}
+		}
+	} else {
+		hold.Source = report.SourceStore
+		q, err := h.scopeAlertQuery(ctx, sc, store.AlertQuery{})
+		if err != nil {
+			return hold, err
+		}
+		if at, ok, err := st.OldestAlert(ctx, q); err != nil {
+			return hold, err
+		} else if ok {
+			hold.OldestRecord = at
+		}
+		if at, ok, err := st.FirstReceived(ctx); err != nil {
+			return hold, err
+		} else if ok {
+			hold.DataFrom, hold.DataFromNote = at, storeHorizonNote
+		}
+	}
+	switch {
+	case lc.AtCap():
+		hold.TriageCapped = true
+		hold.TriageNote = fmt.Sprintf("the triage store is at its %d-record cap and drops its oldest records, so the answers to some older alerts may be gone", lifecycle.MaxEntries)
+	case !lc.Persistent():
+		hold.TriageFrom = started.UTC()
+		hold.TriageNote = fmt.Sprintf("triage statuses live in memory only (-lifecycle is unset): answers recorded before the engine started at %s are lost",
+			started.UTC().Format(time.RFC3339))
+	}
+	return hold, nil
+}
+
+// eventHoldings is alertHoldings for the event source of the fleet
+// report (no triage).
+func (h *Hub) eventHoldings(ctx context.Context, sc *scope) (report.Holdings, error) {
+	h.mu.Lock()
+	st := h.store
+	ring := h.events
+	// an empty host is not tallied, so a full ring counts as dropping
+	dropped := h.ringDrops.events > 0 || len(h.events) >= maxEvents
+	started := h.started
+	h.mu.Unlock()
+
+	var hold report.Holdings
+	if st == nil {
+		hold.Source = report.SourceRing
+		hold.DataFrom, hold.DataFromNote = started.UTC(), ringStartNote
+		for i, ev := range ring {
+			if i == 0 && dropped {
+				hold.DataFrom, hold.DataFromNote = ev.Timestamp.UTC(), ringOldestNote
+			}
+			if sc.allows(ev.Host) && (hold.OldestRecord.IsZero() || ev.Timestamp.Before(hold.OldestRecord)) {
+				hold.OldestRecord = ev.Timestamp.UTC()
+			}
+		}
+		return hold, nil
+	}
+	hold.Source = report.SourceStore
+	q, err := h.scopeEventQuery(ctx, sc, store.EventQuery{})
+	if err != nil {
+		return hold, err
+	}
+	if at, ok, err := st.OldestEvent(ctx, q); err != nil {
+		return hold, err
+	} else if ok {
+		hold.OldestRecord = at
+	}
+	if at, ok, err := st.FirstReceived(ctx); err != nil {
+		return hold, err
+	} else if ok {
+		hold.DataFrom, hold.DataFromNote = at, storeHorizonNote
+	}
+	return hold, nil
+}
+
+// previousRows scans the window before window when the holdings reach
+// back to it; nil otherwise (the builder then says why there is no
+// comparison).
+func (h *Hub) previousRows(ctx context.Context, sc *scope, window report.Window, hold report.Holdings) (*report.PreviousInputs, error) {
+	p := report.PreviousWindow(window)
+	if hold.DataFrom.IsZero() || hold.DataFrom.After(p.From) {
+		return nil, nil
+	}
+	rows, truncated, _, err := h.alertRows(ctx, sc, p)
+	if err != nil {
+		return nil, err
+	}
+	return &report.PreviousInputs{Alerts: rows, Truncated: truncated}, nil
 }
 
 // windowedEvents gathers the window's events for aggregation (fleet
@@ -219,15 +353,39 @@ func (h *Hub) alertInput(a alert.Alert) report.AlertInput {
 	}
 }
 
-// reportExecutive builds the executive summary. Incidents and the
-// fleet snapshot are read outside the data lock: both stores take
-// their own locking.
+// reportExecutive builds the executive summary.
 func (h *Hub) reportExecutive(w http.ResponseWriter, r *http.Request, window report.Window, generated time.Time, format string) {
-	rows, truncated, oldest, ok := h.windowedAlerts(w, r, window)
-	if !ok {
+	e, err := h.executiveFor(r.Context(), scopeFrom(r), window, generated)
+	if err != nil {
+		h.storeQueryError(w, err)
 		return
 	}
-	sc := scopeFrom(r)
+	writeReport(w, format, e.Kind, e, e.CSV())
+}
+
+// ExecutiveReport builds the executive summary of window over the whole
+// engine (no host-group scope), exactly as GET /api/reports/executive
+// would: the scheduled reports call it.
+func (h *Hub) ExecutiveReport(ctx context.Context, window report.Window, generated time.Time) (report.Executive, error) {
+	return h.executiveFor(ctx, nil, window, generated)
+}
+
+// executiveFor gathers and builds the executive summary for a caller.
+// Incidents and the fleet snapshot are read outside the data lock: both
+// stores take their own locking.
+func (h *Hub) executiveFor(ctx context.Context, sc *scope, window report.Window, generated time.Time) (report.Executive, error) {
+	rows, truncated, oldest, err := h.alertRows(ctx, sc, window)
+	if err != nil {
+		return report.Executive{}, err
+	}
+	hold, err := h.alertHoldings(ctx, sc)
+	if err != nil {
+		return report.Executive{}, err
+	}
+	prev, err := h.previousRows(ctx, sc, window, hold)
+	if err != nil {
+		return report.Executive{}, err
+	}
 	incStore := h.incidentStore()
 	incidents := sc.visibleIncidents(incStore.List())
 	open, _ := incStore.Counts()
@@ -240,7 +398,7 @@ func (h *Hub) reportExecutive(w http.ResponseWriter, r *http.Request, window rep
 		}
 	}
 	enabled, fleetHosts := h.fleetSnapshot(sc)
-	e := report.BuildExecutive(report.ExecutiveInputs{
+	return report.BuildExecutive(report.ExecutiveInputs{
 		Alerts:          rows,
 		Truncated:       truncated,
 		OldestRecord:    oldest,
@@ -250,8 +408,10 @@ func (h *Hub) reportExecutive(w http.ResponseWriter, r *http.Request, window rep
 		IncidentPersist: incStore.Persistent(),
 		FleetEnabled:    enabled,
 		FleetHosts:      fleetHosts,
-	}, window, generated)
-	writeReport(w, format, e.Kind, e, e.CSV())
+		SLA:             h.slaPolicy(),
+		Holdings:        hold,
+		Previous:        prev,
+	}, window, generated), nil
 }
 
 // reportFleet builds the coverage report: tracker snapshot plus the
@@ -259,6 +419,11 @@ func (h *Hub) reportExecutive(w http.ResponseWriter, r *http.Request, window rep
 func (h *Hub) reportFleet(w http.ResponseWriter, r *http.Request, window report.Window, generated time.Time, format string) {
 	events, truncated, source, ok := h.windowedEvents(w, r, window, "")
 	if !ok {
+		return
+	}
+	hold, err := h.eventHoldings(r.Context(), scopeFrom(r))
+	if err != nil {
+		h.storeQueryError(w, err)
 		return
 	}
 	counts := map[string]int{}
@@ -272,6 +437,7 @@ func (h *Hub) reportFleet(w http.ResponseWriter, r *http.Request, window report.
 		EventsInWindow: counts,
 		Source:         source,
 		Truncated:      truncated,
+		Holdings:       hold,
 	}, window, generated)
 	writeReport(w, format, f.Kind, f, f.CSV())
 }
@@ -282,6 +448,16 @@ func (h *Hub) reportFleet(w http.ResponseWriter, r *http.Request, window report.
 func (h *Hub) reportSoc(w http.ResponseWriter, r *http.Request, window report.Window, generated time.Time, format string) {
 	rows, truncated, _, ok := h.windowedAlerts(w, r, window)
 	if !ok {
+		return
+	}
+	hold, err := h.alertHoldings(r.Context(), scopeFrom(r))
+	if err != nil {
+		h.storeQueryError(w, err)
+		return
+	}
+	prev, err := h.previousRows(r.Context(), scopeFrom(r), window, hold)
+	if err != nil {
+		h.storeQueryError(w, err)
 		return
 	}
 	// a scoped caller counts the triage of its own alerts only: those of
@@ -304,7 +480,7 @@ func (h *Hub) reportSoc(w http.ResponseWriter, r *http.Request, window report.Wi
 	s := report.BuildSocActivity(report.SocInputs{
 		Alerts: rows, Lifecycle: lc,
 		Source: h.dataSource(), Truncated: truncated,
-		SLA: h.slaPolicy(),
+		SLA: h.slaPolicy(), Holdings: hold, Previous: prev,
 	}, window, generated)
 	writeReport(w, format, s.Kind, s, s.CSV())
 }

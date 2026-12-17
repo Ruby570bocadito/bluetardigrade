@@ -51,6 +51,34 @@ type SocActivity struct {
 	// SLA measures the window's alerts against the triage service
 	// levels (see SLASection).
 	SLA SLASection `json:"sla"`
+
+	// Coverage says how far back the data reaches and whether that
+	// covers the window; Previous holds the same key figures for the
+	// window before, or why no honest comparison exists.
+	Coverage Coverage    `json:"coverage"`
+	Previous SocPrevious `json:"previous"`
+}
+
+// SocPrevious is the window immediately before the report's, of the
+// same length. Figures is present only when Available: a comparison the
+// data cannot support is not made, and Reason says why.
+type SocPrevious struct {
+	Available bool        `json:"available"`
+	Reason    string      `json:"reason,omitempty"`
+	Window    Window      `json:"window"`
+	Figures   *SocFigures `json:"figures,omitempty"`
+}
+
+// SocFigures are the key figures of a SOC window, computed exactly as
+// the report's own: created, time_to_ack and time_to_close (latest
+// status), and the overall SLA row with its breached count, judged as of
+// the report's generation like the current window.
+type SocFigures struct {
+	Created     int       `json:"created"`
+	TimeToAck   SocTiming `json:"time_to_ack"`
+	TimeToClose SocTiming `json:"time_to_close"`
+	SLA         SLARow    `json:"sla"`
+	Breached    int       `json:"breached"`
 }
 
 // SocTiming is the distribution of one handling time, in seconds, over
@@ -113,13 +141,16 @@ type LifecycleEvent struct {
 
 // SocInputs gathers the windowed alerts plus the lifecycle actions.
 // SLA is the policy the section measures against (zero value: the
-// defaults).
+// defaults). Holdings is what the source vouches for and Previous the
+// scan of the window before (nil when the holdings do not reach it).
 type SocInputs struct {
 	Alerts    []AlertInput
 	Lifecycle []LifecycleEvent
 	Source    string
 	Truncated bool
 	SLA       sla.Policy
+	Holdings  Holdings
+	Previous  *PreviousInputs
 }
 
 // BuildSocActivity buckets creation by UTC day and handling times from
@@ -134,8 +165,7 @@ func BuildSocActivity(in SocInputs, w Window, generated time.Time) SocActivity {
 		Truncated:   in.Truncated,
 		ByOperator:  map[string]int{},
 	}
-	var ackTotal, closeTotal, ackCount, closeCount float64
-	var ackSamples, closeSamples []float64
+	var windowed []AlertInput
 
 	// Triage actions inside the window drive the day buckets and the
 	// operator tally; reopens (status "new") are not work done.
@@ -172,7 +202,51 @@ func BuildSocActivity(in SocInputs, w Window, generated time.Time) SocActivity {
 		default:
 			out.Backlog.New++
 		}
-		if a.StatusAt == "" {
+		windowed = append(windowed, a)
+	}
+	ackSamples, closeSamples := handlingSamples(windowed)
+	out.MeanTimeToAckSeconds = mean(ackSamples)
+	out.MeanTimeToCloseSeconds = mean(closeSamples)
+	out.TimeToAck = timing(ackSamples)
+	out.TimeToClose = timing(closeSamples)
+	sort.Slice(out.Days, func(i, j int) bool { return out.Days[i].Day < out.Days[j].Day })
+	out.SLA = buildSLA(windowed, w, in.SLA, generated)
+	out.Coverage = in.Holdings.Coverage(w, true)
+	out.Previous = buildSocPrevious(in, w, generated)
+	return out
+}
+
+// buildSocPrevious computes the previous window's key figures when the
+// data supports a comparison.
+func buildSocPrevious(in SocInputs, w Window, generated time.Time) SocPrevious {
+	p := PreviousWindow(w)
+	out := SocPrevious{Window: p}
+	if why := previousAvailability(in.Holdings, p, in.Previous, in.Truncated); why != "" {
+		out.Reason = why
+		return out
+	}
+	alerts := previousAlerts(in.Previous.Alerts, p)
+	ack, closed := handlingSamples(alerts)
+	sec := buildSLA(alerts, p, in.SLA, generated)
+	out.Available = true
+	out.Figures = &SocFigures{
+		Created:     len(alerts),
+		TimeToAck:   timing(ack),
+		TimeToClose: timing(closed),
+		SLA:         sec.Overall,
+		Breached:    sec.Breached,
+	}
+	return out
+}
+
+// handlingSamples returns the handling times of alerts whose membership
+// is already decided, in seconds from the alert timestamp to the
+// timestamp of its LATEST status (acknowledged or closed), clamped at 0
+// so a skewed clock cannot poison the figures.
+func handlingSamples(alerts []AlertInput) (ack, closed []float64) {
+	for _, a := range alerts {
+		ts, ok := a.Time()
+		if !ok || a.StatusAt == "" {
 			continue
 		}
 		st, err := time.Parse(time.RFC3339Nano, a.StatusAt)
@@ -185,26 +259,24 @@ func BuildSocActivity(in SocInputs, w Window, generated time.Time) SocActivity {
 		}
 		switch a.Status {
 		case "acknowledged":
-			ackTotal += secs
-			ackCount++
-			ackSamples = append(ackSamples, secs)
+			ack = append(ack, secs)
 		case "closed":
-			closeTotal += secs
-			closeCount++
-			closeSamples = append(closeSamples, secs)
+			closed = append(closed, secs)
 		}
 	}
-	out.TimeToAck = timing(ackSamples)
-	out.TimeToClose = timing(closeSamples)
-	if ackCount > 0 {
-		out.MeanTimeToAckSeconds = ackTotal / ackCount
+	return ack, closed
+}
+
+// mean of samples in their own order (0 without samples).
+func mean(samples []float64) float64 {
+	if len(samples) == 0 {
+		return 0
 	}
-	if closeCount > 0 {
-		out.MeanTimeToCloseSeconds = closeTotal / closeCount
+	total := 0.0
+	for _, s := range samples {
+		total += s
 	}
-	sort.Slice(out.Days, func(i, j int) bool { return out.Days[i].Day < out.Days[j].Day })
-	out.SLA = buildSLA(in.Alerts, w, in.SLA, generated)
-	return out
+	return total / float64(len(samples))
 }
 
 func (s *SocActivity) day(ts time.Time) *SocDay {
