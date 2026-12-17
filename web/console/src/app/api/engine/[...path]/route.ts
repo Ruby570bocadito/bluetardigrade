@@ -76,7 +76,9 @@ import { ROLE_LABEL, attribute, audit, roleAtLeast, scopeOf, usersFile, type Pri
 
 const ENGINE_URL = process.env.ENGINE_API_URL || 'http://127.0.0.1:7778'
 
-const PASS_HEADERS = ['content-type', 'content-disposition', 'cache-control']
+// x-sf-sha256: the hash the engine recorded for a scheduled report, so a
+// client can check the bytes it received against the engine's own claim
+const PASS_HEADERS = ['content-type', 'content-disposition', 'cache-control', 'x-sf-sha256']
 
 // Writes the console performs: method, path, body cap, the least role
 // that may send it (lib/users.ts) and whether the engine records the

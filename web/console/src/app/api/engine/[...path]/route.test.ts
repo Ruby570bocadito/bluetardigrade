@@ -774,6 +774,17 @@ describe('engine exports through the proxy (chain of custody)', () => {
     })
   })
 
+  test("a scheduled report keeps the engine's own hash header for the client to check", async () => {
+    const { GET } = await loadRoute()
+    const hash = createHash('sha256').update(CSV).digest('hex')
+    engineAnswers(200, CSV, { 'content-type': 'text/markdown', 'x-sf-sha256': hash, 'content-disposition': 'attachment; filename="executive-20261217-2330.md"' })
+    const res = await GET(new Request('http://127.0.0.1:3000/api/engine/api/reports/scheduled/executive-20261217-2330.md', { headers: { 'x-sf-export': 'scheduled-report' } }))
+    expect(res.headers.get('x-sf-sha256')).toBe(hash)
+    await res.text()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(lines()[0]).toMatchObject({ kind: 'scheduled-report', file: 'executive-20261217-2330.md', sha256: hash })
+  })
+
   test('without a file name from the engine the console keeps the one it asked for', async () => {
     const { GET } = await loadRoute()
     engineAnswers(200, '{"kind":"executive"}', { 'content-type': 'application/json' })
