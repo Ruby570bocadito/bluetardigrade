@@ -59,6 +59,7 @@ func intelAlert(ev *model.Event, hit intel.Hit, now time.Time) alert.Alert {
 	}
 	a := alert.Alert{
 		Timestamp:  now.UTC().Format(time.RFC3339Nano),
+		EventTime:  alert.EventTimeOf(ev),
 		RuleID:     intelRulePrefix + hit.List,
 		RuleName:   "Indicador de amenaza conocido",
 		Severity:   "high",
@@ -101,6 +102,7 @@ func noveltyAlert(ev *model.Event, n *baseline.Novelty, now time.Time) alert.Ale
 	}
 	a := alert.Alert{
 		Timestamp:  now.UTC().Format(time.RFC3339Nano),
+		EventTime:  alert.EventTimeOf(ev),
 		RuleID:     noveltyRuleID,
 		RuleName:   "Proceso nunca visto en este equipo",
 		Severity:   "low",

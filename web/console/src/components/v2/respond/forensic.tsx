@@ -6,10 +6,15 @@
 import { useState } from 'react'
 import { Copy, DownloadSimple } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
-import type { SfAlert } from '@/lib/console-types'
+import { formatDateTime, type SfAlert } from '@/lib/console-types'
 import { formatDuration } from '@/lib/fleet'
-import { buildForensicExport, forensicEventLine, type ForensicResult } from '@/lib/forensic'
+import { buildForensicExport, forensicAnchor, forensicEventLine, type ForensicResult } from '@/lib/forensic'
 import { goDurationSeconds } from '@/lib/v2/respond-model'
+
+/** An offset before the trigger: tenths of a second under ten seconds (a burst lands within one), whole units above. */
+function offsetText(seconds: number, lang: 'es' | 'en'): string {
+  return seconds < 10 ? `${seconds.toFixed(1).replace('.', lang === 'es' ? ',' : '.')} s` : formatDuration(seconds)
+}
 import { download } from './parts'
 
 export type ForensicSlot = 'idle' | 'loading' | ForensicResult
@@ -40,7 +45,8 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
     )
   else {
     const { bundle } = slot
-    const at = Date.parse(alert.timestamp)
+    // offsets on the host clock: from the triggering event's own time
+    const at = forensicAnchor(bundle, alert)
     const timeline = [...bundle.timeline].sort((a, b) => a.timestamp.localeCompare(b.timestamp))
     const counts = Object.entries(t.forCounts)
       .map(([key, label]) => ({ key, label, n: (bundle.summary as Record<string, unknown>)[key] as number }))
@@ -52,7 +58,10 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
     body = (
       <>
         <div className="v2-for-head">
-          <p className="v2-small">{t.forSummary(bundle.summary.events, windowText)}</p>
+          <p className="v2-small">
+            {t.forSummary(bundle.summary.events, windowText)}
+            {bundle.captured_at && <span className="v2-dim"> · {t.forCaptured(formatDateTime(bundle.captured_at, lang))}</span>}
+          </p>
           <div className="v2-for-actions">
             <button
               type="button"
@@ -67,7 +76,7 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
               <Copy aria-hidden="true" />
               {copied ? t.forCopied : t.forCopy}
             </button>
-            <button type="button" className="v2-btn" onClick={() => download(file.filename, file.mime, file.contents)}>
+            <button type="button" className="v2-btn" onClick={() => download(file.filename, file.mime, file.contents, 'forensic')}>
               <DownloadSimple aria-hidden="true" />
               {t.forExport}
             </button>
@@ -77,7 +86,7 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
               className="v2-btn"
               onClick={() => {
                 const lines = buildForensicExport(bundle, 'jsonl')
-                download(lines.filename, lines.mime, lines.contents)
+                download(lines.filename, lines.mime, lines.contents, 'forensic')
               }}
             >
               <DownloadSimple aria-hidden="true" />
@@ -100,7 +109,7 @@ export function ForensicPanel({ alert, slot, onLoad }: { alert: SfAlert; slot: F
             const before = Number.isFinite(at) ? Math.max(0, (at - Date.parse(ev.timestamp)) / 1000) : NaN
             return (
               <li key={ev.id} data-trigger={trigger}>
-                <span className="v2-mono v2-for-offset">{trigger ? '0 s' : Number.isFinite(before) ? t.forBefore(formatDuration(before)) : '—'}</span>
+                <span className="v2-mono v2-for-offset">{trigger ? '0 s' : Number.isFinite(before) ? t.forBefore(offsetText(before, lang)) : '—'}</span>
                 <span className="v2-for-line">
                   {forensicEventLine(ev, lang)}
                   {trigger && <span className="v2-tag">{t.forTrigger}</span>}

@@ -977,6 +977,24 @@
   animation-delay: calc(min(var(--i), 12) * 40ms);
 }
 
+/* 6b · repeats folded: one row per burst, a count, and its alerts underneath */
+.v2-grouping { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: -4px 0 12px; font-size: 12.5px; }
+.v2-grouping-label { color: var(--v2-text-2); }
+.v2-grouping .v2-dim { font-size: 12px; }
+.v2-repeat-btn { display: inline-flex; align-items: center; gap: 6px; }
+.v2-repeat-btn svg { flex: none; width: 13px; height: 13px; color: var(--v2-text-3); transition: transform 180ms ease-out; }
+.v2-repeat-row[data-open="true"] .v2-repeat-btn svg { transform: rotate(90deg); }
+.v2-repeat-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--v2-accent-soft);
+  color: var(--v2-accent);
+  font: 600 11.5px var(--v2-mono);
+  line-height: 18px;
+}
+.v2-queue-table td.v2-num .v2-q-sub { font-size: 11px; }
+.v2-queue-table tr[data-member="true"] td.v2-q-main { padding-left: 22px; box-shadow: inset 2px 0 0 var(--v2-line-strong); }
+
 /* 8 · bulk actions slide up; the notice keeps the way back for a few seconds */
 @keyframes v2-bar-up {
   from { transform: translateY(14px); opacity: 0; }
@@ -4938,3 +4956,49 @@ a.v2-matrix-cell:hover, a.v2-matrix-cell:focus-visible { outline: 2px solid var(
 }
 /* a key inside the primary button takes the button's dark ink, not the grey key look */
 .v2-btn-primary .v2-kbd { background: transparent; color: inherit; border-color: rgba(27, 20, 5, 0.35); }
+
+/* ---------- chain of custody: the notice after an export, the hash in the audit ---------- */
+.v2-custody {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 79;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 32px));
+  padding: 10px 8px 10px 14px;
+  border: 1px solid var(--v2-line-strong);
+  border-radius: var(--v2-radius);
+  background: #1d1e22;
+  color: var(--v2-text);
+  font-size: 13px;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+  transform: translateX(-50%);
+  animation: v2-toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.v2-custody-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v2-custody-text strong { font-weight: 600; overflow-wrap: anywhere; }
+.v2-custody-text .v2-mono { font-size: 12px; color: var(--v2-accent); }
+.v2-custody-text .v2-dim { font-size: 12px; }
+.v2-custody[data-recorded="false"] .v2-custody-text .v2-dim,
+.v2-custody[data-recorded="null"] .v2-custody-text .v2-dim { color: var(--v2-warn, var(--v2-text-2)); }
+.v2-au-hash { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .v2-custody { left: 16px; right: 16px; width: auto; transform: none; bottom: 84px; }
+}
+
+/* ---------- reports: service levels ---------- */
+.v2-sla .v2-rep-figs { margin: 10px 0 8px; }
+.v2-sla-table th[scope="row"] { font-weight: 500; }
+.v2-sla-table tr[data-all="true"] th,
+.v2-sla-table tr[data-all="true"] td { border-top: 1px solid var(--v2-line-strong); font-weight: 600; }
+.v2-sla-table td[data-warn="true"] { color: var(--v2-warn); }
+.v2-sla-overdue { display: grid; gap: 6px; margin: 6px 0 10px; padding: 0; list-style: none; }
+.v2-sla-overdue li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; }
+.v2-sched { margin-top: 18px; }
+.v2-sched-list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.v2-sched-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--v2-line); border-radius: var(--v2-radius-sm); }
+.v2-sched-list li[data-intact="false"] { border-color: color-mix(in srgb, var(--v2-warn) 50%, var(--v2-line)); }
+.v2-sched-file { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }

@@ -4,17 +4,51 @@
 // alerts and the events as JSON Lines or CSV with the filters its export
 // reads (since, severity, host), the response log the console has read
 // and every report as JSON or CSV. The browser downloads the engine's
-// own bytes; nothing is rewritten on the way.
+// own bytes; nothing is rewritten on the way, and the console records
+// each export with its SHA-256 (lib/custody.ts).
 import { useState } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { Severity, SfRespondAudit } from '@/lib/console-types'
-import { REPORT_WINDOWS, type ReportWindowPreset } from '@/lib/reports'
-import { exportHref, type ExportFilter } from '@/lib/v2/reports-model'
+import { REPORT_WINDOWS, downloadStamp, type ReportWindowPreset } from '@/lib/reports'
+import { ExportError, saveEngineExport } from '@/lib/save-export'
+import { exportPath, type ExportFilter } from '@/lib/v2/reports-model'
 import { download } from '../respond/parts'
 import { ReportActions } from './parts'
 
 const SEVS: Severity[] = ['critical', 'high', 'medium', 'low', 'info']
+
+/** The engine's own export, fetched through the console so it is hashed and recorded on the way. */
+function EngineExport({ kind, f }: { kind: 'alerts' | 'events'; f: ExportFilter }) {
+  const { dict } = useI18n()
+  const t = dict.v2.reportsView
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function go() {
+    setBusy(true)
+    setError('')
+    try {
+      await saveEngineExport({ kind, path: exportPath(kind, f), file: `${kind}-${downloadStamp()}.${f.format}` })
+    } catch (err) {
+      setError(err instanceof ExportError ? `HTTP ${err.status}${err.body ? `: ${err.body.trim().slice(0, 160)}` : ''}` : err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" className="v2-btn v2-btn-primary v2-x-go" disabled={busy} aria-busy={busy || undefined} onClick={() => void go()}>
+        <DownloadSimple aria-hidden="true" />
+        {t.download} · {f.format.toUpperCase()}
+      </button>
+      {error && (
+        <p className="v2-small v2-warn" role="alert">
+          {t.error(error)}
+        </p>
+      )}
+    </>
+  )
+}
 
 function Filters({ kind, f, onF, hosts }: { kind: 'alerts' | 'events'; f: ExportFilter; onF: (f: ExportFilter) => void; hosts: string[] }) {
   const { dict } = useI18n()
@@ -99,10 +133,7 @@ export function DataExport({ hosts, audit, isAdmin }: { hosts: string[]; audit: 
           <section key={kind} className="v2-rep-block" aria-labelledby={`v2-x-${kind}`}>
             <h3 id={`v2-x-${kind}`}>{title}</h3>
             <Filters kind={kind} f={f} onF={setF} hosts={hosts} />
-            <a className="v2-btn v2-btn-primary v2-x-go" href={exportHref(kind, f)} download>
-              <DownloadSimple aria-hidden="true" />
-              {t.download} · {f.format.toUpperCase()}
-            </a>
+            <EngineExport kind={kind} f={f} />
           </section>
         ))}
 
@@ -118,7 +149,7 @@ export function DataExport({ hosts, audit, isAdmin }: { hosts: string[]; audit: 
               <button
                 type="button"
                 className="v2-btn v2-x-go"
-                onClick={() => download('respond-audit.jsonl', 'application/x-ndjson;charset=utf-8', audit.records.map((r) => JSON.stringify(r)).join('\n') + '\n')}
+                onClick={() => download('respond-audit.jsonl', 'application/x-ndjson;charset=utf-8', audit.records.map((r) => JSON.stringify(r)).join('\n') + '\n', 'respond-audit', `items=${audit.records.length}`)}
               >
                 <DownloadSimple aria-hidden="true" />
                 {t.download} · JSONL

@@ -40,24 +40,32 @@ export function SourceLine({ env }: { env: ReportEnvelope }) {
   const { dict, lang } = useI18n()
   const t = dict.v2.reportsView.source
   const s = sourceOf(env)
+  const since = s.dataFrom ?? s.oldest
   const text =
     s.from === 'store'
-      ? s.complete
-        ? t.storeComplete
-        : t.storeCut
+      ? s.empty
+        ? t.storeEmpty
+        : s.complete
+          ? t.storeComplete
+          : s.dataFrom && !env.truncated
+            ? t.storeFrom(formatDateTime(s.dataFrom, lang))
+            : t.storeCut
       : s.from === 'ring'
         ? s.complete
           ? t.ringComplete
-          : s.oldest
-            ? t.ringCut(formatDateTime(s.oldest, lang))
+          : since
+            ? t.ringCut(formatDateTime(since, lang))
             : t.ringCutUnknown
         : t.unknown
   return (
-    <p className="v2-rep-source" data-complete={s.complete}>
-      <i aria-hidden="true" />
-      <span>{text}</span>
-      <span className="v2-dim"> · {dict.v2.reportsView.generated(formatDateTime(env.generated_at, lang))}</span>
-    </p>
+    <>
+      <p className="v2-rep-source" data-complete={s.complete}>
+        <i aria-hidden="true" />
+        <span>{text}</span>
+        <span className="v2-dim"> · {dict.v2.reportsView.generated(formatDateTime(env.generated_at, lang))}</span>
+      </p>
+      {s.triage && <p className="v2-small v2-warn">{s.triage === 'capped' ? t.triageCapped : t.triageMemory}</p>}
+    </>
   )
 }
 

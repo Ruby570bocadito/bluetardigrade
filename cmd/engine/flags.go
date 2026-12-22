@@ -47,6 +47,9 @@ type options struct {
 	knownFile        string
 	lifecycleFile    string
 	incidentsFile    string
+	slaFile          string
+	reportSchedule   string
+	reportDir        string
 	storePath        string
 	storeRetention   time.Duration
 	forensic         bool
@@ -162,6 +165,12 @@ func newRunFlagSet(name string, o *options, interactive *bool, errMode flag.Erro
 		"JSON file persisting alert triage status (acknowledged/closed + notes); empty keeps statuses in memory only")
 	fs.StringVar(&o.incidentsFile, "incidents", "./incidents.json",
 		"JSON file persisting incidents (cases grouping alerts, with status, owner and timeline); empty keeps them in memory only")
+	fs.StringVar(&o.reportSchedule, "report-schedule", "off",
+		"write the executive report on a schedule (REP-2): off, daily@HH:MM or weekly@DAY@HH:MM (24-hour local time, DAY mon..sun); each run covers the last day or week, lands in -report-dir as Markdown and JSON, is audited in <dir>/reports-audit.jsonl and, with -notify channels, is announced with the console link; runs missed while the engine is down are not made up")
+	fs.StringVar(&o.reportDir, "report-dir", defaultReportDir,
+		"directory of the scheduled reports and their audit log (created 0700 on the first run; the default falls back to <engine dir>/../data/reports when only that one exists); GET /api/reports/scheduled lists what the scheduler wrote there")
+	fs.StringVar(&o.slaFile, "sla", "",
+		"YAML file with the triage service levels per severity (time to first response and to close, measured from detection); empty keeps the defaults critical 15m/4h, high 1h/24h, medium 4h/72h, low 24h/168h, info not measured; a malformed or missing file stops the engine")
 	fs.StringVar(&o.storePath, "store", "",
 		"SQLite file persisting events and alerts beyond the in-memory rings (e.g. ./sf-store.db); empty disables")
 	fs.DurationVar(&o.storeRetention, "store-retention", 72*time.Hour,

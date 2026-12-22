@@ -129,6 +129,10 @@ type AlertInput struct {
 	Decision  string   `json:"decision,omitempty"` // false_positive | authorized_activity | confirmed_incident (operator verdict)
 	StatusAt  string   `json:"status_at,omitempty"`
 	StatusBy  string   `json:"status_by,omitempty"`
+	// The lifecycle's response pair (RFC 3339): the first time the
+	// alert left "new" and, while it stays closed, when it was closed.
+	FirstResponseAt string `json:"first_response_at,omitempty"`
+	ClosedAt        string `json:"closed_at,omitempty"`
 }
 
 // Time parses the alert timestamp; ok is false for records whose

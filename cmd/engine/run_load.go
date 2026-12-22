@@ -3,8 +3,8 @@ package main
 // run_load.go gathers the startup loading of every operator-supplied
 // input the engine consumes: rules, kill-chain sequences, beacons,
 // thresholds, threat intel, the SQLite store, suppressions, the
-// known-software list, the forensic recorder, the alert lifecycle and
-// the incident store. Each loader keeps the original convention: a
+// known-software list, the forensic recorder, the alert lifecycle, the
+// incident store and the triage service levels. Each loader keeps the original convention: a
 // control the operator believes is armed must not silently stay off,
 // so a malformed file is FATAL (log.Fatalf) and a missing optional one
 // just means the feature is off. Extracted from runEngine (POL-1);
@@ -24,6 +24,7 @@ import (
 	"github.com/Ruby570bocadito/bluetardigrade/internal/known"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/lifecycle"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/rules"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/sla"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/store"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/suppress"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/threshold"
@@ -267,6 +268,23 @@ func openIncidents(o *options) *incident.Store {
 		fmt.Printf("[ENGINE] incidents: %d loaded (%d open) from %s\n", total, open, incPath)
 	}
 	return incStore
+}
+
+// loadSLA reads the triage service levels (-sla). Without the flag the
+// reports measure against the documented defaults; a file the operator
+// named but that does not load is FATAL, like every other control: a
+// service level silently replaced by another would make every
+// compliance figure a lie.
+func loadSLA(o *options) sla.Policy {
+	if o.slaFile == "" {
+		return sla.Default()
+	}
+	p, err := sla.Load(o.slaFile)
+	if err != nil {
+		log.Fatalf("[ENGINE] %v", err)
+	}
+	fmt.Printf("[ENGINE] SLA targets from %s: %s\n", o.slaFile, p)
+	return p
 }
 
 // storeOpenHint adds the way out when the store file itself is unusable:

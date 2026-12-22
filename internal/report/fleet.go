@@ -19,6 +19,9 @@ type FleetCoverage struct {
 	Enabled     bool         `json:"enabled"`   // false: engine runs without a fleet tracker
 	Summary     FleetSummary `json:"summary"`
 	Hosts       []FleetHost  `json:"hosts"`
+	// Coverage says how far back the event data behind events_in_window
+	// reaches and whether that covers the window.
+	Coverage Coverage `json:"coverage"`
 }
 
 // FleetSummary is the aggregate line of the coverage report.
@@ -65,6 +68,7 @@ type FleetInputs struct {
 	EventsInWindow map[string]int
 	Source         string
 	Truncated      bool
+	Holdings       Holdings // what the event source vouches for
 }
 
 // BuildFleetCoverage merges the tracker snapshot with the windowed
@@ -108,6 +112,7 @@ func BuildFleetCoverage(in FleetInputs, w Window, generated time.Time) FleetCove
 	}
 	out.Summary.Total = len(out.Hosts)
 	sortHosts(out.Hosts)
+	out.Coverage = in.Holdings.Coverage(w, false)
 	return out
 }
 

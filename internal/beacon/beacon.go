@@ -680,6 +680,9 @@ func regularity(times []time.Time) (mean time.Duration, cv float64, ok bool) {
 func (m *Manager) fire(c *compiled, ev *model.Event, dest string, port, count int, mean time.Duration, cv float64, simulated bool) alert.Alert {
 	a := alert.Alert{
 		Timestamp: time.Now().UTC().Format(time.RFC3339Nano),
+		// the connection whose arrival completed the detection: in
+		// stream order the newest beacon connection, the one event_id names
+		EventTime: alert.EventTimeOf(ev),
 		RuleID:    c.p.ID,
 		RuleName:  c.p.Name,
 		Severity:  c.p.Severity,

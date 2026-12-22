@@ -150,7 +150,9 @@ func builtinAuthority(domain string) bool {
 	return strings.Contains(domain, "nt") && (strings.Contains(domain, "author") || strings.Contains(domain, "autor"))
 }
 
-// fire builds the sequence alert for a completed chain. Caller holds
+// fire builds the sequence alert for a completed chain. ev is the
+// event that completed it: the alert names it (event_id) and carries
+// its own time (event_time). Caller holds
 // mu; the returned alert is delivered by Observe AFTER mu is released —
 // the pipeline takes the hub lock and can block, and no stats read
 // should queue behind that (see Observe).
@@ -169,6 +171,7 @@ func (m *Manager) fire(c *compiled, span time.Duration, ev *model.Event, st *sta
 	}
 	a := alert.Alert{
 		Timestamp: time.Now().UTC().Format(time.RFC3339Nano),
+		EventTime: alert.EventTimeOf(ev),
 		RuleID:    c.seq.ID,
 		RuleName:  c.seq.Name,
 		Severity:  c.seq.Severity,

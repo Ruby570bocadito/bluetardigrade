@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react'
 import { useI18n } from '@/components/providers/i18n-provider'
-import { chartToPngDataUrl, downloadDataUrl, downloadText, fileStamp, serializeChartSvg, slugFileName, tableToCsv } from '@/lib/chart-export'
+import { chartToPngDataUrl, fileStamp, serializeChartSvg, slugFileName, tableToCsv } from '@/lib/chart-export'
+import { dataUrlBytes, saveExport } from '@/lib/save-export'
 import { useDismiss } from '../use-dismiss'
 
 export type TableTwin = { caption: string; columns: string[]; rows: (string | number)[][] }
@@ -71,10 +72,10 @@ export function ChartPanel({
     setMenu(false)
     setError(null)
     try {
-      if (kind === 'csv' && table) downloadText(tableToCsv(table.columns, table.rows), fileName('csv'), 'text/csv')
+      if (kind === 'csv' && table) await saveExport({ kind: 'chart', file: fileName('csv'), mime: 'text/csv;charset=utf-8', content: tableToCsv(table.columns, table.rows), detail: title })
       const el = drawing()
-      if (kind === 'svg' && el) downloadText(serializeChartSvg(el, (n) => getComputedStyle(n), background()), fileName('svg'), 'image/svg+xml')
-      if (kind === 'png' && el) downloadDataUrl(await chartToPngDataUrl(el, (n) => getComputedStyle(n), background()), fileName('png'))
+      if (kind === 'svg' && el) await saveExport({ kind: 'chart', file: fileName('svg'), mime: 'image/svg+xml', content: serializeChartSvg(el, (n) => getComputedStyle(n), background()), detail: title })
+      if (kind === 'png' && el) await saveExport({ kind: 'chart', file: fileName('png'), mime: 'image/png', content: dataUrlBytes(await chartToPngDataUrl(el, (n) => getComputedStyle(n), background())), detail: title })
     } catch {
       setError(kind === 'csv' ? f.csvError : kind === 'svg' ? f.svgError : f.pngError)
     }

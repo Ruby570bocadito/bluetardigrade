@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import {
-  alertKey, engineDisplayEndpoint, mergeNewest, prependLive, prependLiveBatch,
+  alertKey, engineDisplayEndpoint, mapAlert, mergeNewest, prependLive, prependLiveBatch,
   readEngineJson, readOptionalEngineJson, readRoleGatedEngineJson, settledBatch, streamRetryPlan,
 } from './engine-client'
 
@@ -137,4 +137,11 @@ describe('live stream retry', () => {
     }
     expect(delays).toEqual([1000, 2000, 4000, 8000, 15000, 15000, 15000])
   })
+})
+
+test('an alert keeps the time its triggering event happened, when the engine sends it', () => {
+  const base = { id: '0123456789abcdef', timestamp: '2026-12-17T10:00:05Z', rule_id: 'r', rule_name: 'R', severity: 'high', host: 'H', event_id: 'e', event_type: 'process.create', summary: '' }
+  expect(mapAlert({ ...base, event_time: '2026-12-17T10:00:00Z' }).event_time).toBe('2026-12-17T10:00:00Z')
+  expect(mapAlert(base).event_time).toBeUndefined()
+  expect(mapAlert({ ...base, event_time: 42 }).event_time).toBeUndefined()
 })

@@ -70,6 +70,19 @@ export function techniqueIds(tags: readonly string[] | undefined): string[] {
   return out
 }
 
+/** Where an alert sits next to its host's events: the triggering event's own time when the engine sent it (the same clock as the events), else the detection. */
+export function alertMoment(a: Pick<SfAlert, 'timestamp' | 'event_time'>): string {
+  return a.event_time && Number.isFinite(Date.parse(a.event_time)) ? a.event_time : a.timestamp
+}
+
+/** Milliseconds from the triggering event to its detection (negative: the host clock runs ahead of the engine), or null when unknown. */
+export function eventLag(a: Pick<SfAlert, 'timestamp' | 'event_time'>): number | null {
+  if (!a.event_time) return null
+  const happened = Date.parse(a.event_time)
+  const detected = Date.parse(a.timestamp)
+  return Number.isFinite(happened) && Number.isFinite(detected) ? detected - happened : null
+}
+
 /** The tags an alert carries besides its ATT&CK ones. */
 export function otherTags(tags: readonly string[] | undefined): string[] {
   return (tags ?? []).filter((t) => !t.toLowerCase().startsWith('attack.'))
@@ -138,6 +151,76 @@ export type QueueView = 'lista' | 'tablero' | 'foco'
 
 export function queueViewFromParam(raw: string | null): QueueView {
   return raw === 'tablero' || raw === 'foco' ? raw : 'lista'
+}
+
+/** How the list folds its rows: not at all, repeats together, or by host (agrupar=repetidas|equipo). */
+export type QueueGrouping = 'ninguno' | 'repetidas' | 'equipo'
+
+export const QUEUE_GROUPINGS: readonly QueueGrouping[] = ['ninguno', 'repetidas', 'equipo']
+
+export function queueGroupingFromParam(raw: string | null): QueueGrouping {
+  return raw === 'repetidas' || raw === 'equipo' ? raw : 'ninguno'
+}
+
+/** The longest quiet gap that still keeps two repeats in one group. */
+export const REPEAT_GAP_MS = 60 * 60_000
+
+export type RepeatGroup = {
+  /** Stable while the group grows: what repeats, and the group's oldest alert. */
+  key: string
+  /** The group's alerts in the queue's order (newest first). */
+  alerts: SfAlert[]
+  first: string
+  last: string
+  worst: Severity
+  /** Alerts not closed yet. */
+  open: number
+}
+
+/** What makes two alerts repeats of each other: the same rule on the same host, for the same ATT&CK techniques. */
+export function repeatSignature(a: Pick<SfAlert, 'rule_id' | 'host' | 'tags'>): string {
+  return [a.rule_id, a.host.toLowerCase(), techniqueIds(a.tags).join(',')].join('\x1f')
+}
+
+/**
+ * Repeated alerts folded together: the same rule, host and techniques, each
+ * no more than `gapMs` from the next one, so a burst is one group and the
+ * same alert after a long quiet starts another. Groups keep the queue's
+ * order (by their newest alert); a lone alert is a group of one. An alert
+ * without a readable time never joins a group.
+ */
+export function groupRepeats(alerts: readonly SfAlert[], gapMs = REPEAT_GAP_MS): RepeatGroup[] {
+  type Open = { group: RepeatGroup; oldest: number; newest: number }
+  const groups: RepeatGroup[] = []
+  const current = new Map<string, Open>()
+  for (const a of alerts) {
+    const at = Date.parse(a.timestamp)
+    const signature = repeatSignature(a)
+    const open = Number.isFinite(at) ? current.get(signature) : undefined
+    if (open && at >= open.oldest - gapMs && at <= open.newest + gapMs) {
+      const g = open.group
+      g.alerts.push(a)
+      if (at < open.oldest) {
+        open.oldest = at
+        g.first = a.timestamp
+      }
+      if (at > open.newest) {
+        open.newest = at
+        g.last = a.timestamp
+      }
+      if (RANK[a.severity] > RANK[g.worst]) g.worst = a.severity
+      if (statusOf(a) !== 'closed') g.open++
+      continue
+    }
+    const group: RepeatGroup = { key: '', alerts: [a], first: a.timestamp, last: a.timestamp, worst: a.severity, open: statusOf(a) === 'closed' ? 0 : 1 }
+    groups.push(group)
+    if (Number.isFinite(at)) current.set(signature, { group, oldest: at, newest: at })
+  }
+  for (const g of groups) {
+    const oldest = g.alerts.reduce((o, a) => ((Date.parse(a.timestamp) || 0) < (Date.parse(o.timestamp) || 0) ? a : o), g.alerts[0])
+    g.key = `${repeatSignature(g.alerts[0])}\x1e${alertKey(oldest)}`
+  }
+  return groups
 }
 
 /** A query string with one key set (or removed with null), keeping the rest. */

@@ -59,7 +59,7 @@ export function ActionLog({
           type="button"
           className="v2-btn"
           disabled={shown.length === 0}
-          onClick={() => download('respond-audit.jsonl', 'application/x-ndjson;charset=utf-8', shown.map((r) => JSON.stringify(r)).join('\n') + '\n')}
+          onClick={() => download('respond-audit.jsonl', 'application/x-ndjson;charset=utf-8', shown.map((r) => JSON.stringify(r)).join('\n') + '\n', 'respond-audit', `items=${shown.length}`)}
         >
           <DownloadSimple aria-hidden="true" />
           {t.exportJsonl}

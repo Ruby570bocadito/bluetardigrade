@@ -40,6 +40,8 @@ Everything needed to install, configure and operate the framework: the one-comma
 - [Alert triage (lifecycle)](#alert-triage-lifecycle)
 - [Incidents (cases)](#incidents-cases)
 - [SOC reports and noise (REP-1)](#soc-reports-and-noise-rep-1)
+- [SLA targets and compliance](#sla-targets-and-compliance)
+- [Scheduled reports (REP-2)](#scheduled-reports-rep-2)
 - [Console accounts, roles and audit](#console-accounts-roles-and-audit)
 - [Host groups](#host-groups)
 
@@ -265,6 +267,8 @@ Everything the engine does is a flag with a safe default; everything secret can 
 | `-host-groups` | empty (off) | host groups file (see "Host groups"): `GET /api/groups`, and `PUT /api/settings/groups` with `-api-write`; a missing file is an empty list, a malformed one is fatal at startup |
 | `-lifecycle` | `./alert-lifecycle.json` | alert triage state file (acknowledged/closed + notes; empty keeps statuses in memory only) |
 | `-incidents` | `./incidents.json` | incidents file (cases grouping alerts, with status, owner and timeline; empty keeps them in memory only) |
+| `-report-schedule` / `-report-dir` | `off` / `data/reports` | write the executive report on a schedule — `daily@HH:MM` or `weekly@DAY@HH:MM`, 24-hour local time — as Markdown and JSON into the directory, audited in `reports-audit.jsonl` and announced on the `-notify` channels (see [Scheduled reports](#scheduled-reports-rep-2)); a malformed value is fatal at startup |
+| `-sla` | empty (defaults) | triage service levels per severity — time to first response and to close, measured from detection (see [SLA targets and compliance](#sla-targets-and-compliance)); empty keeps critical 15m/4h, high 1h/24h, medium 4h/72h, low 24h/168h, info not measured; a malformed or missing file is fatal at startup |
 | `-reload-every` | `15s` | hot-reload cadence for rules/sequences/suppressions (`0` disables) |
 | `-token` / `-token-previous` | — | ingest shared token / previous token during a rotation window |
 | `-ingest-identities` | — | per-sensor ingest identities (own token + bound hosts); see [Per-sensor ingest identities](#per-sensor-ingest-identities) |
@@ -345,7 +349,7 @@ The engine serves a small read-only API used by the web console and handy for SI
 | `GET /api/noise?window=24h&host=&limit=10` | the noise report: processes, DNS domains and rules that most generate events or alerts, each with its triage overlay; JSON only, fleet-wide by default, `host=` narrows to one machine — see [SOC reports and noise](#soc-reports-and-noise-rep-1) |
 
 <!-- BEGIN API REFERENCE -->
-Complete operation index generated from `api/openapi.yaml` (POL-5): **53 routes, 59 operations**. The guard `scripts/dev-tests/check_api_reference.py` fails CI when the spec and this index drift; regenerate in the same round as the spec change with `python3 scripts/dev-tests/check_api_reference.py --write`.
+Complete operation index generated from `api/openapi.yaml` (POL-5): **55 routes, 61 operations**. The guard `scripts/dev-tests/check_api_reference.py` fails CI when the spec and this index drift; regenerate in the same round as the spec change with `python3 scripts/dev-tests/check_api_reference.py --write`.
 
 | Method | Route | Summary | Tags |
 |--------|-------|---------|------|
@@ -383,6 +387,8 @@ Complete operation index generated from `api/openapi.yaml` (POL-5): **53 routes,
 | GET | /api/noise | Processes, DNS domains and rules that most generate events or alerts (§2.4) | noise |
 | POST | /api/notify/test | Send a test message to one channel or to every channel (F3) | notify |
 | GET | /api/reports | REP-1 report catalog (kinds, parameters, formats) | reports |
+| GET | /api/reports/scheduled | Scheduled executive reports (REP-2) with the schedule and its next run | reports |
+| GET | /api/reports/scheduled/{name} | Download one scheduled report file, with its sha256 | reports |
 | GET | /api/reports/{kind} | One report of the catalog (JSON or CSV) | reports |
 | GET | /api/reputation | Configured providers, or one indicator's reputation | reputation |
 | GET | /api/respond/audit | Most recent active-response attempts from the audit JSONL (newest first) | respond |
@@ -781,7 +787,9 @@ curl -X POST http://127.0.0.1:7778/api/alerts/<id>/status \
 
 The `decision` field is the operator's verdict: `false_positive` (benign — the rule fired on activity it does not exist to catch), `authorized_activity` (real but sanctioned: a pentest window, a change ticket) or `confirmed_incident`. It is optional and carries no workflow coupling — it may be recorded on any status, before or with the close. The POST body is the FULL triage record, never a partial patch: omitting `decision` (or `note`, or `by`) clears it. The verdict feeds the triage flow's «falso positivo» state in the console and the `false_positive_pct` of the [noise report](#soc-reports-and-noise-rep-1) — the real per-rule false-positive rate, no longer a proxy.
 
-`GET /api/alerts` merges the current status into every alert (`status`, `decision`, `status_note`, `status_by`, `status_at`), a `alert_lifecycle` SSE frame announces each decision live, and the web console renders the status chips plus the reconocer/cerrar/reabrir actions in the alert panel (the write goes console → same-origin Next.js proxy → engine; the API token stays on the server). The API token gates the write endpoint exactly like every read endpoint.
+Besides the record the request sends, the store keeps the two moments the [SLA](#sla-targets-and-compliance) measures: `first_response_at`, the first time the alert left `new` (acknowledged or closed), which never moves again — not even across a reopen — and `closed_at`, the moment it was closed, which stays put while the alert remains closed (a new note or verdict on a closed alert is not a second close) and is cleared by a reopen. Neither comes from the request body. A file written by an engine that did not keep them loads with both derived from the status and its `at`: an acknowledged or closed record takes `at` as its first response, a closed one as its close too. An alert acknowledged and later closed under the old engine therefore shows its close as its first response — a response time that can only be overstated, never flattered.
+
+`GET /api/alerts` merges the current status into every alert (`status`, `decision`, `status_note`, `status_by`, `status_at`, `first_response_at`, `closed_at`), a `alert_lifecycle` SSE frame announces each decision live with the whole record, and the web console renders the status chips plus the reconocer/cerrar/reabrir actions in the alert panel (the write goes console → same-origin Next.js proxy → engine; the API token stays on the server). The API token gates the write endpoint exactly like every read endpoint.
 
 Statuses persist across engine restarts with `-lifecycle <file>` (default `./alert-lifecycle.json`, falling back to the install root; `-lifecycle ""` keeps them in memory only). The file is written atomically on every decision and is FATAL to load if malformed — the same fail-loud standard as suppressions: triage work silently resetting to "new" would be a lie. One honest note on restarts: without `-store` the alert ring is in-memory, so after a restart the file preserves the audit record while the alerts it refers to are gone. With the SQLite store attached, alerts are served from the persisted history after a restart (see [Persistent storage](#persistent-storage-sqlite-opt-in)), so alert and lifecycle persist together and the triage status stays visible end to end.
 
@@ -833,6 +841,38 @@ longer resolve stay listed with `found: false` rather than dropped.
 escaping; JSON is the default. All three routes are bearer-gated like
 every other `/api/*` read.
 
+**Coverage and the previous period.** Every window report (`executive`,
+`fleet`, `soc`) carries a `coverage` block that says how far back the
+data really reaches: `data_from` is the instant from which the source
+holds every record it received — with `-store`, the earliest reception
+the store still holds (retention prunes by reception time, so
+everything after it is there); without it, the engine start while the
+in-memory ring has dropped nothing, and the oldest record the ring
+still holds once it has. `complete` is true only when `data_from` is at
+or before the window start: a 30-day report over a store that keeps 72
+hours answers `complete: false` with a `reason` naming both instants,
+instead of presenting three days as a month. `oldest_record` is the
+oldest record held. The alert reports add `triage_complete`: false
+when the answers behind some of the window's alerts may be lost (a
+memory-only lifecycle that restarted after the window start, or a
+lifecycle store at its 10000-record cap), which makes response times
+and SLA figures partial. The engine's own downtime is not visible to
+any of this.
+
+The `executive` and `soc` reports also carry `previous`: the same key
+figures for the window immediately before, of the same length
+(executive: alerts, critical plus high, hosts affected, respond and
+close compliance, breaches; SOC: alerts created, time to acknowledge
+and to close, the overall SLA row and its breaches). The comparison is
+made only when it is honest: `available: false` with a `reason` when
+the data does not reach back that far, when either window's scan hit
+the 10000-record cap or when the triage history behind it is partial.
+A comparison is never filled in with zeros. Next to every `reason`
+a `cause` code (`no_records`, `data_starts_later`, `current_truncated`,
+`previous_truncated`, `not_read`, `triage_memory_only`,
+`triage_capped`; `triage_cause` for the triage flag) lets a console say
+it in its own language.
+
 `GET /api/noise` is the tuning companion: the processes (grouped by
 executable image, case-insensitive), DNS domains (by queried name) and
 rules (by id) that most generate events or alerts over `window`
@@ -843,6 +883,141 @@ max 50), fleet-wide by default and narrowed to one machine with
 proxy until a triage decision field exists; the JSON names exactly
 what it measures. It answers JSON only because the console renders it
 and adds the tuning buttons (known software, suppressions).
+
+### SLA targets and compliance
+
+The SOC commits to two times per alert severity, both measured from the
+alert's own `timestamp` (the engine clock at detection): **respond**,
+until the alert first leaves `new` (acknowledged or closed — the
+lifecycle's `first_response_at`), and **close**, until it is closed
+(`closed_at`). Informational alerts are not measured. Without `-sla` the
+engine applies these defaults:
+
+| Severity | Respond | Close |
+|----------|---------|-------|
+| critical | 15m | 4h |
+| high | 1h | 24h |
+| medium | 4h | 72h |
+| low | 24h | 168h |
+
+`-sla <file>` changes any of the four severities; the ones the file
+leaves out keep their default. [`sla.example.yaml`](../sla.example.yaml)
+spells out the defaults, so a copy changes nothing until it is edited:
+
+```yaml
+version: 1
+targets:
+  critical: {respond: 10m, close: 2h}
+  high:     {respond: 30m, close: 12h}
+```
+
+Values are durations (`90s`, `15m`, `4h`, `7d`); each listed severity
+needs both, `respond` can never be longer than `close`, and no target
+goes beyond a year. The file is read once at startup and every mistake
+— a missing file, an unknown key or severity, an `info` entry, a value
+that is not a positive duration — stops the engine with the reason:
+compliance figures measured against a silently different policy would
+be worse than none. The startup log prints the targets in use.
+
+**Compliance in the SOC report.** `GET /api/reports/soc` carries an
+`sla` section: the targets in use (`source: default` or `file`), one
+row per severity plus an `overall` row, and the overdue alerts. Every
+measured alert of the window lands in exactly one respond bucket —
+`responded_in_time`, `responded_late`, `waiting_past_target` (never
+answered and already older than its target as of the report, `as_of`)
+or `waiting_within_target` — and in exactly one close bucket —
+`closed_in_time`, `closed_late`, `open_past_target`,
+`open_within_target` — so each row adds up to its `alerts`.
+`respond_compliance_pct` is answered in time / (answered + still
+waiting past the target): an alert that already missed its target
+counts against compliance before anyone touches it, and the ones still
+within their target are pending, not counted. The same goes for
+`close_compliance_pct`. With nothing measured both are `null`, never a
+0 or a 100 that nothing supports. `not_measured` counts the window's
+informational alerts, `breached` the distinct alerts that missed at
+least one target, and `overdue` lists the oldest 20 alerts past a
+target right now (`overdue_total` counts all of them) with the target
+they are past (`respond` while never answered, `close` otherwise), when
+it fell due and by how much. The CSV keeps its four day columns and
+appends the SLA rows in `sla_` columns of their own.
+
+**The headline in the executive report.** `GET /api/reports/executive`
+condenses the same measurement into `sla`: the targets, how many alerts
+were measured, the overall respond and close compliance, `breached`
+(distinct alerts that missed a target) and `overdue_now`, next to
+`critical_high` (critical plus high alerts of the window). Its CSV
+appends these metrics, the coverage and the previous period after the
+original rows, whose positions never move.
+
+Two limits are stated, not hidden: the measurement rests on the
+lifecycle file (`-lifecycle`), so a memory-only lifecycle forgets every
+answer at restart, and an alert acknowledged and closed under an engine
+older than the response pair counts its close as its first response.
+
+### Scheduled reports (REP-2)
+
+`-report-schedule` writes the executive report on its own, at a local
+time of day or of the week:
+
+```bash
+sf-engine -report-schedule daily@07:30            # every day at 07:30, over the last 24 h
+sf-engine -report-schedule weekly@mon@08:00 \
+          -report-dir /srv/soc/reports            # Mondays at 08:00, over the last 7 days
+```
+
+Each run builds exactly what `GET /api/reports/executive` would serve
+for the day or week that ends at the due time — the SLA headline, the
+coverage and the previous period included — and writes two files into
+`-report-dir` (default `data/reports`, created `0700`), named after the
+due time in local time: `executive-YYYYMMDD-HHMM.md`, a document for
+people in the console's language, and `executive-YYYYMMDD-HHMM.json`,
+the report itself. Both are written atomically with mode `0600`, and an
+existing file is never overwritten. Rule names and other text that
+comes from events go through the same spreadsheet formula escaping as
+the CSV exports, plus a Markdown escape.
+
+Every run, failed ones included, appends one line to
+`<dir>/reports-audit.jsonl`:
+
+```json
+{"ts":"2026-12-17T06:30:01Z","kind":"executive","due":"2026-12-17T06:30:00Z",
+ "window":{"preset":"24h","from":"2026-12-16T06:30:00Z","until":"2026-12-17T06:30:00Z"},
+ "trigger":"schedule",
+ "files":[{"name":"executive-20261217-0730.md","sha256":"…","bytes":2154},
+          {"name":"executive-20261217-0730.json","sha256":"…","bytes":4810}],
+ "notified":[{"name":"soc-slack","type":"slack","ok":true}]}
+```
+
+With `-notify` channels configured, a run that wrote its files sends
+every channel a short plain-text summary — period, alerts and critical
+plus high against the previous period, the SLA headline and the
+coverage — with the link `<console_url>/informes?vista=ejecutivo` when
+the notify file sets `console_url`. The summary is not an alert: it
+reaches every channel whatever its `min_severity`, does not move the
+alert counters, and its per-channel outcome is what the audit line's
+`notified` records. A run whose report could not be built or written
+announces nothing and records the `error`.
+
+The schedule follows the engine's local clock, daylight saving
+included. Runs missed while the engine was down are not made up: the
+startup log prints the next due time, and a due time found more than
+ten minutes in the past after a suspension is logged as missed and
+skipped. The schedule needs the API (`-api 0` with a schedule stops
+the engine): the report reads the alert data the API holds.
+
+`GET /api/reports/scheduled` lists the schedule, its `next_run` and the
+files the scheduler wrote, newest first, each with its size, its
+sha256 computed from the bytes on disk and `intact: false` if those no
+longer match the hash the audit line recorded.
+`GET /api/reports/scheduled/{name}` downloads one, as an attachment,
+with the sha256 in `X-SF-SHA256`. Only names the audit log records are
+served, a name never leads out of the directory (anything else is a
+`404`), and an altered file answers `409` instead of being passed off
+as the report. With the schedule off the files of earlier runs stay
+available; with none, both routes answer `501`. A scheduled report
+covers the whole engine, so an account limited to host groups gets
+`403`. Old reports are not purged: remove them by hand when the
+directory grows.
 
 ### Console accounts, roles and audit
 
@@ -1182,6 +1357,13 @@ Replay behavior and guardrails:
 - the synthetic host gets a per-run suffix so repeated replays stay
   clear of the engine's 60 s alert dedup (`-host-suffix none` keeps the
   exact YAML host for single replays);
+- every run also adds its own suffix to the event ids (printed in the
+  report header), so replaying into an engine with `-store` stores the
+  new evidence instead of refusing it as an id the store already holds;
+- events whose YAML declares no `timestamp` are stamped when their
+  scenario is sent, keeping the order and spacing the loader gives
+  them (10 ms apart; `-interval` only paces the sending); a declared
+  `timestamp` is sent as written;
 - the report prints one line per scenario and exits non-zero when any
   expectation does not fire (`[FALTA]`), a silent rule fires
   (`[RUIDO]`, a false positive; scenarios with silent rules are watched
@@ -1482,7 +1664,7 @@ Running alongside triage, the engine keeps a per-host risk score: every alert ad
 
 The engine also ships a behavioral detector that no single-event rule can express: beaconing. For every (profile, host, destination) triple it keeps the last 64 connection timestamps inside the profile's sliding window and measures the regularity of the inter-arrival intervals with the coefficient of variation (stddev/mean): implants sleep on a schedule, human browsing does not. When at least `min_count` connections show a CV at or under `max_jitter` with a mean interval of at least `min_interval`, exactly one alert fires — naming the destination, the observed cadence and the measured jitter, so an analyst can reproduce the verdict by hand.
 
-**Time model (beaconing, thresholds and kill chains).** Every time-window detector runs on the event's own timestamp, not on its arrival: an offline import of a day of Zeek, firewall or honeypot logs reaches the engine in seconds, and a batching sensor delivers a minute of activity at once — on arrival time the first looked like one huge burst and the second hid a beacon's cadence. Timestamps more than 5 minutes ahead of the engine clock are clamped to it. Late events are placed where they belong (beacon rings stay ordered; a threshold window counts events that are less than one window late); an event more than one window behind its key is treated as a discontinuity (clock stepped back, another capture) and restarts that key. The engine clock only decides which state is dead weight and stamps when the alert was raised.
+**Time model (beaconing, thresholds and kill chains).** Every time-window detector runs on the event's own timestamp, not on its arrival: an offline import of a day of Zeek, firewall or honeypot logs reaches the engine in seconds, and a batching sensor delivers a minute of activity at once — on arrival time the first looked like one huge burst and the second hid a beacon's cadence. Timestamps more than 5 minutes ahead of the engine clock are clamped to it. Late events are placed where they belong (beacon rings stay ordered; a threshold window counts events that are less than one window late); an event more than one window behind its key is treated as a discontinuity (clock stepped back, another capture) and restarts that key. The engine clock only decides which state is dead weight and stamps when the alert was raised. Every alert therefore carries two times: `timestamp`, when the engine raised it on its own clock, and `event_time`, when the triggering event (the one `event_id` names) happened according to the host's clock, kept exactly as reported, even when it lies ahead of the engine — the clamp above only protects the detector windows. Rule hits, kill chains (the event that completed the chain), thresholds (the event that crossed the count), beacons (the connection that completed the cadence), intel matches and baseline novelties all fill it; a silent sensor has no triggering event and leaves it out. The two can differ by the transport delay, a late backlog or clock skew, so a host's timeline is ordered by `event_time`.
 
 Profiles live in `beacons.yaml` (committed and loaded by default; `-beacons ""` turns the detector off; a file that exists but does not parse is FATAL at startup — the same fail-loud standard as suppressions). DNS query events (`protocol: dns`) never take part — applications re-resolve names on a timer (record TTLs, connectivity checks), which reads as a perfect cadence; the connection that follows a lookup carries the domain and is what counts — and neither do loopback, link-local or multicast destinations (local plumbing such as a router answering DNS on `fe80::`), nor the Windows DNS Client service (`svchost.exe`) talking to the configured resolver on port 53 or 853, which it does at a steady pace for every process on the host (DNS tunnels show in the query events; any other process talking to port 53 is still tracked). Each profile can list `exclude_domains`: services whose keep-alives are regular by design. An entry covers the domain and its subdomains (`whatsapp.com` covers `web.whatsapp.com`, never `evilwhatsapp.com`), connections known only by IP are never excluded, and a bare TLD is refused. The shipped profiles exclude WhatsApp (`whatsapp.com`, `whatsapp.net`), whose app keeps its connection alive every ~60 s. The shipped pack has three profiles. `bcn-periodic-web` and `bcn-periodic-fast` only see cadences of up to about 80 s (12 connections in 15 minutes, 20 in 5); `bcn-periodic-slow` (medium severity) covers implants that sleep for minutes: 8 connections inside a 4-hour window to one web port (80, 443, 8080, 8443), mean interval from 75 s to about 34 minutes, jitter up to CV 0.25, silent for 24 h per destination after firing. Software that polls on a fixed timer (updaters, sync clients, telemetry) fits the same shape: list those services in the profile's `exclude_domains` or suppress profile+host. A sample more than one window older than the newest one of its destination is ignored (it restarts the series only when that destination has also been quiet for a whole window), and two connections with the same timestamp count once. The web profile is deliberately conservative: it needs 12 regular connections inside a 15-minute window with a mean interval of at least 2 s — CDNs, load balancers and NTP pools are regular too, but at sub-second cadences the `min_interval` floor keeps that chatter out by construction. Detections honor the rest of the pipeline for free: profile+host suppressions, triage lifecycle, store, webhook and console, because a beacon alert is just another alert (its `rule_id` is the profile's id). The tracker's state is bounded (8192 keys, weakest-evicted-first — a flood of one-connection fake destinations can only evict other flood entries, never wash out evidence that is building), and re-fires are throttled per key by the profile's `cooldown`. `/api/stats` exposes the live signal (`beacons_tracked` / `beacons_cap` / `beacons_fired`) and `/metrics` the same families as `sf_beacon_keys_tracked` / `sf_beacon_cap` / `sf_beacons_fired_total`. The console header summarizes every behavioral detector in one **detectores** chip (correlator, beaconing, thresholds, threat intel and process baseline, each row hidden while its detector is off): it turns red the moment a tracker reaches its cap (new destinations or hosts silently stop being tracked, which is detection loss on a flooded feed) and amber when the intel lists matched; the drop-down shows each detector's numbers (`beacons_tracked` / `beacons_cap`, `threshold_rules` / `threshold_keys` / `threshold_fired`, ...).
 
@@ -1935,9 +2117,12 @@ path (no subcommand) and on `engine run`.
 | `-suppressions file` | `./suppressions.yaml` | operator allowlist YAML silencing rule/host pairs (expirations supported); empty disables |
 | `-lifecycle file` | `./alert-lifecycle.json` | JSON file persisting alert triage status (acknowledged/closed + notes); empty keeps statuses in memory only — see [Alert triage](#alert-triage-lifecycle) |
 | `-incidents file` | `./incidents.json` | JSON file persisting incidents (cases grouping alerts, with status, owner and timeline); empty keeps them in memory only — see [Incidents](#incidents-cases) |
+| `-report-schedule spec` | `off` | write the executive report on a schedule: `off`, `daily@HH:MM` or `weekly@DAY@HH:MM` (24-hour local time, `DAY` one of `mon`…`sun`); each run covers the last day or week; anything else stops the engine, and so does a schedule with `-report-dir ""` or `-api 0` — see [Scheduled reports](#scheduled-reports-rep-2) |
+| `-report-dir path` | `data/reports` | directory of the scheduled reports and their audit log (created `0700` on the first run; the default falls back to `<engine dir>/../data/reports` when only that one exists) |
+| `-sla file` | empty | YAML file with the triage service levels per severity (`sla.example.yaml` spells out the defaults: critical 15m/4h, high 1h/24h, medium 4h/72h, low 24h/168h; info is not measured); a malformed or missing file stops the engine — see [SLA targets and compliance](#sla-targets-and-compliance) |
 | `-store path` | empty | SQLite file persisting events and alerts beyond the in-memory rings (e.g. `./sf-store.db`); empty disables — see [Persistent storage](#persistent-storage-sqlite-opt-in) |
 | `-store-retention dur` | `72h` | delete stored events/alerts older than this on a 5-minute ticker; `0` keeps everything |
-| `-forensic` | `true` | freeze evidence bundles (alert + 5-minute host timeline, measured back from the triggering event's own timestamp so a skewed endpoint clock or an imported backlog still yields its context) for high/critical alerts; `-forensic=false` disables capture and the API answers `501` |
+| `-forensic` | `true` | freeze evidence bundles (alert + 5-minute host timeline, measured back from the triggering event's own timestamp so a skewed endpoint clock or an imported backlog still yields its context) for high/critical alerts; the timeline is ordered by the events' own times (equal times keep their arrival order) and the bundle states the trigger's time as `trigger_time` next to the engine's `captured_at`; `-forensic=false` disables capture and the API answers `501` |
 | `-forensic-dir path` | `./forensics` of the working directory, or `<engine dir>/../forensics` when only that one exists | where evidence bundles are written (atomic per bundle, capped at 256 files) |
 | `-pidfile path` | empty | write the process PID at startup and remove it on shutdown (lets `sf-console -Stop` stop an engine it did not start) |
 | `-i`, `--interactive` | off | interactive TUI: live stats and alert feed in the terminal (degrades to the classic flat run when stdout is not a TTY) |

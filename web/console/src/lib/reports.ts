@@ -6,9 +6,7 @@
 // escaping; the console never re-serializes report data).
 
 import { engineCall, type EngineResult } from './engine-writes'
-import { downloadText } from './chart-export'
-import { engineApiBase } from './engine-client'
-import { engineStatus } from './engine-unarmed'
+import { ExportError, saveEngineExport } from './save-export'
 
 export type ReportKind = 'executive' | 'incident' | 'fleet' | 'soc'
 
@@ -25,6 +23,33 @@ export type ReportCatalog = { reports: ReportCatalogEntry[] }
 
 export type ReportWindow = { preset: string; from: string; until: string }
 
+/** What the engine vouches for: since when every record of the window is
+ * still held (retention prunes the store), and whether the triage history
+ * behind the handling times is whole. Engines before it send none. */
+export type ReportCoverage = {
+  source: 'store' | 'ring'
+  oldest_record?: string
+  data_from?: string
+  complete: boolean
+  reason?: string
+  /** no_records | data_starts_later */
+  cause?: string
+  triage_complete?: boolean
+  triage_reason?: string
+  /** triage_memory_only | triage_capped */
+  triage_cause?: string
+}
+
+/** The window just before, only when the data reaches that far back. */
+export type ReportPrevious<F> = {
+  available: boolean
+  reason?: string
+  /** no_records | data_starts_later | current_truncated | previous_truncated | not_read | triage_memory_only | triage_capped */
+  cause?: string
+  window: ReportWindow
+  figures?: F
+}
+
 /** Envelope every report carries so the console can say where the numbers
  * came from and whether the window is really covered. */
 export type ReportEnvelope = {
@@ -34,6 +59,72 @@ export type ReportEnvelope = {
   source?: 'store' | 'ring'
   truncated?: boolean
   oldest_record?: string
+  coverage?: ReportCoverage
+}
+
+/** The triage targets per severity (engine -sla, or its defaults). */
+export type SlaTarget = { severity: string; respond: string; close: string; respond_seconds: number; close_seconds: number }
+
+/** One severity's (or all four's, severity "all") outcome against its targets. */
+export type SlaRow = {
+  severity: string
+  alerts: number
+  responded_in_time: number
+  responded_late: number
+  waiting_past_target: number
+  waiting_within_target: number
+  respond_compliance_pct: number | null
+  closed_in_time: number
+  closed_late: number
+  open_past_target: number
+  open_within_target: number
+  close_compliance_pct: number | null
+}
+
+export type SlaOverdue = {
+  id: string
+  rule_id: string
+  rule_name: string
+  host: string
+  severity: string
+  status: string
+  detected_at: string
+  /** respond | close */
+  target: string
+  due_at: string
+  over_seconds: number
+}
+
+export type SlaSection = {
+  /** default | file */
+  source: string
+  targets: SlaTarget[]
+  as_of: string
+  not_measured: number
+  by_severity: SlaRow[]
+  overall: SlaRow
+  breached: number
+  overdue_total: number
+  overdue: SlaOverdue[]
+}
+
+export type ExecutiveSla = {
+  source: string
+  targets: SlaTarget[]
+  measured: number
+  respond_compliance_pct: number | null
+  close_compliance_pct: number | null
+  breached: number
+  overdue_now: number
+}
+
+export type ExecutiveFigures = {
+  alerts_total: number
+  critical_high: number
+  hosts_affected: number
+  respond_compliance_pct: number | null
+  close_compliance_pct: number | null
+  breached: number
 }
 
 export type ReportRuleCount = { rule_id: string; rule_name: string; count: number }
@@ -48,6 +139,10 @@ export type ExecutiveReport = ReportEnvelope & {
   top_rules: ReportRuleCount[]
   incidents: { opened_in_window: number; closed_in_window: number; open: number; persistent: boolean }
   fleet: { enabled: boolean; total: number; online: number; silent: number; idle: number }
+  /** absent from engines before the service levels */
+  critical_high?: number
+  sla?: ExecutiveSla
+  previous?: ReportPrevious<ExecutiveFigures>
 }
 
 export type FleetCoverageReport = ReportEnvelope & {
@@ -81,6 +176,9 @@ export type SocActivityReport = ReportEnvelope & {
   time_to_close?: SocTiming
   days: { day: string; created: number; acknowledged: number; closed: number }[]
   by_operator: Record<string, number>
+  /** absent from engines before the service levels */
+  sla?: SlaSection
+  previous?: ReportPrevious<{ created: number; time_to_ack: SocTiming; time_to_close: SocTiming; sla: SlaRow; breached: number }>
 }
 
 export type IncidentReport = ReportEnvelope & {
@@ -117,6 +215,35 @@ export type IncidentReport = ReportEnvelope & {
 
 export type ReportData = ExecutiveReport | FleetCoverageReport | SocActivityReport | IncidentReport
 
+/** One executive report the engine wrote on its schedule (-report-schedule). */
+export type ScheduledReportFile = {
+  name: string
+  kind: string
+  created: string
+  bytes: number
+  sha256: string
+  /** false when the bytes no longer match the hash recorded when the file was written (the engine refuses to serve it) */
+  intact: boolean
+}
+
+export type ScheduledReports = {
+  /** off | daily@HH:MM | weekly@day@HH:MM */
+  schedule: string
+  next_run?: string
+  dir_configured: boolean
+  files: ScheduledReportFile[]
+  truncated: boolean
+}
+
+export function fetchScheduledReports(): Promise<EngineResult<ScheduledReports>> {
+  return engineCall<ScheduledReports>('GET', '/api/reports/scheduled')
+}
+
+/** The engine path of one scheduled report, for its download. */
+export function scheduledReportPath(name: string): string {
+  return `/api/reports/scheduled/${encodeURIComponent(name)}`
+}
+
 export const INCIDENT_ID_RE = /^[0-9a-f]{16}$/
 
 export function fetchReportCatalog(): Promise<EngineResult<ReportCatalog>> {
@@ -140,25 +267,16 @@ export function reportPath(query: ReportQuery, format: 'json' | 'csv' = 'json'):
   return `/api/reports/${encodeURIComponent(query.kind)}${qs ? `?${qs}` : ''}`
 }
 
-/** Download one report keeping the engine's bytes: CSV arrives as the
- * engine's text/csv (its escaping) and JSON as pretty text. The anchor
- * wiring is the shared downloadText helper; this wrapper only owns the
- * fetch and turns every failure into a sentence. */
+/** Download one report with the engine's exact bytes, JSON or CSV,
+ * through the engine proxy like every other engine read: the console
+ * hashes the file on its way and records the export (lib/custody.ts).
+ * Every failure comes back as a sentence. */
 export async function downloadReport(query: ReportQuery, format: 'json' | 'csv'): Promise<{ ok: true; filename: string } | { ok: false; error: string }> {
   try {
-    // through the engine proxy, like every other engine read (reportPath is
-    // the engine-side path; alone it reached no route of the console)
-    const res = await fetch(engineApiBase() + reportPath(query, format), { cache: 'no-store', signal: AbortSignal.timeout(15000) })
-    const status = engineStatus(res)
-    if (!res.ok || status !== res.status) {
-      const text = await res.text().catch(() => '')
-      return { ok: false, error: `HTTP ${status}${text ? `: ${text.trim().slice(0, 200)}` : ''}` }
-    }
-    const body = format === 'json' ? JSON.stringify(await res.json(), null, 2) : await res.text()
-    const filename = `${query.kind}-${downloadStamp()}.${format}`
-    downloadText(body, filename, format === 'json' ? 'application/json' : 'text/csv')
-    return { ok: true, filename }
+    const receipt = await saveEngineExport({ kind: 'report', path: reportPath(query, format), file: `${query.kind}-${downloadStamp()}.${format}` })
+    return { ok: true, filename: receipt.file }
   } catch (err) {
+    if (err instanceof ExportError) return { ok: false, error: `HTTP ${err.status}${err.body ? `: ${err.body.trim().slice(0, 200)}` : ''}` }
     return { ok: false, error: err instanceof Error ? err.message : 'error de red' }
   }
 }

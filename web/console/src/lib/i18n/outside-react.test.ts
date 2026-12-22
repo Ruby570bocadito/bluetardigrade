@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test'
 import { alertHistoryError } from '../alert-search'
-import { formatTime, localeOf } from '../console-types'
+import { formatTime, formatWhen, localeOf, sameDay } from '../console-types'
 import { listIncidents } from '../engine-writes'
 import { DICTS, LANG_STORAGE_KEY, activeDict } from './index'
 
@@ -77,5 +77,18 @@ describe('language outside React', () => {
     const iso = '2026-11-12T15:04:05Z'
     expect(formatTime(iso, 'en')).toBe(new Date(iso).toLocaleTimeString(localeOf('en'), { hour12: false }))
     expect(formatTime(iso, 'es')).toBe(new Date(iso).toLocaleTimeString(localeOf('es'), { hour12: false }))
+  })
+
+  test('a moment in a list carries its day, and its year only when it is not this year', () => {
+    const now = new Date('2026-12-17T12:00:00Z')
+    const iso = '2026-12-16T18:15:32Z'
+    const day = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false } as const
+    expect(formatWhen(iso, 'es', now)).toBe(new Date(iso).toLocaleString(localeOf('es'), day))
+    expect(formatWhen(iso, 'en', now)).toBe(new Date(iso).toLocaleString(localeOf('en'), day))
+    expect(formatWhen(iso, 'en', now)).not.toContain('2026')
+    expect(formatWhen('2025-12-16T18:15:32Z', 'en', now)).toContain('2025')
+    expect(formatWhen('not a time', 'es', now)).toBe('not a time')
+    expect(sameDay('2026-12-16T12:00:00Z', '2026-12-16T13:00:00Z')).toBe(true)
+    expect(sameDay('2026-12-16T12:00:00Z', '2026-12-18T12:00:00Z')).toBe(false)
   })
 })

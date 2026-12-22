@@ -15,6 +15,8 @@ const silentSensorRuleID = "fleet-sensor-silent"
 // silentSensorAlert describes a sensor that promised heartbeats and
 // stopped sending them: the machine is off or offline, or someone
 // stopped the telemetry on purpose (ATT&CK T1562.001, impair defenses).
+// Silence has no triggering event, so the alert carries no event_time:
+// the last heartbeat is named in the summary instead.
 func silentSensorAlert(h fleet.Host, now time.Time) alert.Alert {
 	last := h.LastSeen
 	kind := "sensor"

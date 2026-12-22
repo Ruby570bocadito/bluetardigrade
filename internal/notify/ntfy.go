@@ -69,23 +69,43 @@ func ntfyTags(sev string) []string {
 	}
 }
 
+// ntfyPublish is the JSON body ntfy's publishing endpoint reads.
+type ntfyPublish struct {
+	Topic    string   `json:"topic"`
+	Title    string   `json:"title"`
+	Message  string   `json:"message"`
+	Priority int      `json:"priority"`
+	Tags     []string `json:"tags"`
+	Click    string   `json:"click,omitempty"`
+}
+
 // Deliver publishes one message.
 func (n *Ntfy) Deliver(ctx context.Context, a alert.Alert) error {
-	msg := struct {
-		Topic    string   `json:"topic"`
-		Title    string   `json:"title"`
-		Message  string   `json:"message"`
-		Priority int      `json:"priority"`
-		Tags     []string `json:"tags"`
-		Click    string   `json:"click,omitempty"`
-	}{
+	return n.publish(ctx, ntfyPublish{
 		Topic:    n.topic,
 		Title:    truncate(oneLine(fmt.Sprintf("[%s] %s @ %s", strings.ToUpper(a.Severity), a.RuleName, a.Host)), maxSubjectRunes),
 		Message:  truncate(renderText(a), maxChatRunes),
 		Priority: ntfyPriority(a.Severity),
 		Tags:     ntfyTags(a.Severity),
 		Click:    alertLink(n.consoleURL, a),
-	}
+	})
+}
+
+// DeliverMessage publishes a Message at the default priority (it is
+// news, not an alarm): the title, the text, and the link as the tap
+// action.
+func (n *Ntfy) DeliverMessage(ctx context.Context, m Message) error {
+	return n.publish(ctx, ntfyPublish{
+		Topic:    n.topic,
+		Title:    truncate(oneLine(m.Title), maxSubjectRunes),
+		Message:  truncate(strings.TrimSpace(m.Text), maxChatRunes),
+		Priority: 3,
+		Tags:     []string{"bar_chart"},
+		Click:    m.Link,
+	})
+}
+
+func (n *Ntfy) publish(ctx context.Context, msg ntfyPublish) error {
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return err

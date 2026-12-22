@@ -10,6 +10,7 @@ import (
 	"github.com/Ruby570bocadito/bluetardigrade/internal/lifecycle"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/notify"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/rules"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/sla"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/store"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/suppress"
 )
@@ -228,4 +229,19 @@ func (h *Hub) SetLifecycle(s *lifecycle.Store) {
 	h.mu.Lock()
 	h.lifecycle = s
 	h.mu.Unlock()
+}
+
+// SetSLA sets the triage service levels the reports measure against.
+// Never set, the hub measures against sla.Default().
+func (h *Hub) SetSLA(p sla.Policy) {
+	h.mu.Lock()
+	h.sla = p
+	h.mu.Unlock()
+}
+
+// slaPolicy returns the service levels in use.
+func (h *Hub) slaPolicy() sla.Policy {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.sla
 }

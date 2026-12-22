@@ -10,8 +10,10 @@ package main
 
 import (
 	"bufio"
+	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -207,8 +209,12 @@ func runScenariosReplay(out io.Writer, o replayOptions) error {
 	if suffix == "" {
 		suffix = "-" + strconv.FormatInt(time.Now().Unix(), 10)
 	}
+	// Event ids are fixed per scenario, and an engine with -store keeps
+	// the first copy of an id for good: a second replay's evidence was
+	// refused as an id conflict. Every run sends its own ids.
+	idSuffix := "-" + replayRunID()
 	failures := 0
-	fmt.Fprintf(out, "REPLAY de %d escenario(s) contra %s (API %s)\n\n", len(selected), o.ingest, o.api)
+	fmt.Fprintf(out, "REPLAY de %d escenario(s) contra %s (API %s; ids de evento con el sufijo %s)\n\n", len(selected), o.ingest, o.api, idSuffix)
 	for _, sc := range selected {
 		if missing := cat.MissingExpectations(sc); len(missing) > 0 {
 			failures++
@@ -222,7 +228,7 @@ func runScenariosReplay(out io.Writer, o replayOptions) error {
 		}
 		hosts := scenarioHosts(sc, runSuffix)
 		host := strings.Join(hosts, ", ")
-		sent, err := streamScenario(sc, runSuffix, o)
+		sent, err := streamScenario(sc, runSuffix, idSuffix, o)
 		if err != nil {
 			failures++
 			fmt.Fprintf(out, "[ERROR] %s (%s): %v\n", sc.ID, sc.Name, err)
@@ -368,7 +374,7 @@ func scenarioHosts(sc *scenario.Scenario, suffix string) []string {
 // streamScenario dials the ingest (plain TCP or TLS), performs the
 // AUTH handshake when a token is configured and writes the scenario
 // events as NDJSON lines. It returns the number of events sent.
-func streamScenario(sc *scenario.Scenario, suffix string, o replayOptions) (int, error) {
+func streamScenario(sc *scenario.Scenario, suffix, idSuffix string, o replayOptions) (int, error) {
 	conn, err := dialIngest(o)
 	if err != nil {
 		return 0, fmt.Errorf("conectar a %s: %w", o.ingest, err)
@@ -377,13 +383,20 @@ func streamScenario(sc *scenario.Scenario, suffix string, o replayOptions) (int,
 	if err := authenticate(conn, o.token); err != nil {
 		return 0, err
 	}
+	// The library was loaded once, before the first scenario: events
+	// without a declared timestamp are restamped from the moment this
+	// scenario goes out, keeping the spacing the loader gave them, so a
+	// later scenario is never stamped older than when it is sent.
+	start := time.Now().UTC()
 	sent := 0
 	for _, sev := range sc.Events {
-		// scenario.Event wraps a *model.Event: suffix a copy so the
-		// loaded library keeps its hosts. The per-run suffix keeps
-		// repeated replays clear of the engine's 60 s alert dedup.
-		ev := *sev.Event
+		// ReplayAt returns a copy, so the loaded library keeps its
+		// times, hosts and ids. The per-run host suffix keeps repeated
+		// replays clear of the engine's 60 s alert dedup; the per-run id
+		// suffix keeps them clear of the ids an engine already stored.
+		ev := sev.ReplayAt(start)
 		ev.Host += suffix
+		ev.ID += idSuffix
 		line, err := ev.Encode()
 		if err != nil {
 			return sent, fmt.Errorf("codificar evento %s: %w", ev.ID, err)
@@ -397,6 +410,16 @@ func streamScenario(sc *scenario.Scenario, suffix string, o replayOptions) (int,
 		}
 	}
 	return sent, nil
+}
+
+// replayRunID tags one replay run: 8 random hex characters, or the
+// clock in base 36 should the entropy source fail.
+func replayRunID() string {
+	var b [4]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return strconv.FormatInt(time.Now().UnixNano(), 36)
+	}
+	return hex.EncodeToString(b[:])
 }
 
 // dialIngest opens the ingest connection: plain TCP by default, TLS

@@ -123,7 +123,7 @@ export function Library({ onOpen, onNotice }: { onOpen: (alertId: string) => voi
                     title={f === 'md' ? t.anExportMd : t.anExportJson}
                     onClick={() => {
                       const file = buildReportExport(r, f, lang)
-                      download(file.filename, file.mime, file.contents)
+                      download(file.filename, file.mime, file.contents, 'write-up')
                     }}
                   >
                     <DownloadSimple aria-hidden="true" />

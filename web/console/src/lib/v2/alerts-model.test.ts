@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { SfAlert } from '@/lib/console-types'
 import {
-  DEFAULT_LENS, boardColumns, bulkChanges, focusStart, groupByHost, isFiltering, matchesQuery, otherTags, queueAlerts,
+  DEFAULT_LENS, alertMoment, boardColumns, bulkChanges, eventLag, focusStart, groupByHost, groupRepeats, isFiltering, matchesQuery, otherTags, queueAlerts, queueGroupingFromParam,
   queueViewFromParam, setSearchParam, severityChips, statusOf, techniqueIds, timelineDots, v2AlertLink, linkedAlertQuery, withLifecycle, suppressionPairs,
   alertsCsv, alertsJsonl, exportStamp,
 } from './alerts-model'
@@ -163,6 +163,56 @@ describe('views of the queue', () => {
       ['WS-020', ['c'], 'high'],
     ])
     expect(groups[0].counts).toEqual({ critical: 1, high: 0, medium: 0, low: 1, info: 0 })
+  })
+
+  test('folds repeats: same rule, host and technique, never more than the gap apart', () => {
+    const lsass = { rule_id: 'lsass', rule_name: 'Volcado de LSASS', host: 'WS-014', tags: ['attack.t1003.001'], severity: 'critical' as const }
+    const list = [
+      alert({ ...lsass, id: 'l3', timestamp: '2026-11-16T10:50:00Z' }),
+      alert({ id: 'other', host: 'WS-014', rule_id: 'r9', timestamp: '2026-11-16T10:45:00Z' }),
+      alert({ ...lsass, id: 'l2', timestamp: '2026-11-16T10:20:00Z', status: 'closed' }),
+      alert({ ...lsass, id: 'l1', timestamp: '2026-11-16T10:00:00Z' }),
+      // same rule on another host, and the same host after more than an hour of quiet
+      alert({ ...lsass, id: 'x1', host: 'WS-020', timestamp: '2026-11-16T09:59:00Z' }),
+      alert({ ...lsass, id: 'l0', timestamp: '2026-11-16T08:30:00Z' }),
+    ]
+    const groups = groupRepeats(list)
+    expect(groups.map((g) => g.alerts.map((a) => a.id))).toEqual([['l3', 'l2', 'l1'], ['other'], ['x1'], ['l0']])
+    const burst = groups[0]
+    expect([burst.first, burst.last, burst.open, burst.worst]).toEqual(['2026-11-16T10:00:00Z', '2026-11-16T10:50:00Z', 2, 'critical'])
+    // the key stays while the burst grows: it names what repeats and its oldest alert
+    const grown = groupRepeats([alert({ ...lsass, id: 'l4', timestamp: '2026-11-16T11:10:00Z' }), ...list])
+    expect(grown[0].alerts.map((a) => a.id)).toEqual(['l4', 'l3', 'l2', 'l1'])
+    expect(grown[0].key).toBe(burst.key)
+  })
+
+  test('a different technique or an unreadable time keeps alerts apart', () => {
+    const base = { rule_id: 'r1', host: 'PC-01' }
+    const groups = groupRepeats([
+      alert({ ...base, id: 'a', tags: ['attack.t1059.001'], timestamp: '2026-11-16T10:05:00Z' }),
+      alert({ ...base, id: 'b', tags: ['attack.t1059.003'], timestamp: '2026-11-16T10:04:00Z' }),
+      alert({ ...base, id: 'c', tags: ['attack.t1059.003'], timestamp: 'not a time' }),
+      alert({ ...base, id: 'd', tags: ['attack.t1059.003'], timestamp: 'not a time' }),
+      alert({ ...base, id: 'e', tags: ['ATTACK.T1059.003'], host: 'pc-01', timestamp: '2026-11-16T10:03:00Z' }),
+    ])
+    expect(groups.map((g) => g.alerts.map((a) => a.id))).toEqual([['a'], ['b', 'e'], ['c'], ['d']])
+  })
+
+  test('an alert sits on its event time next to the events, and knows its delay', () => {
+    const late = alert({ timestamp: '2026-11-16T10:00:05Z', event_time: '2026-11-16T10:00:00Z' })
+    expect(alertMoment(late)).toBe('2026-11-16T10:00:00Z')
+    expect(eventLag(late)).toBe(5000)
+    // the host clock ahead of the engine
+    expect(eventLag(alert({ timestamp: '2026-11-16T10:00:00Z', event_time: '2026-11-16T10:03:00Z' }))).toBe(-180_000)
+    // an engine that does not send it, or an unreadable one
+    expect(alertMoment(alert({}))).toBe('2026-11-16T10:00:00Z')
+    expect(eventLag(alert({}))).toBeNull()
+    expect(alertMoment(alert({ event_time: 'later' }))).toBe('2026-11-16T10:00:00Z')
+    expect(eventLag(alert({ event_time: 'later' }))).toBeNull()
+  })
+
+  test('the grouping comes from the URL, off unless named', () => {
+    expect([null, '', 'equipo', 'repetidas', 'host'].map(queueGroupingFromParam)).toEqual(['ninguno', 'ninguno', 'equipo', 'repetidas', 'ninguno'])
   })
 
   test('the board has one column per state', () => {

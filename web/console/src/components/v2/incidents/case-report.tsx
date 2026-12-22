@@ -1,31 +1,35 @@
 'use client'
 
 // The case report: a preview of what the exported report says (summary,
-// chronology, ATT&CK techniques, hosts, alerts, response plan), its
-// sections laid out one after another, and the two exports of the
-// classic console: Markdown for a ticket or a wiki, and a printable page
-// to save as PDF. Both are built in the browser from the same data.
+// chronology, ATT&CK techniques, hosts, alerts, forensic evidence,
+// response plan), its sections laid out one after another, and the two
+// exports: Markdown for a ticket or a wiki, and a printable page to save
+// as PDF. Both are built in the browser from the same data: the case
+// alerts in the live window plus the ones found in the engine history,
+// the notes, the graph, and the forensic bundles of the high and critical
+// alerts with the SHA-256 of each (read when asked, and always before an
+// export). Each download is hashed and recorded (lib/save-export.ts).
 import { useState } from 'react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useEngine } from '@/components/providers/engine-provider'
 import { formatDateTime } from '@/lib/console-types'
 import type { Incident } from '@/lib/engine-writes'
 import { buildEntityGraph } from '@/lib/entity-graph'
-import { buildIncidentHtml, buildIncidentMarkdown, reportFilename, techniques } from '@/lib/incident-report'
+import {
+  buildIncidentHtml, buildIncidentMarkdown, evidenceCandidates, reportEvidence, reportFilename, techniques, type ReportForensics,
+} from '@/lib/incident-report'
+import { readForensicBundle } from '@/lib/forensic'
+import { shortHash } from '@/lib/custody'
+import { useConsoleUser } from '@/components/providers/user-session'
+import { useCaseHistory } from './use-case-history'
 import { playbookTemplate, progressOf } from '@/lib/incident-playbook'
 import { caseAlerts, caseEvents } from '@/lib/v2/incidents-model'
+import { saveExport } from '@/lib/save-export'
 import { usePlan } from './case-plan'
 import { useEntryText } from './parts'
 
-function download(filename: string, contents: string, mime: string) {
-  const url = URL.createObjectURL(new Blob([contents], { type: mime }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+function download(filename: string, contents: string, mime: string, detail: string) {
+  void saveExport({ kind: 'case-report', file: filename, mime, content: contents, detail })
 }
 
 export function CaseReport({ incident }: { incident: Incident }) {
@@ -34,29 +38,73 @@ export function CaseReport({ incident }: { incident: Incident }) {
   const t = dict.v2.incidentsView
   const { alerts, events } = useEngine()
   const { plan } = usePlan(incident.id)
+  const me = useConsoleUser()
   const [done, setDone] = useState<'md' | 'html' | null>(null)
-  const list = caseAlerts(incident, alerts)
+  const [busy, setBusy] = useState(false)
+  const [forensics, setForensics] = useState<ReportForensics | null>(null)
+  const [reading, setReading] = useState(false)
+  const live = caseAlerts(incident, alerts)
+  const liveIds = new Set(live.map((a) => a.id))
+  const history = useCaseHistory(incident.alert_ids.filter((id) => !liveIds.has(id)))
+  const list = [...live, ...history.found.filter((a) => !liveIds.has(a.id))]
   const ttps = techniques(list)
+  const author = me.mode === 'users' ? me.name : me.mode === 'token' ? `${me.name} (${dict.v2.settingsView.auDeclared})` : undefined
+
+  async function readForensics(): Promise<ReportForensics> {
+    setReading(true)
+    try {
+      const { read, skipped } = evidenceCandidates(list)
+      const results = await Promise.all(read.map(async (a) => ({ alert: a, result: await readForensicBundle(a.id!) })))
+      const bundles = await Promise.all(results.flatMap((r) => (r.result.kind === 'bundle' ? [reportEvidence(r.alert, r.result.bundle, lang)] : [])))
+      const got: ReportForensics = {
+        bundles,
+        missing: results.filter((r) => r.result.kind === 'missing').length,
+        failed: results.filter((r) => r.result.kind === 'error').length,
+        skipped,
+        disabled: results.length > 0 && results.every((r) => r.result.kind === 'disabled'),
+      }
+      setForensics(got)
+      return got
+    } finally {
+      setReading(false)
+    }
+  }
   const template = plan ? playbookTemplate(plan.templateId) : undefined
   const progress = plan && template ? progressOf(plan, template) : null
   const chronology = [...incident.timeline].sort((a, b) => a.at.localeCompare(b.at)).slice(-10)
 
-  function exportAs(kind: 'md' | 'html') {
-    const input = { incident, alerts: list, graph: buildEntityGraph(list, caseEvents(incident, events)), playbook: plan ?? undefined, lang }
-    if (kind === 'md') download(reportFilename(incident, 'md', lang), buildIncidentMarkdown(input), 'text/markdown;charset=utf-8')
-    else download(reportFilename(incident, 'html', lang), buildIncidentHtml(input), 'text/html;charset=utf-8')
-    setDone(kind)
-    window.setTimeout(() => setDone((d) => (d === kind ? null : d)), 2500)
+  async function exportAs(kind: 'md' | 'html') {
+    setBusy(true)
+    try {
+      const evidence = forensics ?? (await readForensics())
+      const input = {
+        incident,
+        alerts: list,
+        gone: history.gone,
+        unchecked: history.unknown + history.looking,
+        forensics: evidence,
+        author,
+        graph: buildEntityGraph(list, caseEvents(incident, events)),
+        playbook: plan ?? undefined,
+        lang,
+      }
+      if (kind === 'md') download(reportFilename(incident, 'md', lang), buildIncidentMarkdown(input), 'text/markdown;charset=utf-8', `case=${incident.id}`)
+      else download(reportFilename(incident, 'html', lang), buildIncidentHtml(input), 'text/html;charset=utf-8', `case=${incident.id}`)
+      setDone(kind)
+      window.setTimeout(() => setDone((d) => (d === kind ? null : d)), 2500)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <div className="v2-report">
       <div className="v2-actions">
-        <button type="button" className="v2-btn v2-btn-primary" onClick={() => exportAs('md')}>
-          {done === 'md' ? `✓ ${t.downloaded}` : t.reportMd}
+        <button type="button" className="v2-btn v2-btn-primary" disabled={busy} aria-busy={busy || undefined} onClick={() => void exportAs('md')}>
+          {done === 'md' ? `✓ ${t.downloaded}` : busy ? t.preparing : t.reportMd}
         </button>
-        <button type="button" className="v2-btn" onClick={() => exportAs('html')}>
-          {done === 'html' ? `✓ ${t.downloaded}` : t.reportHtml}
+        <button type="button" className="v2-btn" disabled={busy} aria-busy={busy || undefined} onClick={() => void exportAs('html')}>
+          {done === 'html' ? `✓ ${t.downloaded}` : busy ? t.preparing : t.reportHtml}
         </button>
         <span className="v2-dim v2-small">{t.reportPrintHint}</span>
       </div>
@@ -102,8 +150,42 @@ export function CaseReport({ incident }: { incident: Incident }) {
             ))}
           </ul>
           {list.length > 6 && <p className="v2-dim v2-small">{t.moreAlerts(list.length - 6)}</p>}
+          {list.length === 0 && (
+            <p className="v2-dim v2-small">{history.looking > 0 ? t.lookingUp(history.looking) : history.gone.length > 0 ? t.orphans(history.gone.length) : '—'}</p>
+          )}
         </section>
         <section style={{ ['--i' as string]: 5 }}>
+          <h4>{t.sections.evidence}</h4>
+          {forensics ? (
+            forensics.disabled ? (
+              <p className="v2-dim">{t.evidenceOff}</p>
+            ) : forensics.bundles.length ? (
+              <ul>
+                {forensics.bundles.map((b) => (
+                  <li key={b.alertId}>
+                    {b.rule} · <span className="v2-mono">{b.host}</span> ·{' '}
+                    <span className="v2-mono v2-dim" title={b.sha256}>
+                      SHA-256 {shortHash(b.sha256)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="v2-dim">{t.evidenceNone}</p>
+            )
+          ) : (
+            <p>
+              <button type="button" className="v2-btn" disabled={reading} onClick={() => void readForensics()}>
+                {reading ? t.evidenceReading : t.evidenceRead}
+              </button>{' '}
+              <span className="v2-dim v2-small">{t.evidenceHint}</span>
+            </p>
+          )}
+          {forensics && (forensics.missing > 0 || forensics.failed > 0 || forensics.skipped > 0) && (
+            <p className="v2-dim v2-small">{t.evidenceGaps(forensics.missing, forensics.failed, forensics.skipped)}</p>
+          )}
+        </section>
+        <section style={{ ['--i' as string]: 6 }}>
           <h4>{t.sections.plan}</h4>
           <p className={progress ? undefined : 'v2-dim'}>
             {progress && template ? `${template.name} · ${t.planProgress(progress.done, progress.total)}` : t.planNone}

@@ -156,6 +156,7 @@ export function mapAlert(raw: Record<string, unknown>): SfAlert {
   return {
     id: raw.id ? String(raw.id) : undefined,
     timestamp: String(raw.timestamp ?? ''),
+    event_time: typeof raw.event_time === 'string' && raw.event_time ? raw.event_time : undefined,
     rule_id: String(raw.rule_id ?? ''),
     rule_name: String(raw.rule_name ?? ''),
     severity: severityOf(typeof raw.severity === 'string' ? raw.severity : undefined),

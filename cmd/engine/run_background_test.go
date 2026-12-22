@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -87,5 +88,59 @@ func TestWatchFleetSilenceFlushesOnShutdown(t *testing.T) {
 			t.Fatal("the baseline learned before shutdown was not saved")
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// The schedule flags are checked before anything listens: a report the
+// operator believes is scheduled must not silently never come.
+func TestReportScheduleFlags(t *testing.T) {
+	cases := []struct {
+		schedule, dir, api string
+		want               string // "" = accepted
+	}{
+		{"off", defaultReportDir, "127.0.0.1:7778", ""},
+		{"off", "", "0", ""},
+		{"daily@07:30", defaultReportDir, "127.0.0.1:7778", ""},
+		{"weekly@mon@08:00", `D:\reports`, "127.0.0.1:7778", ""},
+		{"daily@7:30", defaultReportDir, "127.0.0.1:7778", "daily@HH:MM"},
+		{"sometimes", defaultReportDir, "127.0.0.1:7778", "daily@HH:MM"},
+		{"daily@07:30", "", "127.0.0.1:7778", "needs -report-dir"},
+		{"daily@07:30", defaultReportDir, "0", "needs the local API"},
+	}
+	for _, c := range cases {
+		o := &options{reportSchedule: c.schedule, reportDir: c.dir, apiAddr: c.api}
+		spec, err := reportSchedule(o)
+		switch {
+		case c.want == "" && err != nil:
+			t.Fatalf("%+v rejected: %v", c, err)
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Fatalf("%+v: error %v, want %q", c, err, c.want)
+		case c.want == "" && spec.String() != c.schedule:
+			t.Fatalf("%+v parsed as %s", c, spec)
+		}
+	}
+}
+
+// The default directory follows the installed layout; a directory the
+// operator named is used as given, even before it exists.
+func TestReportDirOf(t *testing.T) {
+	named := filepath.Join(t.TempDir(), "not-yet")
+	if got := reportDirOf(&options{reportDir: named}); got != named {
+		t.Fatalf("named dir resolved to %q", got)
+	}
+	if got := reportDirOf(&options{reportDir: defaultReportDir}); got == "" {
+		t.Fatal("the default dir resolved to nothing")
+	}
+}
+
+// The flag defaults are the documented ones.
+func TestReportFlagDefaults(t *testing.T) {
+	o := &options{}
+	interactive := false
+	if err := newRunFlagSet("engine", o, &interactive, 0).Parse(nil); err != nil {
+		t.Fatal(err)
+	}
+	if o.reportSchedule != "off" || o.reportDir != "data/reports" || o.slaFile != "" {
+		t.Fatalf("defaults: schedule %q dir %q sla %q", o.reportSchedule, o.reportDir, o.slaFile)
 	}
 }

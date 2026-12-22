@@ -13,7 +13,7 @@ import { describe, expect, test, beforeEach, afterEach } from 'bun:test'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pbkdf2Sync } from 'node:crypto'
+import { createHash, pbkdf2Sync } from 'node:crypto'
 import { resetUsersCache } from '@/lib/users'
 
 type Captured = { url: string; init: RequestInit }
@@ -714,5 +714,106 @@ describe('engine proxy with accounts limited to host groups', () => {
     await GET(new Request(base + '/api/ad/objects/user?q=ana', { headers: as('ana', { 'x-sf-account': 'otro' }) }))
     await GET(new Request(base + '/api/alerts', { headers: as('luis') }))
     expect(captured.map((c) => (c.init.headers as Record<string, string>)['x-sf-account'])).toEqual(['ana', 'luis'])
+  })
+})
+
+describe('engine exports through the proxy (chain of custody)', () => {
+  let auditPath = ''
+  beforeEach(() => {
+    captured = []
+    for (const k of ENV_KEYS) {
+      savedEnv[k] = process.env[k]
+      delete process.env[k]
+    }
+    auditPath = join(mkdtempSync(join(tmpdir(), 'sf-proxy-custody-')), 'audit.jsonl')
+    process.env.CONSOLE_AUDIT_FILE = auditPath
+  })
+  afterEach(() => {
+    globalThis.fetch = realFetch
+    for (const k of ENV_KEYS) {
+      if (savedEnv[k] === undefined) delete process.env[k]
+      else process.env[k] = savedEnv[k]
+    }
+  })
+
+  const CSV = 'id,severity\n0123456789abcdef,critical\n'
+  const engineAnswers = (status: number, body: string, headers: Record<string, string> = {}) => {
+    globalThis.fetch = (async () => new Response(body, { status, headers: { 'content-type': 'text/csv', ...headers } })) as unknown as typeof fetch
+  }
+  const lines = () => {
+    try {
+      return readFileSync(auditPath, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))
+    } catch {
+      return []
+    }
+  }
+
+  test('an export passes byte for byte and leaves one line with its SHA-256', async () => {
+    const { GET } = await loadRoute()
+    engineAnswers(200, CSV, { 'content-disposition': 'attachment; filename="alerts-20261217-145501.csv"' })
+    const res = await GET(
+      new Request('http://127.0.0.1:3000/api/engine/api/alerts/export?format=csv&since=168h', { headers: { 'x-sf-export': 'alerts', 'x-sf-export-file': 'alerts.csv' } }),
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get('x-sf-custody')).toBe('on')
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="alerts-20261217-145501.csv"')
+    expect(await res.text()).toBe(CSV)
+    await new Promise((r) => setTimeout(r, 0))
+    const [line, ...rest] = lines()
+    expect(rest).toHaveLength(0)
+    expect(line).toMatchObject({
+      user: 'local',
+      method: 'EXPORT',
+      path: '/api/alerts/export?format=csv&since=168h',
+      kind: 'alerts',
+      file: 'alerts-20261217-145501.csv',
+      bytes: Buffer.byteLength(CSV),
+      sha256: createHash('sha256').update(CSV).digest('hex'),
+      source: 'engine',
+      outcome: 'ok',
+    })
+  })
+
+  test("a scheduled report keeps the engine's own hash header for the client to check", async () => {
+    const { GET } = await loadRoute()
+    const hash = createHash('sha256').update(CSV).digest('hex')
+    engineAnswers(200, CSV, { 'content-type': 'text/markdown', 'x-sf-sha256': hash, 'content-disposition': 'attachment; filename="executive-20261217-2330.md"' })
+    const res = await GET(new Request('http://127.0.0.1:3000/api/engine/api/reports/scheduled/executive-20261217-2330.md', { headers: { 'x-sf-export': 'scheduled-report' } }))
+    expect(res.headers.get('x-sf-sha256')).toBe(hash)
+    await res.text()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(lines()[0]).toMatchObject({ kind: 'scheduled-report', file: 'executive-20261217-2330.md', sha256: hash })
+  })
+
+  test('without a file name from the engine the console keeps the one it asked for', async () => {
+    const { GET } = await loadRoute()
+    engineAnswers(200, '{"kind":"executive"}', { 'content-type': 'application/json' })
+    const res = await GET(new Request('http://127.0.0.1:3000/api/engine/api/reports/executive?window=7d', { headers: { 'x-sf-export': 'report', 'x-sf-export-file': 'executive-2026.json' } }))
+    await res.text()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(lines()[0]).toMatchObject({ kind: 'report', file: 'executive-2026.json', path: '/api/reports/executive?window=7d' })
+  })
+
+  test('a failed export, an unknown kind or an ordinary read records nothing', async () => {
+    const { GET } = await loadRoute()
+    engineAnswers(501, '{"error":"no store"}', { 'content-type': 'application/json' })
+    const failed = await GET(new Request('http://127.0.0.1:3000/api/engine/api/events/export?format=jsonl', { headers: { 'x-sf-export': 'events' } }))
+    // an export keeps its real status: the browser asked for a file
+    expect(failed.status).toBe(501)
+    await failed.text()
+    engineAnswers(200, CSV)
+    await (await GET(new Request('http://127.0.0.1:3000/api/engine/api/alerts/export?format=csv', { headers: { 'x-sf-export': 'secrets' } }))).text()
+    await (await GET(new Request('http://127.0.0.1:3000/api/engine/api/alerts/export?format=csv'))).text()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(lines()).toHaveLength(0)
+  })
+
+  test('without an audit trail the export still flows and says so', async () => {
+    delete process.env.CONSOLE_AUDIT_FILE
+    const { GET } = await loadRoute()
+    engineAnswers(200, CSV)
+    const res = await GET(new Request('http://127.0.0.1:3000/api/engine/api/alerts/export?format=csv', { headers: { 'x-sf-export': 'alerts' } }))
+    expect(res.headers.get('x-sf-custody')).toBe('off')
+    expect(await res.text()).toBe(CSV)
   })
 })

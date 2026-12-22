@@ -1,16 +1,20 @@
 'use client'
 
 // Informes · Resumen ejecutivo: one page for management over the chosen
-// window — the headline figures, alerts by severity, the triage status,
-// the ATT&CK tactics, the busiest rules, the cases and the fleet — with
-// the source of the numbers on top. The same body prints as a sheet.
+// window — the headline figures (against the period before, when the
+// engine could compare), the service levels, alerts by severity, the
+// triage status, the ATT&CK tactics, the busiest rules, the cases and
+// the fleet — with the source of the numbers on top. The same body
+// prints as a sheet.
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { ExecutiveReport, ReportWindowPreset } from '@/lib/reports'
 import { v2RuleLink } from '@/lib/v2/detection-model'
-import { severityShares, tacticBars, triageShares } from '@/lib/v2/reports-model'
+import { previousFigures, severityShares, tacticBars, trend, triageShares } from '@/lib/v2/reports-model'
 import { Empty, SEV_COLOR } from '../home/parts'
 import { Bars, Figure, ReportActions, ReportStatus, SourceLine, Stacked, useReport, WindowSeg } from './parts'
 import { PrintView } from './print-view'
+import { ExecutiveSla, trendText } from './sla'
+import { ScheduledReports } from './scheduled'
 
 const TRIAGE_COLOR: Record<string, string> = { new: 'var(--v2-accent)', acknowledged: 'var(--v2-sev-low)', closed: 'var(--v2-ok)' }
 
@@ -21,15 +25,21 @@ export function ExecutiveBody({ report }: { report: ExecutiveReport }) {
   const sev = severityShares(report.by_severity)
   const triage = triageShares(report.by_status)
   const tactics = tacticBars(report.by_tactic)
+  const prev = previousFigures(report.previous)
+  // more alerts is not better or worse by itself: the trend carries no tone
+  const alertsTrend = trendText(trend(report.alerts_total, prev?.alerts_total, false), t, (d) => n.format(d))
+  const criticalTrend = report.critical_high === undefined ? undefined : trendText(trend(report.critical_high, prev?.critical_high, false), t, (d) => n.format(d))
   return (
     <div className="v2-rep-body">
       <div className="v2-rep-figs">
-        <Figure label={t.exAlerts} value={n.format(report.alerts_total)} />
+        <Figure label={t.exAlerts} value={n.format(report.alerts_total)} note={alertsTrend} />
+        {report.critical_high !== undefined && <Figure label={t.exCriticalHigh} value={n.format(report.critical_high)} note={criticalTrend} />}
         <Figure label={t.exCritical} value={n.format(report.by_severity.critical ?? 0)} tone={(report.by_severity.critical ?? 0) > 0 ? 'warn' : undefined} />
         <Figure label={t.exHosts} value={n.format(report.hosts_affected)} />
         <Figure label={t.exIncOpen} value={n.format(report.incidents.open)} note={t.exIncOpened(report.incidents.opened_in_window)} />
         <Figure label={t.exIncClosed} value={n.format(report.incidents.closed_in_window)} />
       </div>
+      <ExecutiveSla report={report} />
       {report.alerts_total === 0 ? (
         <Empty title={t.noAlerts} />
       ) : (
@@ -107,6 +117,7 @@ export function Executive({ win, onWin, print, onPrint }: { win: ReportWindowPre
           <ExecutiveBody report={report} />
         </>
       )}
+      <ScheduledReports />
     </div>
   )
 }

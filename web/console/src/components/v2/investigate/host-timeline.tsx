@@ -7,6 +7,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { formatTime, type SfAlert, type SfEvent } from '@/lib/console-types'
+import { alertMoment } from '@/lib/v2/alerts-model'
 import { EVENT_KINDS, eventTarget, kindOf, matchEvent, parentIndex, timeSpan, type QueryToken } from '@/lib/v2/investigate-model'
 import { Empty, SEV_COLOR } from '../home/parts'
 import { HistStrip, KindChip } from './parts'
@@ -106,13 +107,15 @@ export function HostTimeline({
             <span className="v2-tl-label">{t.alertsLane}</span>
             <div className="v2-tl-track">
               {own.map((a) => {
-                const x = pos(a.timestamp)
+                // on the events' own clock: the triggering event's time when the engine sent it
+                const moment = alertMoment(a)
+                const x = pos(moment)
                 return (
                   <span
                     key={a.id ?? `${a.timestamp}-${a.rule_id}`}
                     className="v2-tl-alert"
                     data-out={x < 0 || x > 100}
-                    title={`${formatTime(a.timestamp, lang)} · ${a.rule_name}`}
+                    title={`${formatTime(moment, lang)} · ${a.rule_name}`}
                     style={{ left: `${x}%`, ['--c' as string]: SEV_COLOR[a.severity] }}
                   />
                 )

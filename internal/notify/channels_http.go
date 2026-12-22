@@ -67,6 +67,18 @@ func (s *Slack) Deliver(ctx context.Context, a alert.Alert) error {
 	return s.hc.post(ctx, s.url, payload)
 }
 
+// DeliverMessage posts a Message as one Slack text block: the title
+// line, the text and the link.
+func (s *Slack) DeliverMessage(ctx context.Context, m Message) error {
+	payload, err := json.Marshal(struct {
+		Text string `json:"text"`
+	}{Text: chatMessage(m)})
+	if err != nil {
+		return err
+	}
+	return s.hc.post(ctx, s.url, payload)
+}
+
 // Retryable delegates to the shared HTTP classification.
 func (s *Slack) Retryable(err error) bool { return isRetryable(err) }
 
@@ -100,13 +112,23 @@ func (t *Telegram) setConsoleURL(u string) { t.consoleURL = u }
 // Deliver posts one sendMessage request. disable_web_page_preview
 // keeps alert links from turning into noisy preview cards.
 func (t *Telegram) Deliver(ctx context.Context, a alert.Alert) error {
+	return t.send(ctx, truncate(withLink(renderText(a), alertLink(t.consoleURL, a)), maxChatRunes))
+}
+
+// DeliverMessage sends a Message as one sendMessage request, with the
+// same preview policy as an alert.
+func (t *Telegram) DeliverMessage(ctx context.Context, m Message) error {
+	return t.send(ctx, chatMessage(m))
+}
+
+func (t *Telegram) send(ctx context.Context, text string) error {
 	payload, err := json.Marshal(struct {
 		ChatID                string `json:"chat_id"`
 		Text                  string `json:"text"`
 		DisableWebPagePreview bool   `json:"disable_web_page_preview"`
 	}{
 		ChatID:                t.chatID,
-		Text:                  truncate(withLink(renderText(a), alertLink(t.consoleURL, a)), maxChatRunes),
+		Text:                  text,
 		DisableWebPagePreview: true,
 	})
 	if err != nil {

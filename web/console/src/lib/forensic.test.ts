@@ -7,7 +7,7 @@
 //   bun test            (from web/console/)
 
 import { describe, expect, test, beforeEach, afterEach } from 'bun:test'
-import { readForensicBundle, forensicEventLine, buildForensicExport, type ForensicBundle } from './forensic'
+import { readForensicBundle, forensicEventLine, buildForensicExport, type ForensicBundle, forensicAnchor } from './forensic'
 
 const realFetch = globalThis.fetch
 const realApiBase = process.env.NEXT_PUBLIC_ENGINE_API
@@ -226,4 +226,19 @@ describe('forensicEventLine (the vocabulary of the timeline)', () => {
     })).toBe('dump.exe accede a lsass.exe (0x1010)')
     expect(forensicEventLine({ id: 'a', timestamp: '', type: 'image.load', host: 'h', file: { path: 'C:\\Temp\\version.dll' } })).toBe('carga C:\\Temp\\version.dll')
   })
+})
+
+test('offsets count from the trigger on the host clock, never from the detection', () => {
+  const timeline = [
+    { id: 'e-1', timestamp: '2026-12-17T10:00:00Z', type: 'process.create', host: 'H' },
+    { id: 'e-2', timestamp: '2026-12-17T10:01:00Z', type: 'process.create', host: 'H' },
+  ]
+  // the engine detected it two minutes later: the anchor stays on the trigger
+  expect(forensicAnchor({ timeline }, { event_id: 'e-2', timestamp: '2026-12-17T10:03:00Z' })).toBe(Date.parse('2026-12-17T10:01:00Z'))
+  // a trigger outside the bundle: the alert's own event time, else the detection
+  expect(forensicAnchor({ timeline }, { event_id: 'x', timestamp: '2026-12-17T10:03:00Z', event_time: '2026-12-17T10:02:00Z' })).toBe(Date.parse('2026-12-17T10:02:00Z'))
+  expect(forensicAnchor({ timeline }, { event_id: 'x', timestamp: '2026-12-17T10:03:00Z' })).toBe(Date.parse('2026-12-17T10:03:00Z'))
+  expect(forensicAnchor({ timeline: [] }, { event_id: 'x', timestamp: 'never' })).toBeNaN()
+  // the bundle's own statement of the trigger time comes first
+  expect(forensicAnchor({ timeline, trigger_time: '2026-12-17T10:00:30Z' }, { event_id: 'e-2', timestamp: '2026-12-17T10:03:00Z' })).toBe(Date.parse('2026-12-17T10:00:30Z'))
 })

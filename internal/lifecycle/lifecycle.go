@@ -139,16 +139,47 @@ func Valid(s Status) bool {
 // exact accidental-merge the replace semantics exist to prevent. The
 // trio changes only through Assign (the /assign endpoints), which
 // replaces all three together; assignee "" clears them.
+//
+// The response pair (FirstResponseAt, ClosedAt) is the store's own
+// memory of the triage history, not part of the request, so a later
+// Set never clears it by omission: FirstResponseAt is the first time
+// the alert left "new" (acknowledged or closed) and never moves again,
+// not even across a reopen; ClosedAt is when the alert was closed and
+// stays put while it remains closed (a new note on a closed alert is
+// not a second close), cleared when the alert is reopened. Without
+// them, acknowledging and then closing an alert lost the moment it was
+// first answered, and the response times of the SLA rest on exactly
+// that moment.
 type Entry struct {
-	AlertID    string   `json:"alert_id"`
-	Status     Status   `json:"status"`
-	Decision   Decision `json:"decision,omitempty"`
-	Note       string   `json:"note,omitempty"`
-	By         string   `json:"by,omitempty"`
-	At         string   `json:"at"`
-	Assignee   string   `json:"assignee,omitempty"`
-	AssignedBy string   `json:"assigned_by,omitempty"`
-	AssignedAt string   `json:"assigned_at,omitempty"`
+	AlertID         string   `json:"alert_id"`
+	Status          Status   `json:"status"`
+	Decision        Decision `json:"decision,omitempty"`
+	Note            string   `json:"note,omitempty"`
+	By              string   `json:"by,omitempty"`
+	At              string   `json:"at"`
+	FirstResponseAt string   `json:"first_response_at,omitempty"`
+	ClosedAt        string   `json:"closed_at,omitempty"`
+	Assignee        string   `json:"assignee,omitempty"`
+	AssignedBy      string   `json:"assigned_by,omitempty"`
+	AssignedAt      string   `json:"assigned_at,omitempty"`
+}
+
+// deriveResponseTimes fills the response pair of an entry written by
+// an engine that did not keep it, from the only facts that file holds:
+// the current status and when it was set. An acknowledged or closed
+// alert left "new" at the latest at that moment, and a closed one was
+// closed then. When the alert had been acknowledged before it was
+// closed, the earlier moment is gone: the derived first response is
+// the close, which can only overstate a response time, never flatter
+// it. Fields already present are kept as they are.
+func deriveResponseTimes(e Entry) Entry {
+	if e.FirstResponseAt == "" && (e.Status == StatusAcknowledged || e.Status == StatusClosed) {
+		e.FirstResponseAt = e.At
+	}
+	if e.ClosedAt == "" && e.Status == StatusClosed {
+		e.ClosedAt = e.At
+	}
+	return e
 }
 
 type fileFormat struct {
@@ -198,20 +229,39 @@ func New(path string) (*Store, error) {
 		if _, dup := s.entries[e.AlertID]; dup {
 			continue // first entry wins; a later duplicate never re-slots the order
 		}
-		s.entries[e.AlertID] = e
+		s.entries[e.AlertID] = deriveResponseTimes(e)
 		s.order = append(s.order, e.AlertID)
 	}
 	return s, nil
+}
+
+// now is the store's clock; a variable so the tests can pin the
+// timestamps the response times are measured with.
+var now = time.Now
+
+// Persistent reports whether the store writes to a file: a memory-only
+// store forgets every triage record on restart, which the reports must
+// say when they measure response times across one.
+func (s *Store) Persistent() bool { return s.path != "" }
+
+// AtCap reports whether the store holds MaxEntries records: past that
+// point every new record evicts the oldest one, so the triage history
+// of the oldest alerts may be gone.
+func (s *Store) AtCap() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.order) >= MaxEntries
 }
 
 // Set records the new triage record of one alert and persists the
 // store. The entry REPLACES whatever the alert had before: omitted
 // optional fields (decision, note, by) clear — the request is the
 // full new state, never a partial patch, so two operators cannot
-// accidentally merge their views. The assignment trio is the
-// documented exception: it survives untouched (see Entry). Validation
-// errors (status, decision, field lengths) are returned, not
-// swallowed: the API turns them into 400s.
+// accidentally merge their views. The assignment trio and the response
+// pair are the documented exceptions: the trio survives untouched, the
+// pair follows the transition (see Entry). Validation errors (status,
+// decision, field lengths) are returned, not swallowed: the API turns
+// them into 400s.
 func (s *Store) Set(id string, st Status, decision Decision, note, by string) (Entry, error) {
 	if id == "" {
 		return Entry{}, errors.New("lifecycle: empty alert id")
@@ -228,17 +278,29 @@ func (s *Store) Set(id string, st Status, decision Decision, note, by string) (E
 	if len(by) > MaxByLen {
 		return Entry{}, fmt.Errorf("lifecycle: by longer than %d characters", MaxByLen)
 	}
-	e := Entry{AlertID: id, Status: st, Decision: decision, Note: note, By: by, At: time.Now().UTC().Format(time.RFC3339Nano)}
+	e := Entry{AlertID: id, Status: st, Decision: decision, Note: note, By: by, At: now().UTC().Format(time.RFC3339Nano)}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	// Assignment outlives triage writes: carry the trio over (see
-	// Entry for why this is replace-safe rather than a patch).
-	if prev, ok := s.entries[id]; ok {
+	prev, exists := s.entries[id]
+	if exists {
+		// Assignment outlives triage writes: carry the trio over (see
+		// Entry for why this is replace-safe rather than a patch).
 		e.Assignee, e.AssignedBy, e.AssignedAt = prev.Assignee, prev.AssignedBy, prev.AssignedAt
-	}
-	if _, exists := s.entries[id]; !exists {
+		// The first response never moves, and a closed alert saved
+		// again (a new note, a verdict) keeps the moment it was closed.
+		e.FirstResponseAt = prev.FirstResponseAt
+		if st == StatusClosed && prev.Status == StatusClosed {
+			e.ClosedAt = prev.ClosedAt
+		}
+	} else {
 		s.order = append(s.order, id)
+	}
+	if st != StatusNew && e.FirstResponseAt == "" {
+		e.FirstResponseAt = e.At
+	}
+	if st == StatusClosed && e.ClosedAt == "" {
+		e.ClosedAt = e.At
 	}
 	s.entries[id] = e
 	// FIFO eviction BEFORE writing keeps the file at or under the cap
@@ -279,7 +341,7 @@ func (s *Store) Assign(id, assignee, by string) (Entry, error) {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	e := s.assignLocked(id, assignee, by, time.Now().UTC().Format(time.RFC3339Nano))
+	e := s.assignLocked(id, assignee, by, now().UTC().Format(time.RFC3339Nano))
 	s.evictLocked()
 	if err := s.persistLocked(); err != nil {
 		return e, fmt.Errorf("%w: %w", ErrPersistFailed, err)
@@ -310,10 +372,10 @@ func (s *Store) AssignBatch(ids []string, assignee, by string) ([]Entry, error) 
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	now := time.Now().UTC().Format(time.RFC3339Nano)
+	at := now().UTC().Format(time.RFC3339Nano)
 	out := make([]Entry, 0, len(ids))
 	for _, id := range ids {
-		out = append(out, s.assignLocked(id, assignee, by, now))
+		out = append(out, s.assignLocked(id, assignee, by, at))
 	}
 	s.evictLocked()
 	if err := s.persistLocked(); err != nil {
@@ -323,10 +385,12 @@ func (s *Store) AssignBatch(ids []string, assignee, by string) ([]Entry, error) 
 }
 
 // assignLocked applies one assignment in memory. Caller holds mu.
-func (s *Store) assignLocked(id, assignee, by, now string) Entry {
+// Assigning is not answering: the response pair of the entry stays
+// exactly as triage left it.
+func (s *Store) assignLocked(id, assignee, by, at string) Entry {
 	e, ok := s.entries[id]
 	if !ok {
-		e = Entry{AlertID: id, Status: StatusNew, At: now}
+		e = Entry{AlertID: id, Status: StatusNew, At: at}
 		s.order = append(s.order, id)
 	}
 	if assignee == "" {
@@ -334,7 +398,7 @@ func (s *Store) assignLocked(id, assignee, by, now string) Entry {
 		// assignee would be a stale reference to an owner that is gone
 		e.Assignee, e.AssignedBy, e.AssignedAt = "", "", ""
 	} else {
-		e.Assignee, e.AssignedBy, e.AssignedAt = assignee, by, now
+		e.Assignee, e.AssignedBy, e.AssignedAt = assignee, by, at
 	}
 	s.entries[id] = e
 	return e

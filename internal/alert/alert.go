@@ -98,14 +98,29 @@ type dedupEntry struct {
 
 // Alert is the structured JSON payload emitted for downstream
 // consumers (SIEM connectors, the web console, webhooks).
+//
+// An alert carries two times from two clocks. Timestamp is when the
+// engine raised it, read from the engine's clock: the detection time.
+// EventTime is when the event that triggered it happened, as the host
+// reported it in the event's own timestamp. The two differ by the
+// transport delay, by a sensor's backlog delivered late and by any skew
+// between the endpoint's clock and the engine's; a timeline of what
+// happened on a host is ordered by EventTime, never by Timestamp.
 type Alert struct {
 	// ID is the unique alert identifier, assigned by the engine at
 	// raise/emit time. It is the lifecycle key: operators acknowledge
 	// or close an alert by this id (POST /api/alerts/{id}/status), so
 	// it must stay stable across every surface that repeats the alert
 	// (JSON log line, webhook, SSE, API ring).
-	ID         string            `json:"id"`
-	Timestamp  string            `json:"timestamp"`
+	ID string `json:"id"`
+	// Timestamp is the detection time: the engine's clock when the
+	// alert was raised (RFC 3339 with nanoseconds, UTC).
+	Timestamp string `json:"timestamp"`
+	// EventTime is the original time of the triggering event (the one
+	// EventID names) as the host reported it, RFC 3339 with nanoseconds
+	// in UTC. Empty when the alert has no triggering event (a silent
+	// sensor) or the event carried no time.
+	EventTime  string            `json:"event_time,omitempty"`
 	RuleID     string            `json:"rule_id"`
 	RuleName   string            `json:"rule_name"`
 	Severity   string            `json:"severity"`
@@ -284,6 +299,18 @@ func (m *Manager) Emit(a Alert) {
 	}
 }
 
+// EventTimeOf formats the triggering event's own time for
+// Alert.EventTime: the timestamp exactly as the host reported it, in
+// UTC with nanoseconds. It is never clamped (a skewed endpoint clock is
+// evidence too; model.Event.DetectionTime keeps the detector windows
+// safe on its own). A nil event or a zero timestamp yields "".
+func EventTimeOf(ev *model.Event) string {
+	if ev == nil || ev.Timestamp.IsZero() {
+		return ""
+	}
+	return ev.Timestamp.UTC().Format(time.RFC3339Nano)
+}
+
 func buildAlert(ev *model.Event, hit rules.Hit) Alert {
 	actions := make([]string, 0, len(hit.Rule.Actions))
 	for _, ac := range hit.Rule.Actions {
@@ -291,6 +318,7 @@ func buildAlert(ev *model.Event, hit rules.Hit) Alert {
 	}
 	a := Alert{
 		Timestamp:  time.Now().UTC().Format(time.RFC3339Nano),
+		EventTime:  EventTimeOf(ev),
 		RuleID:     hit.Rule.ID,
 		RuleName:   hit.Rule.Name,
 		Severity:   hit.Rule.Severity,

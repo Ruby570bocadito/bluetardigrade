@@ -7,7 +7,7 @@
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useEngine } from '@/components/providers/engine-provider'
 import { alertKey } from '@/lib/engine-client'
-import { formatTime } from '@/lib/console-types'
+import { formatWhen } from '@/lib/console-types'
 import type { Incident } from '@/lib/engine-writes'
 import { v2AlertLink, techniqueIds } from '@/lib/v2/alerts-model'
 import { caseAlerts } from '@/lib/v2/incidents-model'
@@ -39,7 +39,7 @@ export function CaseAlerts({ incident }: { incident: Incident }) {
                 <a href={v2AlertLink(alertKey(a))}>{a.rule_name}</a>
                 <span className="v2-mono v2-dim">
                   {a.host}
-                  {technique ? ` · ${technique}` : ''} · {formatTime(a.timestamp, lang)}
+                  {technique ? ` · ${technique}` : ''} · {formatWhen(a.timestamp, lang)}
                 </span>
               </li>
             )

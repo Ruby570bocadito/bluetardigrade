@@ -63,8 +63,8 @@ info:
         scope.
       - An alert, incident or bundle outside the scope answers `404`,
         and writes naming foreign machines are refused.
-      - Active Directory, `/metrics`, enrollment writes, group edits
-        and the scenario battery answer `403`.
+      - Active Directory, `/metrics`, enrollment writes, group edits,
+        the scenario battery and the scheduled reports answer `403`.
       - `/api/respond/state` reports only `armed` and `signal`.
       - A group name the engine does not have matches nothing.
 
@@ -973,7 +973,9 @@ paths:
         (`false_positive`, `authorized_activity` or
         `confirmed_incident`, present once a verdict is recorded), and
         `status_note`, `status_by` and `status_at` when the alert has
-        been triaged via `POST /api/alerts/{id}/status`. The assignment
+        been triaged via `POST /api/alerts/{id}/status`, with the
+        response pair the SLA measures: `first_response_at` (the first
+        time it left `new`) and `closed_at` (while it stays closed). The assignment
         overlay (TEAM-3) adds `assignee`, `assigned_by` and
         `assigned_at` once the alert is owned via
         `POST /api/alerts/{id}/assign`.
@@ -1116,9 +1118,9 @@ paths:
         The forensic layer of the engine: when a `high` or `critical`
         alert fires, the engine freezes an evidence bundle — the alert
         itself plus the host's event timeline for the 5 minutes that
-        preceded detection — to `<forensics>/<id>.json` at detection
-        time (atomic write, directory capped at 256 bundles,
-        oldest-first eviction).
+        preceded the triggering event, ordered by event time — to
+        `<forensics>/<id>.json` at detection time (atomic write,
+        directory capped at 256 bundles, oldest-first eviction).
 
         The bundle exists independently of the in-memory ring, of
         `-store` and of engine restarts within retention: an
@@ -1211,7 +1213,11 @@ paths:
 
         The body is the FULL triage record, never a partial patch:
         omitting `decision` (or `note`, or `by`) CLEARS it — two
-        operators cannot accidentally merge their views.
+        operators cannot accidentally merge their views. The response
+        pair is the store's own and never comes from the body: the
+        first write that moves the alert out of `new` stamps
+        `first_response_at` for good, a close stamps `closed_at`, a
+        closed alert saved again keeps it and a reopen clears it.
 
         The lifecycle store is the source of truth for STATUS: the
         target alert does not need to be in the 256-entry ring (an
@@ -2490,6 +2496,15 @@ paths:
         so a consumer can see whether the window is actually covered.
         A scan capped at 10000 records flags `truncated`.
 
+        The window reports (executive, fleet, soc) carry a `coverage`
+        block: where the data really starts (`data_from`) and whether
+        that covers the window (`complete`, with the `reason` when it
+        does not), so a 30d report over a 72h store never reads as a
+        month. The executive and SOC reports add `previous`, the same
+        key figures for the window before, only when the data supports
+        the comparison (`available: false` and a `reason` otherwise),
+        and the SOC report measures the service levels in `sla`.
+
         The `incident` kind takes `?id=` (16 hex) instead of a window:
         a case bundle is point in time, and alert ids the engine can no
         longer resolve stay listed with `found: false`. CSV answers
@@ -2552,6 +2567,134 @@ paths:
             text/csv:
               schema:
                 type: string
+  /api/reports/scheduled:
+    get:
+      tags: [reports]
+      operationId: listScheduledReports
+      summary: Scheduled executive reports (REP-2) with the schedule and its next run
+      security:
+        - bearerAuth: []
+        - {}
+      description: |
+        The executive reports the engine writes on `-report-schedule`
+        (`off`, `daily@HH:MM` or `weekly@DAY@HH:MM`, 24-hour local
+        time): each run covers the last day or week, lands in
+        `-report-dir` (default `data/reports`) as Markdown and JSON
+        named `executive-YYYYMMDD-HHMM` (the due time, local) and is
+        recorded in `<dir>/reports-audit.jsonl`. Only files that log
+        records the scheduler writing are listed, newest first (at most
+        500, `truncated` says there were more); `sha256` is computed
+        from the bytes on disk and `intact` is false when they no
+        longer match the hash recorded when the file was written.
+
+        With the schedule off the reports earlier runs left stay listed
+        (no `next_run`); with none either, the route answers 501. A
+        scheduled report covers the whole engine, so an account limited
+        to host groups (X-SF-Scope) gets 403.
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The caller is scoped to host groups (X-SF-Scope); scheduled reports are engine-wide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: The report directory or its audit log could not be read (details in the engine log)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '501':
+          description: Scheduling is off and the report directory holds no report; the body says how to arm it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: The schedule and the files, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledReportList'
+  /api/reports/scheduled/{name}:
+    get:
+      tags: [reports]
+      operationId: getScheduledReport
+      summary: Download one scheduled report file, with its sha256
+      security:
+        - bearerAuth: []
+        - {}
+      description: |
+        Serves a file the scheduler wrote, as an attachment, with its
+        sha256 in `X-SF-SHA256`. The name must follow the scheduler's
+        pattern and be recorded in its audit log; anything else — a
+        name it never wrote, one whose file is gone, a path that would
+        leave the report directory, a link — answers 404 like a name
+        that does not exist. A file whose bytes no longer match the hash
+        recorded when it was written answers 409 and is not served.
+        Same 403 and 501 rules as the list.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: file name as listed (executive-YYYYMMDD-HHMM.md or .json)
+          schema:
+            type: string
+            pattern: '^executive-[0-9]{8}-[0-9]{4}\.(md|json)$'
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The caller is scoped to host groups (X-SF-Scope); scheduled reports are engine-wide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No scheduled report by that name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The file no longer matches the hash recorded when the scheduler wrote it; it is not served
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: The file could not be read (details in the engine log)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '501':
+          description: Scheduling is off and the report directory holds no report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '200':
+          description: The file bytes
+          headers:
+            X-SF-SHA256:
+              description: hex sha256 of the body, equal to the hash the audit log recorded
+              schema:
+                type: string
+                pattern: '^[0-9a-f]{64}$'
+            Content-Disposition:
+              description: attachment; filename="<name>"
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutiveReport'
   /api/noise:
     get:
       tags: [noise]
@@ -4563,6 +4706,23 @@ components:
         timestamp:
           type: string
           format: date-time
+          description: |
+            detection time: when the engine raised the alert, read from
+            the ENGINE's clock (RFC 3339 with nanoseconds, UTC)
+        event_time:
+          type: string
+          format: date-time
+          description: |
+            original time of the triggering event (the one `event_id`
+            names) as the HOST reported it in the event's own
+            `timestamp` (RFC 3339 with nanoseconds, UTC). It comes from
+            the host's clock, so it can differ from `timestamp` by the
+            transport delay, a sensor backlog delivered late or clock
+            skew between the endpoint and the engine, in either
+            direction; it is kept as reported, never clamped. Order a
+            host's timeline by this field. Absent when the alert has no
+            triggering event (a silent sensor, `fleet-sensor-silent`)
+            or the event carried no time.
         rule_id:
           type: string
         rule_name:
@@ -4636,6 +4796,24 @@ components:
           type: string
           format: date-time
           description: when the status was recorded
+        first_response_at:
+          type: string
+          format: date-time
+          description: |
+            when the alert first left `new` (acknowledged or closed;
+            read-side overlay). It never moves afterwards, not even
+            across a reopen. Records written before the engine kept it
+            take the time of their status when it was acknowledged or
+            closed. The SLA measures the response from `timestamp` to
+            this instant.
+        closed_at:
+          type: string
+          format: date-time
+          description: |
+            when the alert was closed (read-side overlay), present only
+            while it stays closed: saving a closed alert again (a note,
+            a verdict) keeps it, a reopen clears it. The SLA measures
+            the close from `timestamp` to this instant.
         assignee:
           type: string
           description: |
@@ -4742,10 +4920,17 @@ components:
       description: |
         The evidence document frozen at detection time by the engine's
         flight recorder: the alert plus the host's event timeline that
-        preceded it (window `-5m` to the alert, plus the triggering
-        event itself; the newest `200` events are kept when the window
-        overflows). Written atomically, readable back for the lifetime
-        of the bundle directory.
+        preceded it (the 5 minutes before the triggering event's own
+        time, plus the triggering event itself; without a triggering
+        event, the 5 minutes before the alert; the `200` events closest
+        to the trigger are kept when the window overflows). Written
+        atomically, readable back for the lifetime of the bundle
+        directory.
+
+        Two clocks meet here and each field says which one it reads:
+        `captured_at` is the engine's clock, `trigger_time` and every
+        timeline `timestamp` are the host's, so a reader never has to
+        compare the engine clock with the sensor clock.
       required: [alert, captured_at, host, window, timeline, summary]
       properties:
         alert:
@@ -4753,19 +4938,34 @@ components:
         captured_at:
           type: string
           format: date-time
-          description: RFC 3339 (nanosecond) capture moment.
+          description: RFC 3339 (nanosecond) capture moment, read from
+            the ENGINE's clock.
+        trigger_time:
+          type: string
+          format: date-time
+          description: |
+            original time of the triggering event as the HOST reported
+            it (RFC 3339 with nanoseconds, UTC): the instant the window
+            reaches back from. Same instant as the alert's `event_time`.
+            Absent when the alert has no triggering event (a silent
+            sensor) or its time is unknown; the window then reaches back
+            from the alert's `timestamp`.
         host:
           type: string
           description: Host whose timeline was frozen.
         window:
           type: string
           description: Human-readable window description (e.g. "5m0s
-            before alert (plus the triggering event)").
+            before the triggering event (before the alert when it has
+            none)").
         timeline:
           type: array
-          description: Host events inside the window, oldest first,
-            capped at 200 entries (the tail closest to the alert is
-            the evidence an investigator reads first).
+          description: Host events inside the window, ordered by their
+            own `timestamp` (the host's clock, oldest first), not by
+            arrival; events with the same time keep the order they
+            arrived in. Capped at 200 entries (the events closest in
+            time to the trigger are the evidence an investigator reads
+            first; the trigger itself is always kept).
           items:
             $ref: '#/components/schemas/Event'
         summary:
@@ -4818,6 +5018,19 @@ components:
           type: string
           format: date-time
           description: RFC 3339 UTC timestamp of the decision
+        first_response_at:
+          type: string
+          format: date-time
+          description: first time the alert left `new` (acknowledged or closed); kept by
+            the store across every later write, a reopen included, and never sent by the
+            client. Derived from `at` for records of an older file whose status is
+            acknowledged or closed
+        closed_at:
+          type: string
+          format: date-time
+          description: when the alert was closed; present only while the status is
+            `closed` (a closed alert saved again keeps it, a reopen clears it). Derived
+            from `at` for closed records of an older file
         assignee:
           type: string
           description: operator who owns the triage; the assignment trio changes only
@@ -6057,7 +6270,7 @@ components:
             enum: [json, csv]
     ExecutiveReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, alerts_total, by_severity, by_status, by_tactic, hosts_affected, top_rules, incidents, fleet]
+      required: [kind, generated_at, window, source, truncated, alerts_total, by_severity, by_status, by_tactic, hosts_affected, top_rules, incidents, fleet, critical_high, sla, coverage, previous]
       properties:
         kind:
           type: string
@@ -6105,6 +6318,193 @@ components:
           $ref: '#/components/schemas/ReportIncidentTotals'
         fleet:
           $ref: '#/components/schemas/ReportFleetTotals'
+        critical_high:
+          type: integer
+          description: alerts of severity critical or high in the window (the figure `previous` compares)
+        sla:
+          $ref: '#/components/schemas/ExecutiveSLA'
+        coverage:
+          $ref: '#/components/schemas/ReportCoverage'
+        previous:
+          $ref: '#/components/schemas/ExecutivePrevious'
+    ScheduledReportList:
+      type: object
+      required: [schedule, dir_configured, files, truncated]
+      properties:
+        schedule:
+          type: string
+          description: the -report-schedule value in its canonical form (off, daily@HH:MM, weekly@DAY@HH:MM)
+          example: daily@07:30
+        next_run:
+          type: string
+          format: date-time
+          description: the next due time, in the engine's local time with its offset; absent while the schedule is off
+        dir_configured:
+          type: boolean
+          description: whether the engine has a report directory (-report-dir)
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduledReportFile'
+        truncated:
+          type: boolean
+          description: there are more files than one listing returns (500)
+    ScheduledReportFile:
+      type: object
+      required: [name, kind, created, bytes, sha256, intact]
+      properties:
+        name:
+          type: string
+          example: executive-20261217-0730.md
+        kind:
+          type: string
+          enum: [executive]
+        created:
+          type: string
+          format: date-time
+          description: when the scheduler wrote it (its audit line)
+        bytes:
+          type: integer
+          format: int64
+          description: size on disk now
+        sha256:
+          type: string
+          description: hex sha256 of the bytes on disk now
+        intact:
+          type: boolean
+          description: false when those bytes no longer match the hash recorded when the file was written (the download is then refused)
+    ExecutiveSLA:
+      type: object
+      description: |
+        The service-level headline of the window: the overall row of
+        the SOC report's `sla` section (same definitions), the distinct
+        alerts that missed a target and the alerts past a target as of
+        the report.
+      required: [source, targets, measured, respond_compliance_pct, close_compliance_pct, breached, overdue_now]
+      properties:
+        source:
+          type: string
+          enum: [default, file]
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SLATarget'
+        measured:
+          type: integer
+          description: window alerts of a measured severity (critical, high, medium, low)
+        respond_compliance_pct:
+          type: number
+          nullable: true
+        close_compliance_pct:
+          type: number
+          nullable: true
+        breached:
+          type: integer
+        overdue_now:
+          type: integer
+    ExecutivePrevious:
+      type: object
+      description: |
+        The window immediately before the report's, of the same length
+        (half-open: a record exactly at the report's `from` belongs to
+        the report only). `figures` is present only when `available`;
+        otherwise `reason` says why no honest comparison exists: the
+        data does not reach back to the previous window, a scan hit its
+        10000-record cap, or the triage history behind it is partial.
+      required: [available, window]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: string
+        cause:
+          $ref: '#/components/schemas/ReportPreviousCause'
+        window:
+          $ref: '#/components/schemas/ReportWindow'
+        figures:
+          $ref: '#/components/schemas/ExecutiveFigures'
+    ReportPreviousCause:
+      type: string
+      description: |
+        Why a comparison with the previous window is not made, as a code
+        a console can word in its own language (`reason` says it in
+        words): the source holds no records (`no_records`) or starts
+        after the previous window (`data_starts_later`), the report's
+        own scan or the previous one hit the 10000-record cap
+        (`current_truncated`, `previous_truncated`), the previous window
+        was not read (`not_read`), or its triage history may be partial
+        (`triage_memory_only`, `triage_capped`).
+      enum: [no_records, data_starts_later, current_truncated, previous_truncated, not_read, triage_memory_only, triage_capped]
+    ExecutiveFigures:
+      type: object
+      description: key figures of one window; compliance follows the SLA section's definition and is judged as of the report's generation
+      required: [alerts_total, critical_high, hosts_affected, respond_compliance_pct, close_compliance_pct, breached]
+      properties:
+        alerts_total:
+          type: integer
+        critical_high:
+          type: integer
+          description: alerts of severity critical or high
+        hosts_affected:
+          type: integer
+        respond_compliance_pct:
+          type: number
+          nullable: true
+        close_compliance_pct:
+          type: number
+          nullable: true
+        breached:
+          type: integer
+          description: distinct alerts that missed a target
+    ReportCoverage:
+      type: object
+      description: |
+        How far back the data behind a window report really reaches.
+        `data_from` is the instant from which the source holds every
+        record it received: with `-store`, the earliest reception the
+        store still holds (retention prunes by reception, so everything
+        after it is there); without it, the engine start while the
+        in-memory ring has dropped nothing, the oldest record the ring
+        still holds after that. `complete` is true only when
+        `data_from` is at or before the window start; a 30d report over
+        a store that keeps 72h answers false with the `reason`. The
+        engine's own downtime is not visible here. Alert reports add
+        `triage_complete`: false when the triage history of some of the
+        window's alerts may be lost (a memory-only `-lifecycle` that
+        restarted after the window start, or a lifecycle store at its
+        10000-record cap), which makes response times and SLA figures
+        partial.
+      required: [source, complete]
+      properties:
+        source:
+          type: string
+          enum: [store, ring]
+        oldest_record:
+          type: string
+          format: date-time
+          description: the oldest record the source holds for the caller (absent when none)
+        data_from:
+          type: string
+          format: date-time
+          description: every record since this instant is held (absent when the source vouches for nothing yet)
+        complete:
+          type: boolean
+        reason:
+          type: string
+          description: why the window is not covered, in words (present when complete is false)
+        cause:
+          type: string
+          enum: [no_records, data_starts_later]
+          description: the same reason as a code a console can word in its own language
+        triage_complete:
+          type: boolean
+          description: alert reports only
+        triage_reason:
+          type: string
+        triage_cause:
+          type: string
+          enum: [triage_memory_only, triage_capped]
+          description: why the triage history may be partial, as a code
     ReportWindow:
       type: object
       required: [preset, from, until]
@@ -6159,7 +6559,7 @@ components:
           type: integer
     FleetCoverageReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, enabled, summary, hosts]
+      required: [kind, generated_at, window, source, truncated, enabled, summary, hosts, coverage]
       properties:
         kind:
           type: string
@@ -6195,6 +6595,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FleetCoverageHost'
+        coverage:
+          $ref: '#/components/schemas/ReportCoverage'
     FleetCoverageHost:
       type: object
       required: [host, status, first_seen, last_seen, events, events_in_window]
@@ -6238,7 +6640,7 @@ components:
           type: number
     SocActivityReport:
       type: object
-      required: [kind, generated_at, window, source, truncated, created, backlog, mean_time_to_ack_seconds, mean_time_to_close_seconds, time_to_ack, time_to_close, days, by_operator]
+      required: [kind, generated_at, window, source, truncated, created, backlog, mean_time_to_ack_seconds, mean_time_to_close_seconds, time_to_ack, time_to_close, days, by_operator, sla, coverage, previous]
       properties:
         kind:
           type: string
@@ -6299,6 +6701,185 @@ components:
           description: status_by -> latest triage actions inside the window
           additionalProperties:
             type: integer
+        sla:
+          $ref: '#/components/schemas/SLASection'
+        coverage:
+          $ref: '#/components/schemas/ReportCoverage'
+        previous:
+          $ref: '#/components/schemas/SocPrevious'
+    SocPrevious:
+      type: object
+      description: |
+        The window immediately before the report's, of the same length,
+        with the same rules as the executive report's `previous`:
+        `figures` only when `available`, a `reason` otherwise.
+      required: [available, window]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: string
+        cause:
+          $ref: '#/components/schemas/ReportPreviousCause'
+        window:
+          $ref: '#/components/schemas/ReportWindow'
+        figures:
+          type: object
+          description: the report's own key figures computed for that window (created, time_to_ack, time_to_close, and the overall SLA row with its breached count, judged as of the report's generation)
+          required: [created, time_to_ack, time_to_close, sla, breached]
+          properties:
+            created:
+              type: integer
+            time_to_ack:
+              $ref: '#/components/schemas/SocTiming'
+            time_to_close:
+              $ref: '#/components/schemas/SocTiming'
+            sla:
+              $ref: '#/components/schemas/SLARow'
+            breached:
+              type: integer
+    SLASection:
+      type: object
+      description: |
+        The window's alerts measured against the triage service levels
+        (`-sla`, defaults critical 15m/4h, high 1h/24h, medium 4h/72h,
+        low 24h/168h; info is not measured). Response time runs from
+        the alert `timestamp` to its `first_response_at`, close time to
+        its `closed_at`; "waiting" and "open" are judged as of `as_of`.
+        Each measured alert lands in exactly one of the four respond
+        buckets and one of the four close buckets of its row, so the
+        buckets add up to `alerts`; an alert whose response or close
+        time cannot be read stays out of that target's buckets.
+        Compliance is in time / measured, measured being the answered
+        (or closed) alerts plus the ones already past their target;
+        alerts still within their target are pending and stay out of
+        the ratio, and with nothing measured the percentage is null.
+      required: [source, targets, as_of, not_measured, by_severity, overall, breached, overdue_total, overdue]
+      properties:
+        source:
+          type: string
+          enum: [default, file]
+          description: the built-in defaults or the -sla file
+        targets:
+          type: array
+          description: the targets in use, critical to low
+          items:
+            $ref: '#/components/schemas/SLATarget'
+        as_of:
+          type: string
+          format: date-time
+          description: the instant the waiting/open checks were taken at (the generation time)
+        not_measured:
+          type: integer
+          description: window alerts of no measured severity (info or unknown)
+        by_severity:
+          type: array
+          description: always four rows, critical, high, medium, low
+          items:
+            $ref: '#/components/schemas/SLARow'
+        overall:
+          $ref: '#/components/schemas/SLARow'
+        breached:
+          type: integer
+          description: distinct alerts that missed at least one target (answered or closed late, or still past it)
+        overdue_total:
+          type: integer
+          description: alerts of the window past a target right now (every one, not only the listed ones)
+        overdue:
+          type: array
+          maxItems: 20
+          description: the oldest overdue alerts, oldest first
+          items:
+            $ref: '#/components/schemas/SLAOverdue'
+    SLATarget:
+      type: object
+      required: [severity, respond, close, respond_seconds, close_seconds]
+      properties:
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        respond:
+          type: string
+          description: human form of the respond target (15m, 4h, 1d)
+        close:
+          type: string
+          description: human form of the close target
+        respond_seconds:
+          type: number
+        close_seconds:
+          type: number
+    SLARow:
+      type: object
+      required: [severity, alerts, responded_in_time, responded_late, waiting_past_target, waiting_within_target,
+        respond_compliance_pct, closed_in_time, closed_late, open_past_target, open_within_target, close_compliance_pct]
+      properties:
+        severity:
+          type: string
+          enum: [critical, high, medium, low, all]
+        alerts:
+          type: integer
+          description: window alerts measured in this row
+        responded_in_time:
+          type: integer
+        responded_late:
+          type: integer
+        waiting_past_target:
+          type: integer
+          description: never answered and older than the respond target as of the report
+        waiting_within_target:
+          type: integer
+          description: never answered, still within the respond target
+        respond_compliance_pct:
+          type: number
+          nullable: true
+          description: responded_in_time / (responded_in_time + responded_late + waiting_past_target), one decimal; null when that is 0
+        closed_in_time:
+          type: integer
+        closed_late:
+          type: integer
+        open_past_target:
+          type: integer
+          description: not closed and older than the close target as of the report
+        open_within_target:
+          type: integer
+          description: not closed, still within the close target
+        close_compliance_pct:
+          type: number
+          nullable: true
+          description: closed_in_time / (closed_in_time + closed_late + open_past_target), one decimal; null when that is 0
+    SLAOverdue:
+      type: object
+      required: [id, rule_id, rule_name, host, severity, status, detected_at, target, due_at, over_seconds]
+      properties:
+        id:
+          type: string
+        rule_id:
+          type: string
+        rule_name:
+          type: string
+        host:
+          type: string
+        severity:
+          type: string
+          enum: [critical, high, medium, low]
+        status:
+          type: string
+          enum: [new, acknowledged, closed]
+        detected_at:
+          type: string
+          format: date-time
+          description: the alert timestamp
+        target:
+          type: string
+          enum: [respond, close]
+          description: the target it is past; an alert never answered names respond even when it is past its close target too
+        due_at:
+          type: string
+          format: date-time
+          description: detection plus that target
+        over_seconds:
+          type: number
+          description: how far past it, as of the report
     IncidentReport:
       type: object
       required: [kind, generated_at, incident, alerts, timeline]
@@ -6379,6 +6960,12 @@ components:
           type: string
         status_by:
           type: string
+        first_response_at:
+          type: string
+          description: first time the alert left `new` (see the lifecycle record)
+        closed_at:
+          type: string
+          description: when the alert was closed, while it stays closed
         found:
           type: boolean
     IncidentReportEntry:

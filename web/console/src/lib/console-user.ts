@@ -37,6 +37,13 @@ export type ConsoleAuditEntry = {
   outcome: 'ok' | 'error' | 'denied'
   // the account an administrator acted on
   target?: string
+  // an export (method EXPORT): what, the file, its size and SHA-256, and who hashed it
+  kind?: string
+  file?: string
+  bytes?: number
+  sha256?: string
+  source?: 'engine' | 'browser'
+  detail?: string
 }
 
 // The words travel with the helpers (same pattern as lib/platform-status):
@@ -169,6 +176,7 @@ const ACTIONS: [RegExp, Record<Lang, string>][] = [
 ]
 
 export function describeAction(entry: Pick<ConsoleAuditEntry, 'method' | 'path'>, lang: Lang = 'es'): string {
+  if (entry.method === 'EXPORT') return lang === 'en' ? 'Export' : 'Exportación'
   const key = `${entry.method} ${entry.path}`
   return ACTIONS.find(([re]) => re.test(key))?.[1][lang] ?? key
 }

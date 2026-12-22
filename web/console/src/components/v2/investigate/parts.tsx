@@ -5,6 +5,8 @@ import type { ReactNode } from 'react'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { SfEvent } from '@/lib/console-types'
 import { tableToCsv } from '@/lib/chart-export'
+import type { CustodyKind } from '@/lib/custody'
+import { saveExport } from '@/lib/save-export'
 import { eventTarget, histogram, kindOf, type EventKind } from '@/lib/v2/investigate-model'
 
 /** The word a kind chip writes into the query, in the console language. */
@@ -33,15 +35,9 @@ export function formatGap(ms: number, lang: 'es' | 'en'): string {
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`
 }
 
-export function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+/** Hands a text file to the browser and records the export in the chain of custody (lib/save-export.ts). */
+export function download(name: string, text: string, type: string, kind: CustodyKind, detail?: string) {
+  void saveExport({ kind, file: name, mime: type, content: text, detail })
 }
 
 export function eventsCsv(events: readonly SfEvent[]): string {

@@ -68,7 +68,10 @@ export type SfEvent = {
 // timestamp + event_id + rule_id natural key (stable across reconnects).
 export type SfAlert = {
   id?: string
+  /** when the engine raised the alert (engine clock) */
   timestamp: string
+  /** when the triggering event happened, as its host reported it; engines before it was added do not send it */
+  event_time?: string
   rule_id: string
   rule_name: string
   severity: Severity
@@ -477,6 +480,27 @@ export function formatDateTime(iso: string, lang: Lang = 'es'): string {
   } catch {
     return iso
   }
+}
+
+/**
+ * A moment in a list that can span days: the day and the time to the
+ * second ("16 dic, 18:15:32"), with the year only when it is not this
+ * year's. A list that showed the time alone could not tell yesterday's
+ * alert from today's.
+ */
+export function formatWhen(iso: string, lang: Lang = 'es', now: Date = new Date()): string {
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return iso
+  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }
+  if (at.getFullYear() !== now.getFullYear()) options.year = 'numeric'
+  return at.toLocaleString(localeOf(lang), options)
+}
+
+/** Whether two moments fall on the same calendar day where the console runs. */
+export function sameDay(a: string, b: string): boolean {
+  const x = new Date(a)
+  const y = new Date(b)
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate()
 }
 
 export function formatUptime(s: number): string {

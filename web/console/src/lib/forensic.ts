@@ -41,7 +41,10 @@ export type ForensicEvent = {
 
 export type ForensicBundle = {
   alert: { id: string }
+  /** when the engine froze the bundle (engine clock) */
   captured_at: string
+  /** the triggering event's own time (host clock); engines before it was added do not send it */
+  trigger_time?: string
   host: string
   window: string
   timeline: ForensicEvent[]
@@ -146,6 +149,25 @@ export async function readForensicBundle(alertId: string): Promise<ForensicResul
   } catch {
     return { kind: 'error' }
   }
+}
+
+/**
+ * The moment a bundle's offsets count from: the triggering event's own
+ * time, on the host clock every event of the bundle shares (as the
+ * bundle states it, or as its trigger row carries it); else the alert's
+ * event time; else its detection. Counting from the detection would mix
+ * the engine's clock with the host's.
+ */
+export function forensicAnchor(
+  bundle: Pick<ForensicBundle, 'timeline' | 'trigger_time'>,
+  alert: { event_id: string; timestamp: string; event_time?: string },
+): number {
+  const trigger = bundle.timeline.find((ev) => ev.id === alert.event_id)
+  for (const candidate of [bundle.trigger_time, trigger?.timestamp, alert.event_time, alert.timestamp]) {
+    const at = candidate ? Date.parse(candidate) : NaN
+    if (Number.isFinite(at)) return at
+  }
+  return NaN
 }
 
 // JSON contains the whole frozen bundle. JSONL starts with one metadata

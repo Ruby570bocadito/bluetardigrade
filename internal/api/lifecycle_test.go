@@ -200,6 +200,58 @@ func TestAlertLifecycleSSEBroadcast(t *testing.T) {
 	if entry["alert_id"] != "ffffffffffffffff" || entry["status"] != "acknowledged" {
 		t.Fatalf("broadcast entry = %v", entry)
 	}
+	// the frame carries the whole record, response pair included
+	if entry["first_response_at"] != entry["at"] || entry["first_response_at"] == nil {
+		t.Fatalf("broadcast entry without its first response: %v", entry)
+	}
+}
+
+// The alert view serves the response pair the SLA rests on: the first
+// answer survives the close and a reopen, the close time only lives
+// while the alert stays closed.
+func TestAlertViewCarriesResponseTimes(t *testing.T) {
+	h, addr := newTestHub(t)
+	h.RecordAlert(alert.Alert{
+		ID: "0123456789abcdef", Timestamp: time.Now().UTC().Format(time.RFC3339Nano), RuleID: "r1",
+		RuleName: "test rule", Severity: "high", Host: "LAB-TEST", EventID: "ev-1",
+		EventType: "process.create", Summary: "s", MatchedOn: []string{"process.name"},
+	})
+	base := fmt.Sprintf("http://%s", addr)
+	status := func(body string) map[string]any {
+		t.Helper()
+		res, out := postStatus(t, base+"/api/alerts/0123456789abcdef/status", body, "")
+		if res.StatusCode != 200 {
+			t.Fatalf("status %s = %d: %s", body, res.StatusCode, out)
+		}
+		var e map[string]any
+		if err := json.Unmarshal([]byte(out), &e); err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	// a fresh slice per read: decoding into a reused one would merge
+	// the keys of the previous answer into the map it reuses
+	first := func() map[string]any {
+		t.Helper()
+		var listed []map[string]any
+		getJSON(t, base+"/api/alerts", &listed)
+		return listed[0]
+	}
+	if v, has := first()["first_response_at"]; has {
+		t.Fatalf("an untouched alert carries a first response: %v", v)
+	}
+	acked := status(`{"status":"acknowledged","by":"ana"}`)
+	closed := status(`{"status":"closed","by":"ana"}`)
+	if closed["first_response_at"] != acked["first_response_at"] || closed["closed_at"] != closed["at"] {
+		t.Fatalf("close entry = %v (ack %v)", closed, acked)
+	}
+	if v := first(); v["first_response_at"] != acked["first_response_at"] || v["closed_at"] != closed["closed_at"] {
+		t.Fatalf("alert view = %v", v)
+	}
+	status(`{"status":"new","by":"bob"}`)
+	if v := first(); v["closed_at"] != nil || v["first_response_at"] != acked["first_response_at"] {
+		t.Fatalf("reopened alert view = %v", v)
+	}
 }
 
 func TestAlertExportCarriesLifecycle(t *testing.T) {

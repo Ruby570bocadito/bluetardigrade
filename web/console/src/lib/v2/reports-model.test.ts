@@ -19,6 +19,10 @@ import {
   unusualRules,
   v2ReportLink,
   v2WriteUpLink,
+  pctText,
+  previousFigures,
+  scheduleParts,
+  trend,
 } from './reports-model'
 
 const W7 = { preset: '7d', from: '2026-11-10T10:00:00Z', until: '2026-11-17T10:00:00Z' }
@@ -29,6 +33,47 @@ describe('where the numbers come from', () => {
     expect(sourceOf({ source: 'ring', truncated: false, oldest_record: '2026-11-09T00:00:00Z', window: W7 }).complete).toBe(true)
     expect(sourceOf({ source: 'ring', truncated: false, oldest_record: '2026-11-15T00:00:00Z', window: W7 })).toEqual({ from: 'ring', complete: false, oldest: '2026-11-15T00:00:00Z' })
     expect(sourceOf({ source: 'store', truncated: true, window: W7 }).complete).toBe(false)
+  })
+
+  test('an engine that states its coverage is believed: a 7-day report over a 72-hour store is not complete', () => {
+    const cut = sourceOf({ source: 'store', truncated: false, window: W7, coverage: { source: 'store', complete: false, cause: 'data_starts_later', data_from: '2026-11-14T10:00:00Z', oldest_record: '2026-11-14T11:00:00Z' } })
+    expect(cut).toEqual({ from: 'store', complete: false, dataFrom: '2026-11-14T10:00:00Z', oldest: '2026-11-14T11:00:00Z', empty: false })
+    expect(sourceOf({ source: 'store', truncated: false, window: W7, coverage: { source: 'store', complete: false, cause: 'no_records' } }).empty).toBe(true)
+    const whole = sourceOf({ source: 'store', truncated: false, window: W7, coverage: { source: 'store', complete: true, triage_complete: false, triage_cause: 'triage_capped' } })
+    expect([whole.complete, whole.triage]).toEqual([true, 'capped'])
+    expect(sourceOf({ source: 'ring', truncated: false, window: W7, coverage: { source: 'ring', complete: true, triage_complete: false, triage_cause: 'triage_memory_only' } }).triage).toBe('memory')
+  })
+})
+
+describe('service levels and the previous period', () => {
+  test('a compliance share reads in each language; nothing measured is a dash', () => {
+    expect(pctText(93.33, 'es')).toBe('93,3 %')
+    expect(pctText(93.33, 'en')).toBe('93.3%')
+    expect(pctText(100, 'es')).toBe('100 %')
+    expect(pctText(null)).toBe('—')
+  })
+
+  test('a trend says how a figure moved and whether that is better', () => {
+    expect(trend(90, 80, true)).toEqual({ delta: 10, better: true })
+    expect(trend(3, 5, false)).toEqual({ delta: -2, better: true })
+    expect(trend(5, 3, false)).toEqual({ delta: 2, better: false })
+    expect(trend(4, 4, true)).toEqual({ delta: 0, better: null })
+    expect(trend(null, 4, true)).toBeNull()
+    expect(trend(80.04, 80, true)).toEqual({ delta: 0, better: null })
+  })
+
+  test('the report schedule reads in parts', () => {
+    expect(scheduleParts('daily@08:00')).toEqual({ every: 'daily', at: '08:00' })
+    expect(scheduleParts('weekly@mon@07:30')).toEqual({ every: 'weekly', day: 'mon', at: '07:30' })
+    expect(scheduleParts('off')).toEqual({ every: 'off' })
+    expect(scheduleParts('hourly')).toEqual({ every: 'off' })
+  })
+
+  test('a comparison exists only when the engine could make it', () => {
+    const window = { preset: '7d', from: '', until: '' }
+    expect(previousFigures({ available: true, window, figures: { breached: 1 } })).toEqual({ breached: 1 })
+    expect(previousFigures({ available: false, cause: 'data_starts_later', window })).toBeNull()
+    expect(previousFigures(undefined)).toBeNull()
   })
 })
 

@@ -3,14 +3,17 @@
 // Informes · Actividad del SOC: how the queue moved over the window —
 // alerts created, acknowledged and closed on each UTC day (every day of
 // the window, the quiet ones too), the times to acknowledge and to
-// close as medians with their p90 and sample size (none when nothing was), the backlog now and the decisions per
-// operator.
+// close as medians with their p90 and sample size (none when nothing
+// was), the service levels per severity with the overdue alerts and the
+// comparison with the period before (sla.tsx), the backlog now and the
+// decisions per operator.
 import { useI18n } from '@/components/providers/i18n-provider'
 import { formatDuration } from '@/lib/fleet'
 import type { ReportWindowPreset, SocActivityReport } from '@/lib/reports'
 import { fillDays, handlingTime, ranking, triageShares, WINDOW_DAYS, type HandlingTime } from '@/lib/v2/reports-model'
 import { Bars, Figure, ReportActions, ReportStatus, SourceLine, Stacked, useReport, WindowSeg } from './parts'
 import { PrintView } from './print-view'
+import { SocSla } from './sla'
 
 const DAY_COLOR = { created: 'var(--v2-text-2)', acknowledged: 'var(--v2-sev-low)', closed: 'var(--v2-ok)' }
 
@@ -39,6 +42,7 @@ export function SocBody({ report, win }: { report: SocActivityReport; win: Repor
         <Figure label={t.socMtta} value={mtta === null ? '—' : formatDuration(mtta.seconds)} note={mtta === null ? t.socNoAcked : timingNote(mtta)} tone={mtta?.small ? 'warn' : undefined} />
         <Figure label={t.socMttc} value={mttc === null ? '—' : formatDuration(mttc.seconds)} note={mttc === null ? t.socNoClosed : timingNote(mttc)} tone={mttc?.small ? 'warn' : undefined} />
       </div>
+      <SocSla report={report} />
       <section className="v2-rep-block">
         <h3 className="v2-eyebrow">{t.socDaily}</h3>
         <div className="v2-rep-days">

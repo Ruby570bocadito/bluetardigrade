@@ -29,11 +29,13 @@ import (
 	"github.com/Ruby570bocadito/bluetardigrade/internal/known"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/lifecycle"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/notify"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/reportsched"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/reputation"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/respond"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/risk"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/rules"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/scenrun"
+	"github.com/Ruby570bocadito/bluetardigrade/internal/sla"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/store"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/suppress"
 	"github.com/Ruby570bocadito/bluetardigrade/internal/tlsutil"
@@ -79,6 +81,7 @@ type Hub struct {
 	sequences   *correlate.Manager              // kill-chain sequences (read-only view)
 	store       *store.Store                    // optional SQLite persistence (nil = rings only)
 	lifecycle   *lifecycle.Store                // alert triage state (status overlay)
+	sla         sla.Policy                      // triage service levels the reports measure (zero = defaults)
 	incidents   *incident.Store                 // investigation cases grouping alerts
 	fleet       *fleet.Tracker                  // machines reporting to the engine (nil = no inventory)
 	intel       *intel.Matcher                  // offline threat-intel lists (nil = none)
@@ -135,6 +138,10 @@ type Hub struct {
 	// F3 notification settings (notify_settings.go): armed only with
 	// -notify, handlers additionally demand -api-write.
 	notifySettings *notifySettings
+
+	// scheduled reports (reports_scheduled.go): nil = none configured,
+	// the routes answer 501 with the arming hint.
+	reportSched *reportsched.Scheduler
 
 	// AD-7 domain sign-in (domain_auth.go): armed only with
 	// -domain-auth. domainAuthMu guards the per-remote failure

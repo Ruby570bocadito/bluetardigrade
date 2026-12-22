@@ -9,8 +9,8 @@
 // queue is a list of cards that swipe to acknowledge or close.
 //
 // The lens lives in the URL with the same keys as the classic queue (sev,
-// q, estado, historial, alert), plus the v2 view (vista) and grouping
-// (agrupar), so a link opens the same queue. The assignment lens stays out
+// q, estado, historial, alert), plus the v2 view (vista) and how the list
+// folds its rows (agrupar=repetidas|equipo), so a link opens the same queue. The assignment lens stays out
 // of the URL on purpose, as in the classic queue: it is volatile.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -22,8 +22,8 @@ import { matchesAssignee, type AlertScope } from '@/lib/alert-search'
 import { currentSearch, readAlertLens, readOperatorState, replaceOperatorState, writeAlertLens } from '@/lib/url-state'
 import type { SfAlert, SfAlertStatus } from '@/lib/console-types'
 import {
-  DEFAULT_LENS, bulkChanges, isFiltering, queueAlerts, queueViewFromParam, setSearchParam, severityChips,
-  type QueueLens, type QueueView, withLifecycle,
+  DEFAULT_LENS, QUEUE_GROUPINGS, bulkChanges, groupRepeats, isFiltering, queueAlerts, queueGroupingFromParam, queueViewFromParam,
+  setSearchParam, severityChips, type QueueGrouping, type QueueLens, type QueueView, withLifecycle,
 } from '@/lib/v2/alerts-model'
 import { Empty } from '../home/parts'
 import { useMedia } from '../use-media'
@@ -55,7 +55,7 @@ export function AlertsView() {
   const [lens, setLensState] = useState<QueueLens>(DEFAULT_LENS)
   const [scope, setScopeState] = useState<AlertScope>('live')
   const [view, setViewState] = useState<QueueView>('lista')
-  const [grouped, setGrouped] = useState(false)
+  const [grouping, setGrouping] = useState<QueueGrouping>('ninguno')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<ToastState>(null)
@@ -73,7 +73,7 @@ export function AlertsView() {
       setScopeState(al.scope)
       setSelectedKey(al.alert)
       setViewState(queueViewFromParam(params.get('vista')))
-      setGrouped(params.get('agrupar') === 'equipo')
+      setGrouping(queueGroupingFromParam(params.get('agrupar')))
       setReady(true)
     }
     apply()
@@ -87,11 +87,11 @@ export function AlertsView() {
     const id = window.setTimeout(() => {
       replaceOperatorState((search) => {
         const lensed = writeAlertLens(search, lens.sev, lens.q, lens.state, scope, selectedKey)
-        return setSearchParam(setSearchParam(lensed, 'vista', view === 'lista' ? null : view), 'agrupar', grouped ? 'equipo' : null)
+        return setSearchParam(setSearchParam(lensed, 'vista', view === 'lista' ? null : view), 'agrupar', grouping === 'ninguno' ? null : grouping)
       })
     }, 200)
     return () => window.clearTimeout(id)
-  }, [ready, lens.sev, lens.q, lens.state, scope, selectedKey, view, grouped])
+  }, [ready, lens.sev, lens.q, lens.state, scope, selectedKey, view, grouping])
 
   // A new lens describes another queue: the open alert closes with it.
   const setLens = (patch: Partial<QueueLens>) => {
@@ -178,6 +178,15 @@ export function AlertsView() {
       else next.add(key)
       return next
     })
+  const pickMany = (keys: string[], on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev)
+      for (const k of keys) {
+        if (on) next.add(k)
+        else next.delete(k)
+      }
+      return next
+    })
   const toggleAll = () => {
     const keys = visible.map(alertKey)
     setPicked((prev) => (keys.length > 0 && keys.every((k) => prev.has(k)) ? new Set() : new Set(keys)))
@@ -217,20 +226,23 @@ export function AlertsView() {
         onSelect={setSelectedKey}
         picked={picked}
         onPick={togglePick}
+        onPickMany={pickMany}
         onPickAll={toggleAll}
-        grouped={grouped}
+        grouping={grouping}
       />
     )
   }
 
   const total = historyMode ? visible.length : alerts.length
+  const folded = view === 'lista' && !phone && grouping === 'repetidas' ? groupRepeats(visible).length : null
+  const shown = historyMode ? dict.alerts.showingPage(visible.length) : t.showing(visible.length, total, openAlerts(alerts).length)
   return (
     <div className="v2-triage" data-view={view} data-drawer={drawer} data-detail={detailOpen ? 'open' : 'closed'}>
       <section className="v2-panel v2-queue" aria-labelledby="v2-queue-title">
         <div className="v2-panel-head">
           <div>
             <h2 id="v2-queue-title">{t.queueTitle}</h2>
-            <p>{historyMode ? dict.alerts.showingPage(visible.length) : t.showing(visible.length, total, openAlerts(alerts).length)}</p>
+            <p>{folded !== null && folded < visible.length ? `${shown} · ${t.repeatRows(folded)}` : shown}</p>
           </div>
           <div className="v2-actions">
             {isFiltering(lens) && (
@@ -266,10 +278,19 @@ export function AlertsView() {
           }
         />
         {view === 'lista' && !phone && (
-          <label className="v2-check">
-            <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />
-            {t.group}
-          </label>
+          <div className="v2-grouping">
+            <span id="v2-grouping-label" className="v2-grouping-label">
+              {t.groupLabel}
+            </span>
+            <div className="v2-seg" role="group" aria-labelledby="v2-grouping-label">
+              {QUEUE_GROUPINGS.map((g) => (
+                <button key={g} type="button" aria-pressed={grouping === g} onClick={() => setGrouping(g)}>
+                  {t.groupings[g]}
+                </button>
+              ))}
+            </div>
+            {grouping === 'repetidas' && <span className="v2-dim">{t.repeatsHint}</span>}
+          </div>
         )}
         {view !== 'foco' && !historyMode && visible.length > 0 && <Timeline alerts={visible} selectedKey={selected ? alertKey(selected) : null} onSelect={setSelectedKey} />}
         {linkedMissing && linked.state !== 'idle' && (
